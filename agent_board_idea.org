@@ -1,0 +1,263 @@
+:PROPERTIES:
+:ID:       C3700057-01E8-442D-88C0-184D1BFC06A5
+:STATUS:   exploring
+:END:
+#+title: Agent Board: a General, named workers and whiteboards
+#+filetags: :idea:ai:agents:multi_agent:nats:matrix:git:
+#+date: [2026-10-23 Fri]
+
+* Summary
+A small multi-agent coordination pattern. One *General* owns a project and a
+shared *whiteboard*. Named *workers* (Homer, Lisa, ...) each own a personal
+board. Agents coordinate by writing to boards and sending short *signals*
+("go look at your board"). Code lives in git.
+
+This is the classic blackboard architecture, similar to MetaGPT and ChatDev.
+It isn't new. The point is to find out how it behaves in a local-first,
+inspectable setup. *Status: unvalidated.* The goal is to learn, not to build
+a product.
+
+Test plan: [[file:agent_board_test_plan.org][agent_board_test_plan.org]]
+
+* Roles
+| Role     | Example   | Responsibility                                                                                                                      |
+|----------+-----------+-------------------------------------------------------------------------------------------------------------------------------------|
+| General  | =general= | Holds the project. Writes the main whiteboard: idea, breakdown, intent, TODOs. Gives workers detailed task descriptions. Tracks progress. |
+| Worker   | =homer=   | Takes a task, implements it in its own git worktree, summarizes what needs review.                                                 |
+| Reviewer | =lisa=    | Reviews a worker's branch, writes feedback to the worker's board.                                                                   |
+
+Example project: an open-source cycling platform (see the roam note on the
+open-source cycling race platform). Homer's task is BLE/ANT connectivity.
+
+* Core concepts
+- *Board* :: durable, named document for one agent (or the project). Content
+  lives here.
+- *Signal* :: tiny message to an agent's inbox. It carries no content, only
+  =task=, =from=, =kind=, =round=. The receiver reads its board.
+- *Write first, then signal.* The receiver must never wake to stale content.
+- *Single writer per section.* For example =work_log= is written by the
+  worker and =review_feedback= by the reviewer.
+- *Ownership over locks.* The General assigns disjoint file or module
+  ownership per worker. Each task gets its own git branch and worktree.
+- *Round cap.* The review loop has a max number of rounds, enforced by the
+  runner and not by the LLM.
+
+* Task flow
+1. The General writes the whiteboard and the breakdown.
+2. A worker reads the whiteboard, then asks the General for a detailed
+   breakdown (request/reply). The General writes it to the worker's board and
+   signals =task_assigned=.
+3. The worker implements it in a worktree. While working it writes to its own
+   board.
+4. The worker writes a review summary (branch, commit range, notes) to the
+   reviewer's board and signals =review_request= (round N).
+5. The reviewer reviews and writes feedback to the worker's board. It signals
+   =review_done= with a verdict: =approved= or =changes_requested=.
+6. If =changes_requested= and =round < max=, the worker fixes and goes to
+   step 4 with =round + 1=.
+7. If =approved= or =round == max=, the worker signals =task_done= to the
+   General. The General reads the boards, merges, and updates the whiteboard.
+8. The worker picks the next TODO, or the General assigns one.
+
+* Diagrams
+Evaluate a block with =C-c C-c= to regenerate its image. Images are written to
+=diagrams/=. Needs =org-plantuml-jar-path= to be set.
+
+** Components
+The pieces and how they connect. NATS holds signals (subjects, JetStream) and boards (KV). Each agent is a Runner plus an LLM session. Code lives in git.
+
+#+begin_src plantuml :file diagrams/components.png :exports both
+@startuml
+skinparam componentStyle rectangle
+skinparam shadowing false
+
+package "NATS server (-js)" {
+  queue "Subjects\nboard.<agent>.inbox" as SUBJ
+  database "JetStream stream\nSIGNALS (replay)" as STREAM
+  database "KV bucket: boards\ngeneral / homer / lisa / task.<id>" as KV
+}
+
+package "Agent: General" as G {
+  component "Runner" as RG
+  component "LLM session" as LG
+}
+package "Agent: Homer (worker)" as H {
+  component "Runner" as RH
+  component "LLM session\n(opencode run)" as LH
+}
+package "Agent: Lisa (reviewer)" as L {
+  component "Runner" as RL
+  component "LLM session\n(opencode run)" as LL
+}
+
+package "Git" {
+  database "main" as MAIN
+  database "branch + worktree\nper task" as WT
+}
+
+actor "Human" as U
+
+SUBJ --> STREAM : captured
+RG <--> SUBJ : signals
+RH <--> SUBJ : signals
+RL <--> SUBJ : signals
+RG --> KV : read/write boards
+RH --> KV : read/write boards
+RL --> KV : read/write boards
+RG ..> LG
+RH ..> LH
+RL ..> LL
+LH --> WT : commits
+LL --> WT : reads diff
+RG --> MAIN : merge on task_done
+WT ..> MAIN
+U ..> KV : nats kv watch / put
+U ..> SUBJ : nats sub / pub
+@enduml
+#+end_src
+
+** Sequence: one task from assignment to merge
+The happy path and the review loop, including the two ways out of the loop.
+
+#+begin_src plantuml :file diagrams/sequence.png :exports both
+@startuml
+skinparam shadowing false
+participant General as G
+participant "Homer\n(worker)" as H
+participant "Lisa\n(reviewer)" as L
+participant "NATS\nKV + signals" as N
+participant "Git" as GIT
+
+G -> N : kv put board.general (plan, TODOs)
+H -> N : kv get board.general
+H -> G : request: detailed breakdown (req/reply)
+G -> N : kv put board.homer (task breakdown)
+G -> H : signal task_assigned
+
+H -> GIT : create branch + worktree
+loop round = 1 .. max_rounds
+  H -> H : implement / fix (LLM)
+  H -> GIT : commit
+  H -> N : kv put board.lisa (summary, branch, range)
+  H -> L : signal review_request (round)
+  L -> N : kv get board.lisa
+  L -> GIT : read diff
+  L -> L : review (LLM)
+  L -> N : kv put board.homer (review_feedback)
+  L -> H : signal review_done (verdict, round)
+  alt verdict == approved
+    note over H : exit loop
+  else changes_requested and round < max
+    H -> N : kv get board.homer
+  else round == max
+    note over H : exit loop, flag as unresolved
+  end
+end
+
+H -> G : signal task_done (approved | unresolved)
+G -> N : kv get board.homer, board.lisa
+G -> GIT : merge branch into main
+G -> N : kv put board.general (update TODOs)
+G -> H : signal task_assigned (next TODO)
+@enduml
+#+end_src
+
+** State: worker (Homer)
+The worker's states. =Failed= is the runner-level error path: crash, timeout, bad output.
+
+#+begin_src plantuml :file diagrams/worker_state.png :exports both
+@startuml
+skinparam shadowing false
+[*] --> Idle
+
+Idle --> AwaitingBreakdown : pick TODO from whiteboard /\nrequest breakdown
+Idle --> Working : signal task_assigned
+AwaitingBreakdown --> Working : signal task_assigned
+
+Working --> AwaitingReview : write summary to Lisa's board /\nsignal review_request (round N)
+AwaitingReview --> Fixing : review_done\n[changes_requested && round < max]
+Fixing --> AwaitingReview : summary + review_request (round N+1)
+AwaitingReview --> Reporting : review_done [approved]
+AwaitingReview --> Reporting : review_done\n[round == max]
+
+Reporting --> Idle : signal task_done to General
+
+Working --> Failed : runner error / timeout
+Fixing --> Failed : runner error / timeout
+Failed --> Idle : General reassigns or human resets
+@enduml
+#+end_src
+
+** State: reviewer (Lisa)
+The reviewer is simple on purpose. It has no memory between reviews; everything it needs is on its board.
+
+#+begin_src plantuml :file diagrams/reviewer_state.png :exports both
+@startuml
+skinparam shadowing false
+[*] --> Idle
+Idle --> Reviewing : signal review_request
+Reviewing --> Idle : write feedback to worker's board /\nsignal review_done
+Reviewing --> Failed : runner error / timeout
+Failed --> Idle : retry (redelivery)
+@enduml
+#+end_src
+
+** State: task
+The task lifecycle as the General sees it on the whiteboard. =Unresolved= is the round cap being hit.
+
+#+begin_src plantuml :file diagrams/task_state.png :exports both
+@startuml
+skinparam shadowing false
+[*] --> Todo : General adds to whiteboard
+Todo --> Assigned : General assigns worker + owned paths
+Assigned --> InProgress : worker starts (task_assigned)
+state "InReview (round N)" as InReview
+InProgress --> InReview : review_request
+InReview --> InProgress : changes_requested [round < max]
+InReview --> Approved : approved
+InReview --> Unresolved : round == max
+Approved --> Merged : General merges
+Unresolved --> Merged : human/General accepts
+Unresolved --> Todo : General re-plans / splits task
+Merged --> [*]
+@enduml
+#+end_src
+
+* Transport
+Needs: signals, request/reply, persistence and replay (so a signal is never
+lost if an agent is down), and a key/value store for boards.
+
+| Option               | Verdict                                                                                                         |
+|----------------------+-----------------------------------------------------------------------------------------------------------------|
+| D-Bus                | Has signals and RPC, but no persistence, local only. Service activation is nice.                                |
+| Raw WebSocket        | Would require building rooms, history and replay.                                                               |
+| Matrix (own Synapse) | Strong candidate later: rooms and history built in, humans can watch and chat in Element. Heavier.              |
+| *NATS + JetStream*   | *Chosen for the first test.* Subjects for signals, request/reply for RPC, JetStream for replay, KV for boards. Single binary. |
+
+The runner code should hide the transport behind a small interface
+(=write_board=, =read_board=, =signal=, =subscribe=), so Matrix can be tried
+later.
+
+* Known risks
+- The General can become a bottleneck or lose context. The whiteboard must be
+  the source of truth so the General can restart from it.
+- Review loops can cycle forever without a hard cap.
+- Duplicate signals (JetStream redelivery). Handlers must be idempotent.
+- Merge conflicts, even with ownership. Treat a conflict as a new task for
+  the worker.
+- Most of the real work is the *agent runner* that turns a signal into a
+  running LLM session, not the messaging.
+
+* Open questions
+- Is the signal/board split (content vs. notification) worth the extra
+  complexity compared to putting content in the message?
+- How much detail should the General put in a breakdown before the worker
+  becomes redundant?
+- Does the reviewer's feedback actually improve the result, or just add
+  rounds?
+- Where is a human needed (approve the breakdown? final merge)?
+- Would Matrix give enough value in human visibility to replace NATS?
+
+* Next step
+See the test plan: a minimal proof of concept with NATS where the agents are
+fake first and real LLM agents come later.

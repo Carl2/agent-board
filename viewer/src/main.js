@@ -1,0 +1,1037 @@
+import { connect, nsOf } from "./data.js";
+import { Store, agentColor, agentsOf, edgesOf, esc, fmtTime, isTaskKey, kindColor, signalLabel, stateAt } from "./model.js";
+import { Graph } from "./graph.js";
+import { Sequence } from "./sequence.js";
+import { renderActivity, shortModel } from "./activity.js";
+import { BranchGraph, describeCommit } from "./branches.js";
+
+const $ = (id) => document.getElementById(id);
+const SETTINGS_KEY = "agentboard.viewer.settings";
+
+const store = new Store();
+let pos = 0;
+let playing = false;
+let playTimer = null;
+let conn = null;
+let loaded = false;
+let loadTimer = null;
+let status = { state: "idle" };
+let selAgent = null;
+let selEvent = null;
+let logVersion = -1;
+let tab = "chat";
+let gitGraph = null;
+let unread = 0;
+let notice = "";
+const agentStatus = new Map();
+const registry = new Map();
+const projects = new Map();
+let activeProject = null;
+let activity = [];
+const openState = new Map();
+let rightTab = "req";
+let autoPlanRev = null;
+let editingProject = null;
+
+function entryOnline(e) {
+  return !!e && e.online && Date.now() - e.lastSeen < 45000;
+}
+
+// Who each agent is and where it runs, from the registry the runners keep up to date.
+function infoMap() {
+  const m = new Map();
+  for (const e of registry.values()) {
+    const online = entryOnline(e);
+    m.set(e.name, {
+      model: shortModel(e.model),
+      fullModel: e.model,
+      role: e.role,
+      provider: e.provider,
+      location: e.location,
+      host: e.host,
+      where: [e.provider, e.location].filter(Boolean).join(" · "),
+      online,
+      status: online ? e.status : "offline",
+    });
+  }
+  m.set("user", { model: "human", fullModel: "human", role: "you", provider: "browser", location: "this web page", where: "browser · this web page", online: status.state === "connected", status: "idle" });
+  return m;
+}
+
+function allAgents() {
+  return agentsOf(store.events, [...registry.keys()]);
+}
+
+let softTimer = null;
+function softRefresh() {
+  clearTimeout(softTimer);
+  softTimer = setTimeout(refresh, 120);
+}
+
+function onRegistry(entry) {
+  registry.set(entry.name, entry);
+  softRefresh();
+}
+
+function onActivity(rec) {
+  activity.push(rec);
+  softRefresh();
+}
+
+// Each project has its own chat, boards, signals and tool calls: switching project switches the whole view.
+function switchWorkspace() {
+  stopPlay();
+  store.clear();
+  pos = 0;
+  loaded = false;
+  selAgent = null;
+  selEvent = null;
+  activity = [];
+  gitGraph = null;
+  agentStatus.clear();
+  openState.clear();
+  rightTab = "req";
+  autoPlanRev = null;
+  notice = "";
+  clearTimeout(loadTimer);
+  if (conn && activeProject) {
+    conn.attach(nsOf(activeProject), { onEvent, onActivity });
+    loadTimer = setTimeout(finishLoad, 1500);
+  } else if (conn) {
+    conn.detach();
+  }
+  refresh();
+}
+
+function onProject(key, value) {
+  if (key === "_active") {
+    if (value !== activeProject) {
+      activeProject = value;
+      switchWorkspace();
+    }
+  } else if (key.startsWith("project.")) {
+    const name = key.slice(8);
+    if (value === null) projects.delete(name);
+    else projects.set(name, JSON.parse(value));
+  }
+  renderProjects();
+}
+
+const graph = new Graph($("graph"), {
+  onSelect: (agent) => {
+    selAgent = agent;
+    refresh();
+  },
+});
+
+const tip = $("tip");
+const seq = new Sequence($("seq"), {
+  onJump: (i) => {
+    stopPlay();
+    selEvent = store.events[i];
+    pos = i + 1;
+    refresh();
+  },
+  onHover: (ev, x, y) => {
+    tip.innerHTML = describe(ev, true);
+    tip.classList.remove("hidden");
+    const left = Math.min(x + 14, window.innerWidth - tip.offsetWidth - 8);
+    tip.style.left = left + "px";
+    tip.style.top = Math.max(8, y - tip.offsetHeight - 14) + "px";
+  },
+  onLeave: () => tip.classList.add("hidden"),
+});
+
+const branchTip = $("branchTip");
+const branchGraph = new BranchGraph($("branchCanvas"), {
+  onHover: (c, x, y) => {
+    branchTip.innerHTML = describeCommit(c);
+    branchTip.classList.remove("hidden");
+    branchTip.style.left = Math.min(x + 14, window.innerWidth - branchTip.offsetWidth - 8) + "px";
+    branchTip.style.top = Math.max(8, y - branchTip.offsetHeight - 14) + "px";
+  },
+  onLeave: () => branchTip.classList.add("hidden"),
+});
+
+function renderBranches() {
+  branchGraph.update(gitGraph, allAgents(), infoMap());
+  const g = gitGraph;
+  const head = $("branchHeader");
+  const table = $("branchTable");
+  if (!g || !g.feature) {
+    head.innerHTML = '<span class="text-slate-500">No run yet.</span>';
+    table.innerHTML = "";
+    return;
+  }
+  const merged = g.branches.filter((b) => b.kind === "bot" && b.merged).length;
+  const bots = g.branches.filter((b) => b.kind === "bot").length;
+  head.innerHTML = `Feature branch <span class="font-mono text-amber-300">${esc(g.feature)}</span> from <span class="font-mono text-slate-200">${esc(g.base)}</span> &middot; ${merged} of ${bots} bot branches merged${g.delivered ? ' &middot; <span class="rounded-full border border-emerald-500/50 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">delivered to your repo</span>' : ""}
+    <span class="ml-2 text-xs text-slate-500">updated ${fmtTime(g.ts).slice(0, 8)} &middot; bots appear here when they push a finished task</span>`;
+  const info = infoMap();
+  table.innerHTML = `<table class="w-full text-left"><thead class="text-[11px] uppercase tracking-wide text-slate-500"><tr><th class="pb-1 pr-3">Branch</th><th class="pb-1 pr-3">Who</th><th class="pb-1 pr-3">Tip</th><th class="pb-1 pr-3">Commits</th><th class="pb-1">State</th></tr></thead><tbody>${g.branches
+    .map((b) => {
+      const meta = b.bot ? info.get(b.bot) : null;
+      const color = b.kind === "feature" ? "#f59e0b" : b.bot ? agentColor(b.bot, allAgents()) : "#94a3b8";
+      const state =
+        b.kind === "feature"
+          ? `${b.ahead} commit${b.ahead === 1 ? "" : "s"} ahead of ${esc(g.base)}`
+          : b.merged
+          ? '<span class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-emerald-300">merged into feature</span>'
+          : `<span class="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-amber-300">open, ${b.ahead} commit${b.ahead === 1 ? "" : "s"} not merged</span>`;
+      return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 font-mono" style="color:${color}">${esc(b.name)}</td><td class="py-1.5 pr-3 text-slate-300">${b.bot ? esc(b.bot) + (meta ? ` <span class="text-slate-500">(${esc(meta.model)})</span>` : "") : "General"}</td><td class="py-1.5 pr-3 font-mono text-slate-400">${esc(b.tip)}</td><td class="py-1.5 pr-3 text-slate-300">${b.ahead}</td><td class="py-1.5">${state}</td></tr>`;
+    })
+    .join("")}</tbody></table>`;
+}
+
+function speed() {
+  return Number($("speed").value);
+}
+
+function describe(ev, long = false) {
+  if (ev.type === "chat") {
+    return `<div class="font-semibold" style="color:${kindColor(ev)}">chat &middot; ${esc(ev.from)}${ev.kind !== "message" ? " &middot; " + esc(ev.kind) : ""}</div>
+      <div class="text-slate-500">${fmtTime(ev.t)} &middot; chat seq ${ev.seq}</div>
+      <div class="mt-1 whitespace-pre-wrap break-words text-slate-300">${esc(ev.text)}</div>`;
+  }
+  if (ev.type === "signal") {
+    const c = kindColor(ev);
+    return `<div class="font-semibold" style="color:${c}">${esc(signalLabel(ev))}${ev.verdict ? " &middot; " + esc(ev.verdict) : ""}${ev.dup ? ' <span class="text-amber-300">duplicate</span>' : ""}</div>
+      <div class="text-slate-300">${esc(ev.from)} &rarr; ${esc(ev.to)}${ev.task ? " &middot; task " + esc(ev.task) : ""}</div>
+      <div class="text-slate-500">${fmtTime(ev.t)} &middot; stream seq ${ev.seq}</div>${long ? `<pre class="mt-1 whitespace-pre-wrap break-all text-slate-400">${esc(ev.raw)}</pre>` : ""}`;
+  }
+  return `<div class="font-semibold" style="color:${kindColor(ev)}">board write &middot; ${esc(ev.key)}</div>
+    <div class="text-slate-500">${fmtTime(ev.t)} &middot; revision ${ev.rev}${ev.op !== "PUT" ? " &middot; " + ev.op : ""}</div>
+    <pre class="mt-1 whitespace-pre-wrap break-all text-slate-300">${esc(ev.value.length > 4000 ? ev.value.slice(0, 4000) + "\n… [" + (ev.value.length - 4000) + " more characters]" : ev.value)}</pre>`;
+}
+
+function setStatus(s) {
+  status = s;
+  const dot = $("dot");
+  const label = $("status");
+  const map = {
+    idle: ["bg-slate-600", "not connected", "text-slate-400"],
+    connecting: ["bg-amber-400", "connecting…", "text-amber-300"],
+    connected: ["bg-emerald-400", "connected", "text-emerald-300"],
+    disconnected: ["bg-amber-400", "reconnecting…", "text-amber-300"],
+    closed: ["bg-rose-500", "closed", "text-rose-300"],
+    error: ["bg-rose-500", "error", "text-rose-300"],
+  };
+  const [bg, text, fg] = map[s.state] ?? map.idle;
+  dot.className = "inline-block size-2 rounded-full " + bg;
+  label.className = fg;
+  label.textContent = s.error ? `${text}: ${s.error}` : text;
+  label.title = s.error ?? "";
+  updateLive();
+}
+
+function updateLive() {
+  const live = status.state === "connected" && pos === store.events.length && loaded;
+  $("live").classList.toggle("hidden", !live);
+}
+
+function renderTasks(tasks) {
+  const el = $("tasks");
+  if (!tasks.size) {
+    el.innerHTML = '<div class="text-slate-500 text-xs">No task records at this point.</div>';
+    return;
+  }
+  const badge = {
+    assigned: "bg-sky-500/15 text-sky-300 border-sky-500/40",
+    in_review: "bg-amber-500/15 text-amber-300 border-amber-500/40",
+    approved: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+    done: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+    unresolved: "bg-orange-500/15 text-orange-300 border-orange-500/40",
+  };
+  el.innerHTML = [...tasks.values()]
+    .map((t) => {
+      const max = Number(t.max_rounds) || 0;
+      const round = Number(t.round) || 0;
+      const pips = Array.from({ length: max }, (_, i) =>
+        `<span class="inline-block h-1.5 w-5 rounded-full ${i < round ? (t.status === "unresolved" ? "bg-orange-400" : "bg-sky-400") : "bg-slate-700"}"></span>`).join("");
+      return `<div class="rounded-md border border-slate-800 bg-slate-950/60 px-3 py-2">
+        <div class="flex items-center justify-between">
+          <span class="font-semibold text-sm">${esc(t.id)}</span>
+          <span class="rounded-full border px-2 py-0.5 text-[11px] ${badge[t.status] ?? "bg-slate-700/40 text-slate-300 border-slate-600"}">${esc(t.status ?? "?")}</span>
+        </div>
+        <div class="mt-1.5 flex items-center gap-2 text-[11px] text-slate-400">${pips}<span>round ${round}${max ? " / " + max : ""}</span></div>
+      </div>`;
+    })
+    .join("");
+}
+
+function latestBoard(key) {
+  for (let i = store.events.length - 1; i >= 0; i--) {
+    const e = store.events[i];
+    if (e.type === "board" && e.key === key && e.op === "PUT") {
+      try {
+        return JSON.parse(e.value);
+      } catch {
+        return null;
+      }
+    }
+  }
+  return null;
+}
+
+const TASK_BADGE = {
+  planned: "bg-slate-700/40 text-slate-300 border-slate-600",
+  assigned: "bg-sky-500/15 text-sky-300 border-sky-500/40",
+  in_progress: "bg-sky-500/15 text-sky-300 border-sky-500/40",
+  done: "bg-violet-500/15 text-violet-300 border-violet-500/40",
+  in_review: "bg-fuchsia-500/20 text-fuchsia-200 border-fuchsia-500/60",
+  changes_requested: "bg-rose-500/15 text-rose-300 border-rose-500/40",
+  needs_rebase: "bg-orange-500/15 text-orange-300 border-orange-500/40",
+  merged: "bg-emerald-500/15 text-emerald-300 border-emerald-500/40",
+  blocked: "bg-red-500/15 text-red-300 border-red-500/40",
+  failed: "bg-red-500/15 text-red-300 border-red-500/40",
+};
+const TASK_LABEL = { done: "done, awaiting merge", in_review: "waiting for your review", needs_rebase: "conflict, rebasing", changes_requested: "changes requested", in_progress: "working" };
+
+// A decision the human already sent for the current round of a task that the General has not acted on yet.
+function pendingDecision(task) {
+  if (task.status !== "in_review") return null;
+  const dec = latestBoard("decision." + task.id);
+  if (!dec || dec.round !== (Number(task.round) || 0)) return null;
+  return dec;
+}
+
+function reviewCount(tasks) {
+  return [...tasks.values()].filter((t) => t.status === "in_review" && !pendingDecision(t)).length;
+}
+
+
+function renderPlan(tasks) {
+  const list = [...tasks.values()].sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
+  const toReview = reviewCount(tasks);
+  $("planCount").innerHTML = list.length ? `(${list.length})${toReview ? ` <span class="rounded-full bg-fuchsia-500 px-1.5 text-[10px] font-bold text-white">${toReview} to review</span>` : ""}` : "";
+  const box = $("planBox");
+  if (!list.length) {
+    box.innerHTML = '<div class="p-1 text-xs text-slate-500">No plan yet. The General writes the plan here when the requirements are complete.</div>';
+    return;
+  }
+  const info = infoMap();
+  const run = latestBoard("run");
+  const proj = projects.get(activeProject);
+  const ownerColor = { developer: "text-sky-300", reviewer: "text-rose-300", general: "text-amber-300" };
+  const runBox = run
+    ? `<div class="mb-2 rounded-md border ${run.status === "delivered" ? "border-emerald-500/50 bg-emerald-500/10" : "border-slate-700 bg-slate-950/60"} p-2.5 text-[11px]">
+        <div class="text-slate-300">Feature branch <span class="font-mono text-slate-100">${esc(run.feature)}</span> &middot; review each task: <b>${run.review ? "yes" : "no"}</b> &middot; ${esc(run.status)}</div>
+        ${run.status === "delivered" ? `<div class="mt-1 text-emerald-200">Delivered into your repo. Your working tree was not touched. To merge it yourself:</div><pre class="mt-1 rounded bg-slate-950 px-2 py-1 font-mono text-slate-200">cd ${esc(proj?.repo ?? "<repo>")} &amp;&amp; git merge ${esc(run.feature)}</pre>` : ""}
+      </div>`
+    : "";
+  box.innerHTML =
+    runBox +
+    list
+      .map((t) => {
+        const deps = Array.isArray(t.depends_on) && t.depends_on.length ? `after ${t.depends_on.map(esc).join(", ")}` : "can start right away";
+        const owns = Array.isArray(t.owns) && t.owns.length ? t.owns.map((o) => `<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">${esc(o)}</span>`).join(" ") : "";
+        const bot = t.assignee ? info.get(t.assignee) : null;
+        const assignee = t.assignee ? ` &middot; <span class="text-slate-200">${esc(t.assignee)}</span>${bot ? ` <span class="text-slate-500">(${esc(bot.model)})</span>` : ""}` : "";
+        const max = Number(t.max_rounds) || 0;
+        const round = Number(t.round) || 0;
+        const hasReview = !!latestBoard("review." + t.id);
+        const pending = pendingDecision(t);
+        const stale = pending && Date.now() - pending.ts > 60000;
+        const reviewBtn = pending && !stale
+          ? `<span class="text-[11px] text-slate-400">${pending.decision === "approved" ? "Approved: the General is merging…" : "Changes requested: sent to the developer…"}</span>`
+          : t.status === "in_review"
+          ? `<button data-review="${esc(t.id)}" class="rounded bg-fuchsia-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-fuchsia-500">${stale ? "Send decision again" : "Review"}</button>`
+          : hasReview
+          ? `<button data-review="${esc(t.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">View diff</button>`
+          : "";
+        return `<div class="mb-2 rounded-md border ${t.status === "in_review" && !pending ? "border-fuchsia-500/60" : "border-slate-800"} bg-slate-950/60 p-2.5">
+          <div class="flex items-start gap-2">
+            <span class="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-semibold">${esc(t.id)}</span>
+            <span class="flex-1 text-sm leading-snug">${esc(t.title ?? "")}</span>
+            <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t.status] ?? t.status ?? "planned")}</span>
+          </div>
+          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t.owner] ?? "text-slate-300"}">${esc(t.owner ?? "?")}</span>${assignee} &middot; ${deps}${t.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t.branch)}</span>` : ""}${t.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max ? "/" + max : ""}` : ""}</div>
+          ${owns ? `<div class="mt-1.5 flex flex-wrap gap-1">${owns}</div>` : ""}
+          ${reviewBtn ? `<div class="mt-2 flex justify-end">${reviewBtn}</div>` : ""}
+        </div>`;
+      })
+      .join("");
+}
+
+function renderDetail() {
+  const el = $("detail");
+  const parts = [];
+  if (selEvent) {
+    parts.push(`<div class="rounded-md border border-slate-800 bg-slate-950/60 p-2">${describe(selEvent, true)}</div>`);
+  }
+  if (selAgent) {
+    const state = stateAt(store.events, pos);
+    const board = state.boards.get(selAgent);
+    const meta = infoMap().get(selAgent);
+    const color = agentColor(selAgent, allAgents());
+    const revs = store.events.map((ev, i) => ({ ev, i })).filter((x) => x.ev.type === "board" && x.ev.key === selAgent);
+    const light = !meta?.online ? "bg-slate-600" : meta.status !== "idle" ? "bg-amber-400" : "bg-emerald-400";
+    const statusText = !meta ? "" : !meta.online ? "offline (its runner is not running)" : meta.status === "idle" ? "online, idle" : meta.status;
+    const header = meta
+      ? `<div class="mb-2 rounded-md border border-slate-800 bg-slate-950/60 p-2">
+          <div class="flex items-center gap-2"><span class="inline-block size-2.5 rounded-full" style="background:${color}"></span><b class="text-sm">${esc(selAgent)}</b>
+            <span class="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-300">${esc(meta.role)}</span>
+            <span class="ml-auto flex items-center gap-1.5 text-[11px] text-slate-400"><i class="inline-block size-2 rounded-full ${light}"></i>${esc(statusText)}</span></div>
+          <div class="mt-1 font-mono text-[11px]" style="color:${color}">${esc(meta.fullModel)}</div>
+          <div class="text-[11px] text-slate-400">${esc(meta.where)}${meta.host ? " &middot; host " + esc(meta.host) : ""}</div>
+        </div>`
+      : `<div class="mb-1 font-semibold" style="color:${color}">${esc(selAgent)}</div>`;
+    const recs = activity.filter((x) => x.agent === selAgent);
+    const isBot = meta && selAgent !== "user";
+    parts.push(`<div class="${selEvent ? "mt-2" : ""}">
+      ${header}
+      <details data-id="board:${esc(selAgent)}"${openState.get("board:" + selAgent) === false ? "" : " open"} class="mb-2 rounded-md border border-slate-800 bg-slate-950/60">
+        <summary class="cursor-pointer px-2 py-1.5 font-medium text-slate-200">Board <span class="text-slate-500">${board ? `${board.label ?? "rev"} ${board.rev}` : "empty"}</span></summary>
+        <pre class="whitespace-pre-wrap break-words px-2 pb-2 text-slate-300">${board ? esc(board.value) : "(empty at this point)"}</pre>
+        ${revs.length ? `<div class="border-t border-slate-800 px-1 py-1">${revs.map(({ ev, i }) => `<button data-jump="${i}" class="block w-full truncate rounded px-1.5 py-0.5 text-left hover:bg-slate-800 ${i < pos ? "text-slate-300" : "text-slate-600"}">${fmtTime(ev.t)} &nbsp;rev ${ev.rev}&nbsp; ${esc(ev.value.replaceAll("\n", " "))}</button>`).join("")}</div>` : ""}
+      </details>
+      ${isBot ? `<div class="mb-1 mt-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">Activity <span class="font-normal normal-case text-slate-500">(${recs.filter((r) => r.kind === "tool").length} tool calls)</span></div>${renderActivity(recs, openState)}` : ""}
+    </div>`);
+  }
+  el.innerHTML = parts.join("") || '<div class="text-slate-500">Click an agent card, a marker in the timeline, or a log row.</div>';
+}
+
+function renderLog() {
+  const el = $("log");
+  if (logVersion !== store.version) {
+    logVersion = store.version;
+    el.innerHTML = store.events
+      .map((ev, i) => {
+        const c = kindColor(ev);
+        const text =
+          ev.type === "chat"
+            ? `<span class="font-medium">&#128172; ${esc(ev.from)}</span> <span class="text-slate-400">${esc(ev.text.replaceAll("\n", " ").slice(0, 60))}</span>`
+            : ev.type === "signal"
+            ? `<span class="font-medium">${esc(ev.from)} &rarr; ${esc(ev.to)}</span> <span style="color:${c}">${esc(signalLabel(ev))}</span>${ev.verdict ? ` <span class="text-slate-400">${esc(ev.verdict)}</span>` : ""}${ev.dup ? ' <span class="rounded bg-amber-500/20 px-1 text-amber-300">dup</span>' : ""}`
+            : ev.key === "run"
+            ? `<span class="font-medium">&#9670; run</span> <span class="text-slate-400">${esc((() => { try { const r = JSON.parse(ev.value); return `${r.status} on ${r.feature}`; } catch { return ""; } })())}</span>`
+            : ev.key.startsWith("review.") || ev.key.startsWith("feedback.") || ev.key.startsWith("decision.")
+            ? `<span class="font-medium">&#9670; ${esc(ev.key.split(".")[0])}</span> <span class="text-slate-400">${esc(ev.key.split(".")[1])}</span>`
+            : ev.key === "spec.state"
+            ? `<span class="font-medium">&#9670; spec</span> <span class="text-slate-400">${ev.value.includes('"ready": true') || ev.value.includes('"ready":true') ? "marked ready" : "back to draft"}</span>`
+            : `<span class="font-medium">&#9670; ${esc(ev.key)}</span> <span class="text-slate-500">rev ${ev.rev}</span> <span class="text-slate-400">${esc(ev.value.replaceAll("\n", " ").slice(0, 48))}</span>`;
+        return `<div data-jump="${i}" data-row="${i}" class="flex cursor-pointer items-baseline gap-2 truncate rounded px-2 py-1 hover:bg-slate-800">
+          <span class="text-slate-500 tabular-nums">${fmtTime(ev.t).slice(0, 8)}</span>${text}</div>`;
+      })
+      .join("");
+  }
+  let current = null;
+  for (const row of el.children) {
+    const i = Number(row.dataset.row);
+    row.classList.toggle("opacity-35", i >= pos);
+    row.classList.toggle("bg-slate-800", i === pos - 1);
+    if (i === pos - 1) current = row;
+  }
+  if (current) {
+    const top = current.offsetTop - el.offsetTop;
+    if (top < el.scrollTop || top > el.scrollTop + el.clientHeight - 30) el.scrollTop = top - el.clientHeight / 2;
+  }
+}
+
+function refresh() {
+  const events = store.events;
+  pos = Math.max(0, Math.min(pos, events.length));
+  const agents = allAgents();
+  const state = stateAt(events, pos);
+  const info = infoMap();
+  // The General keeps its requirements in the "spec" board; show that on its card when it has no board of its own.
+  const cardBoards = new Map(state.boards);
+  if (!cardBoards.has("general") && cardBoards.has("spec")) cardBoards.set("general", { ...cardBoards.get("spec"), label: "spec" });
+  graph.update({ agents, edges: edgesOf(events), boards: cardBoards, selected: selAgent, info });
+  seq.update({ events, agents, pos, info });
+  renderTasks(state.tasks);
+  renderPlan(stateAt(events, events.length).tasks);
+  renderProjects();
+  renderBranches();
+  renderDetail();
+  renderLog();
+  renderChat();
+  const slider = $("slider");
+  slider.max = events.length;
+  slider.value = pos;
+  $("posLabel").textContent = `${pos} / ${events.length}`;
+  $("play").textContent = playing ? "Pause" : "Play";
+  updateLive();
+}
+
+function animate(ev) {
+  if (!ev) return;
+  const dur = Math.max(300, 900 / speed());
+  if (ev.type === "signal") graph.launch(ev, dur);
+  else if (ev.type === "chat") graph.flash(ev.from, kindColor(ev));
+  else if (!isTaskKey(ev.key)) graph.flash(ev.key, kindColor(ev));
+}
+
+function stopPlay() {
+  playing = false;
+  clearTimeout(playTimer);
+}
+
+function tick() {
+  if (!playing) return;
+  if (pos >= store.events.length) {
+    stopPlay();
+    refresh();
+    return;
+  }
+  pos++;
+  const ev = store.events[pos - 1];
+  refresh();
+  animate(ev);
+  playTimer = setTimeout(tick, (ev.type === "signal" ? 1100 : 600) / speed());
+}
+
+function startPlay() {
+  if (pos >= store.events.length) pos = 0;
+  playing = true;
+  tick();
+}
+
+function onEvent(ev) {
+  if (ev.type === "board" && ev.key === "git.graph") {
+    // The branch graph is a live view of the General's clone, not part of the replayable history.
+    try {
+      gitGraph = ev.op === "PUT" ? JSON.parse(ev.value) : null;
+    } catch {
+      gitGraph = null;
+    }
+    renderBranches();
+    return;
+  }
+  if (ev.type === "chat" && ev.kind === "status") {
+    // Activity pings from the runner; shown as an indicator, not part of the replayable history.
+    agentStatus.set(ev.from, ev);
+    renderChat();
+    return;
+  }
+  const idx = store.add(ev);
+  if (idx < 0) return;
+  if (loaded && ev.type === "chat" && ev.from !== "user" && tab !== "chat") {
+    unread++;
+    updateBadge();
+  }
+  if (!loaded) {
+    pos = store.events.length;
+    clearTimeout(loadTimer);
+    loadTimer = setTimeout(finishLoad, 600);
+    refresh();
+    return;
+  }
+  const wasTail = pos === store.events.length - 1;
+  if (wasTail && !playing) {
+    pos = store.events.length;
+    refresh();
+    if (idx === store.events.length - 1) animate(ev);
+  } else {
+    if (idx < pos) pos++;
+    refresh();
+  }
+}
+
+function finishLoad() {
+  loaded = true;
+  pos = store.events.length;
+  refresh();
+}
+
+async function doConnect() {
+  const cfg = { url: $("url").value.trim() };
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(cfg));
+  stopPlay();
+  if (conn) await conn.close();
+  conn = null;
+  activeProject = null;
+  registry.clear();
+  projects.clear();
+  switchWorkspace();
+  try {
+    conn = await connect({ ...cfg, onStatus: setStatus, onNotice: (t) => { notice = t; renderChat(); }, onRegistry, onProject });
+  } catch (e) {
+    setStatus({ state: "error", error: e.message });
+  }
+}
+
+function setTab(next) {
+  tab = next;
+  $("viewBoard").classList.toggle("hidden", tab !== "board");
+  $("viewChat").classList.toggle("hidden", tab !== "chat");
+  $("viewProject").classList.toggle("hidden", tab !== "project");
+  $("viewBranches").classList.toggle("hidden", tab !== "branches");
+  const on = "rounded-md bg-slate-700 px-3 py-1 font-medium text-white";
+  const off = "rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800";
+  $("tabBoard").className = tab === "board" ? on : off;
+  $("tabChat").className = "relative " + (tab === "chat" ? on : off);
+  $("tabProject").className = tab === "project" ? on : off;
+  $("tabBranches").className = tab === "branches" ? on : off;
+  if (tab === "chat") {
+    unread = 0;
+    $("chatInput").focus();
+    const log = $("chatLog");
+    log.scrollTop = log.scrollHeight;
+  }
+  updateBadge();
+  refresh();
+}
+
+function updateBadge() {
+  const b = $("chatBadge");
+  b.textContent = unread;
+  b.classList.toggle("hidden", unread === 0);
+}
+
+function chatState() {
+  const msgs = store.events.filter((e) => e.type === "chat");
+  // The current request is the session of the user's latest message, unless Execute was already pressed for it.
+  const lastUser = [...msgs].reverse().find((m) => m.from === "user" && m.kind === "message");
+  // Once the run has actually started, the request is finished and the next message starts a new one.
+  // If Execute was pressed but no run started (for example the runner was broken), Execute can be pressed again.
+  const runStarted = store.events.some((e) => e.type === "board" && e.key === "run" && e.op === "PUT");
+  const executes = lastUser ? msgs.filter((m) => m.kind === "execute" && m.session === lastUser.session && m.t >= lastUser.t) : [];
+  const executed = executes.length > 0 && runStarted;
+  const current = lastUser && !executed ? lastUser.session : null;
+  const mine = msgs.filter((m) => m.from === "user" && m.kind === "message" && current && m.session === current);
+  const last = msgs[msgs.length - 1];
+  let spec = null;
+  let specState = null;
+  for (const ev of store.events) {
+    if (ev.type !== "board" || ev.op !== "PUT") continue;
+    if (ev.key === "spec") spec = ev;
+    else if (ev.key === "spec.state") {
+      try {
+        specState = JSON.parse(ev.value);
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+  const ready = !!(spec && specState && specState.ready && specState.spec_rev === spec.rev);
+  return { msgs, mine, current, executes: executes.length, last, spec, ready, waiting: last && last.from !== "user" && last.kind === "question" };
+}
+
+function renderChat() {
+  const { msgs, mine, last, spec, ready: specReady, waiting } = chatState();
+  const info = infoMap();
+  const log = $("chatLog");
+  const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
+  log.innerHTML = msgs.length
+    ? msgs
+        .map((m) => {
+          if (m.kind === "decision") {
+            return `<div class="self-center rounded-full border ${m.text.startsWith("Approved") ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" : "border-rose-500/40 bg-rose-500/10 text-rose-300"} px-3 py-1 text-xs">${esc(m.text)}</div>`;
+          }
+          if (m.kind === "execute") {
+            return `<div class="self-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">&#9654; ${esc(m.text)} pressed &middot; ${fmtTime(m.t).slice(0, 8)}</div>`;
+          }
+          const mineMsg = m.from === "user";
+          const q = m.kind === "question";
+          return `<div class="max-w-[78%] ${mineMsg ? "self-end" : "self-start"}">
+            <div class="mb-0.5 flex items-center gap-2 text-[11px] text-slate-500 ${mineMsg ? "justify-end" : ""}">
+              <span class="font-semibold" style="color:${agentColor(m.from, allAgents())}">${esc(m.from)}</span>
+              ${info.get(m.from) && m.from !== "user" ? `<span class="font-mono text-slate-500">${esc(info.get(m.from).model)}</span>` : ""}
+              ${q ? '<span class="rounded bg-fuchsia-500/20 px-1.5 text-fuchsia-300">question</span>' : ""}
+              <span>${fmtTime(m.t).slice(0, 8)}</span>
+            </div>
+            <div class="whitespace-pre-wrap break-words rounded-xl border px-3 py-2 text-sm ${mineMsg ? "border-sky-500/40 bg-sky-500/15 text-sky-50" : q ? "border-fuchsia-500/50 bg-fuchsia-500/10 text-fuchsia-50" : "border-slate-700 bg-slate-800 text-slate-100"}">${esc(m.text)}</div>
+          </div>`;
+        })
+        .join("")
+    : '<div class="m-auto max-w-md text-center text-sm text-slate-500">Describe what you want done. The General will ask questions here and keep the requirements on the right up to date. When it looks right, press Execute.</div>';
+  if (nearBottom || tab === "chat") log.scrollTop = log.scrollHeight;
+
+  const banner = $("chatBanner");
+  const toReview = reviewCount(stateAt(store.events, store.events.length).tasks);
+  const text = notice || (!activeProject ? "No active project. Pick one in the Project tab." : toReview ? `${toReview} task${toReview === 1 ? " is" : "s are"} waiting for your review. Open the Plan tab.` : waiting ? "The General is waiting for your answer." : "");
+  banner.textContent = text;
+  banner.classList.toggle("hidden", !text);
+
+  $("specMeta").textContent = spec ? `revision ${spec.rev} · ${fmtTime(spec.t).slice(0, 8)}` : "";
+  const st = $("specState");
+  st.classList.toggle("hidden", !spec);
+  st.textContent = specReady ? "READY for Execute" : "DRAFT";
+  st.className = "ml-auto rounded-full border px-2 py-0.5 text-[11px] " + (specReady ? "border-emerald-500/60 bg-emerald-500/15 font-semibold text-emerald-300" : "border-slate-600 text-slate-400");
+  if (specReady && autoPlanRev !== spec.rev) {
+    autoPlanRev = spec.rev;
+    rightTab = "plan";
+  }
+  $("rtReq").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "req" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
+  $("rtPlan").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "plan" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
+  $("specBox").classList.toggle("hidden", rightTab !== "req");
+  $("specMeta").classList.toggle("hidden", rightTab !== "req");
+  $("planBox").classList.toggle("hidden", rightTab !== "plan");
+  $("specBox").textContent = spec
+    ? spec.value
+    : "Nothing yet. Once you describe the task, the General writes the agreed requirements here (board key \"spec\").";
+
+  const ready = status.state === "connected" && !notice && !!activeProject;
+  const working = [...agentStatus.values()].filter((s) => s.text.startsWith("working") || s.text.startsWith("retrying"));
+  const stale = (s) => Date.now() - s.t > 25 * 60 * 1000;
+  const live = working.filter((s) => !stale(s));
+  const bar = $("chatStatus");
+  bar.classList.toggle("hidden", live.length === 0);
+  bar.classList.toggle("flex", live.length > 0);
+  bar.innerHTML = live
+    .map((s) => `<span class="inline-flex gap-0.5"><i class="size-1.5 animate-pulse rounded-full bg-amber-400"></i><i class="size-1.5 animate-pulse rounded-full bg-amber-400 [animation-delay:200ms]"></i><i class="size-1.5 animate-pulse rounded-full bg-amber-400 [animation-delay:400ms]"></i></span><span><b class="text-slate-300">${esc(s.from)}</b>${info.get(s.from) ? ` <span class="font-mono text-slate-500">(${esc(info.get(s.from).model)}, ${esc(info.get(s.from).provider)})</span>` : ""} is ${esc(s.text)} since ${fmtTime(s.t).slice(0, 8)} &middot; <button data-activity="${esc(s.from)}" class="text-sky-400 underline hover:text-sky-300">view activity</button></span>`)
+    .join("");
+  $("chatSend").disabled = !ready || !$("chatInput").value.trim();
+  $("chatExecute").disabled = !ready || mine.length === 0;
+  $("chatExecute").classList.toggle("ring-2", specReady && ready);
+  $("chatExecute").classList.toggle("ring-emerald-300", specReady && ready);
+  void last;
+}
+
+async function sendChat() {
+  const input = $("chatInput");
+  const text = input.value.trim();
+  if (!text || !conn) return;
+  const cs = chatState();
+  const session = cs.current ?? "req-" + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
+  const round = cs.mine.length + 1;
+  input.value = "";
+  renderChat();
+  try {
+    await conn.sendMessage({ text, session, round });
+  } catch (e) {
+    notice = "send failed: " + e.message;
+    input.value = text;
+    renderChat();
+  }
+}
+
+function executeChat() {
+  const { mine, spec, ready } = chatState();
+  if (!conn || !mine.length) return;
+  $("execText").textContent = spec ? `The team will start working on the General's requirements (revision ${spec.rev}).` : "The General has not written a spec yet; it will work from your messages.";
+  const warn = $("execWarn");
+  warn.textContent = "Note: the General has not marked the plan ready yet.";
+  warn.classList.toggle("hidden", ready);
+  $("execReview").checked = localStorage.getItem("agentboard.viewer.review") === "1";
+  $("execModal").classList.remove("hidden");
+}
+
+async function confirmExecute() {
+  const { mine, spec, current: session, executes } = chatState();
+  const review = $("execReview").checked;
+  localStorage.setItem("agentboard.viewer.review", review ? "1" : "0");
+  $("execModal").classList.add("hidden");
+  if (!conn || !mine.length) return;
+  try {
+    await conn.execute({ session, specRev: spec?.rev, review, round: executes });
+  } catch (e) {
+    notice = "execute failed: " + e.message;
+    renderChat();
+  }
+}
+
+// ---- reviewing a task
+
+let reviewing = null;
+
+function diffFiles(diff) {
+  return diff
+    .split(/^diff --git /m)
+    .filter(Boolean)
+    .map((chunk) => {
+      const lines = chunk.split("\n");
+      const name = (lines[0].match(/ b\/(.*)$/) ?? [])[1] ?? lines[0];
+      return { name, lines: lines.slice(1) };
+    });
+}
+
+function openReview(id) {
+  const tasks = stateAt(store.events, store.events.length).tasks;
+  const task = tasks.get("task." + id) ?? [...tasks.values()].find((t) => t.id === id);
+  const rv = latestBoard("review." + id);
+  if (!task || !rv) return;
+  reviewing = { id, task };
+  const meta = infoMap().get(rv.bot);
+  $("revTitle").textContent = `${id} · ${task.title ?? ""}`;
+  $("revMeta").textContent = `by ${rv.bot}${meta ? " (" + meta.model + ")" : ""} · branch ${rv.branch} · round ${rv.round} · ${rv.commits.length} commit${rv.commits.length === 1 ? "" : "s"} · ${fmtTime(rv.ts).slice(0, 8)}`;
+  const gate = (rv.gate ?? [])
+    .map((g) => `<details class="mb-1 rounded border border-slate-800 bg-slate-950/60"><summary class="cursor-pointer px-2 py-1.5 ${g.ok ? "text-emerald-300" : "text-rose-300"}">${g.ok ? "&#10003;" : "&#10007;"} ${esc(g.step)} <span class="font-mono text-slate-500">${esc(g.cmd)}</span></summary><pre class="max-h-48 overflow-auto whitespace-pre-wrap px-2 pb-2 font-mono text-[11px] text-slate-400">${esc(g.tail)}</pre></details>`)
+    .join("");
+  const commits = rv.commits.map((c) => `<div class="truncate"><span class="font-mono text-amber-300">${esc(c.sha)}</span> ${esc(c.subject)} <span class="text-slate-500">${esc(c.author)}</span></div>`).join("");
+  const files = diffFiles(rv.diff)
+    .map((f) => `<details open class="mb-2 rounded border border-slate-800"><summary class="cursor-pointer bg-slate-800/60 px-2 py-1 font-mono text-slate-200">${esc(f.name)}</summary><div class="overflow-x-auto font-mono text-[11px] leading-snug">${f.lines
+      .map((l) => `<div class="whitespace-pre px-2 ${l.startsWith("+") && !l.startsWith("+++") ? "bg-emerald-500/10 text-emerald-300" : l.startsWith("-") && !l.startsWith("---") ? "bg-rose-500/10 text-rose-300" : l.startsWith("@@") ? "text-sky-300" : "text-slate-400"}">${esc(l) || " "}</div>`)
+      .join("")}</div></details>`)
+    .join("");
+  $("revBody").innerHTML = `<div class="mb-1 font-semibold text-slate-300">Build and tests</div>${gate || '<div class="mb-2 text-slate-500">No build or test commands are configured for this project.</div>'}
+    <div class="mb-1 mt-3 font-semibold text-slate-300">Commits</div><div class="mb-2">${commits}</div>
+    <div class="mb-1 font-semibold text-slate-300">Files changed</div><pre class="mb-2 whitespace-pre-wrap font-mono text-[11px] text-slate-400">${esc(rv.stat)}</pre>
+    <div class="mb-1 font-semibold text-slate-300">Diff</div>${files}`;
+  const pend = pendingDecision(task);
+  const waiting = task.status === "in_review" && (!pend || Date.now() - pend.ts > 60000);
+  $("revApprove").disabled = !waiting;
+  $("revChanges").disabled = !waiting;
+  $("revComment").disabled = !waiting;
+  $("revComment").value = "";
+  $("revMsg").textContent = waiting ? "" : pend ? "Your decision was sent; the General is acting on it." : `This task is ${task.status}: nothing to decide.`;
+  $("reviewModal").classList.remove("hidden");
+}
+
+async function decide(decision) {
+  if (!reviewing || !conn) return;
+  const comment = $("revComment").value.trim();
+  if (decision === "changes_requested" && !comment) {
+    $("revMsg").textContent = "Write a comment so the developer knows what to change.";
+    return;
+  }
+  try {
+    await conn.decide({ task: reviewing.id, decision, comment, round: Number(reviewing.task.round) || 0 });
+    $("reviewModal").classList.add("hidden");
+    reviewing = null;
+  } catch (e) {
+    $("revMsg").textContent = "Could not send: " + e.message;
+  }
+}
+
+// ---- projects and archive/reset
+
+function renderProjects() {
+  const pill = $("projectPill");
+  pill.classList.toggle("hidden", !activeProject);
+  pill.textContent = activeProject ? "project: " + activeProject : "";
+
+  const list = $("projectList");
+  const names = [...projects.keys()].sort();
+  list.innerHTML = names.length
+    ? names
+        .map((name) => {
+          const p = projects.get(name);
+          const active = name === activeProject;
+          const firstNote = (p.context ?? "").split("\n")[0].slice(0, 140);
+          return `<div class="rounded-md border p-3 ${active ? "border-emerald-500/50 bg-emerald-500/5" : "border-slate-700 bg-slate-950/40"}">
+            <div class="flex items-center gap-2">
+              <b>${esc(name)}</b>
+              ${active ? '<span class="rounded-full border border-emerald-500/50 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">ACTIVE</span>' : ""}
+              <span class="ml-auto flex gap-2 text-xs">
+                ${active ? "" : `<button data-proj="use" data-name="${esc(name)}" class="rounded bg-slate-700 px-2 py-1 hover:bg-slate-600">Activate</button>`}
+                <button data-proj="edit" data-name="${esc(name)}" class="rounded px-2 py-1 text-slate-300 hover:bg-slate-800">Edit</button>
+              </span>
+            </div>
+            <div class="mt-1 font-mono text-xs text-slate-400">${esc(p.repo)} <span class="text-slate-500">(${esc(p.base)})</span></div>
+            ${firstNote ? `<div class="mt-1 truncate text-xs text-slate-500">${esc(firstNote)}</div>` : ""}
+          </div>`;
+        })
+        .join("")
+    : '<div class="text-sm text-slate-500">No projects yet. Add one below: the agents work on the active project.</div>';
+
+  const busy = [...registry.values()].filter((e) => entryOnline(e) && e.status && e.status !== "idle");
+  const btn = $("resetBtn");
+  btn.disabled = !conn || busy.length > 0;
+  btn.title = busy.length ? `${busy.map((e) => e.name).join(", ")} is working` : "";
+}
+
+function projMsg(text, bad = false) {
+  const el = $("projMsg");
+  el.textContent = text;
+  el.className = "text-xs " + (bad ? "text-rose-300" : "text-slate-400");
+}
+
+function fillProjectForm(p) {
+  editingProject = p ? p.name : null;
+  $("projFormTitle").textContent = p ? `Edit ${p.name}` : "Add a project";
+  $("projName").value = p?.name ?? "";
+  $("projName").readOnly = !!p;
+  $("projRepo").value = p?.repo ?? "";
+  $("projBase").value = p?.base ?? "main";
+  $("projBuild").value = p?.build_cmd ?? "";
+  $("projTest").value = p?.test_cmd ?? "";
+  $("projContext").value = p?.context ?? "";
+  $("projCancel").classList.toggle("hidden", !p);
+  projMsg("");
+}
+
+async function saveProject(e) {
+  e.preventDefault();
+  if (!conn) return;
+  const rec = {
+    name: $("projName").value.trim(),
+    repo: $("projRepo").value.trim(),
+    base: $("projBase").value.trim(),
+    context: $("projContext").value,
+    build_cmd: $("projBuild").value.trim(),
+    test_cmd: $("projTest").value.trim(),
+    created: projects.get($("projName").value.trim())?.created ?? Date.now(),
+  };
+  if (!/^[A-Za-z0-9_-]+$/.test(rec.name)) return projMsg("Name: letters, digits, dash and underscore only.", true);
+  projMsg("checking the repo…");
+  let check = null;
+  try {
+    check = await conn.request("ops.project.check", { repo: rec.repo, base: rec.base }, 8000);
+  } catch {
+    /* runner not answering */
+  }
+  if (check && !check.ok) return projMsg(check.error, true);
+  await conn.saveProject(rec);
+  if (!activeProject) await activateProject(rec.name);
+  const notes = check ? (check.warnings ?? []).join(" ") : "Saved, but the repo could not be verified because the General's runner did not answer.";
+  fillProjectForm(null);
+  projMsg(`Saved ${rec.name}. ${notes}`);
+}
+
+async function activateProject(name) {
+  projMsg(`switching to ${name}…`);
+  try {
+    const res = await conn.request("ops.project.activate", { name }, 15000);
+    projMsg(res.ok ? `Active project is now ${name}. It has its own chat, spec and plan.` : res.error, !res.ok);
+  } catch {
+    projMsg("The General's runner did not answer. Is it running? (It switches projects.)", true);
+  }
+}
+
+async function archiveReset() {
+  if (!conn) return;
+  const name = activeProject ?? "project";
+  if (!confirm(`Archive the current run of "${name}" and clear everything in NATS?\n\nChat, boards, tasks, signals and tool calls are saved first. Git branches and worktrees are not touched.`)) return;
+  const msg = $("resetMsg");
+  msg.className = "text-xs text-slate-400";
+  msg.textContent = "archiving…";
+  try {
+    const res = await conn.request("ops.archive_reset", { project: name }, 120000);
+    if (!res.ok) {
+      msg.className = "text-xs text-rose-300";
+      msg.textContent = res.error;
+      return;
+    }
+    const total = Object.values(res.counts).reduce((a, b) => a + b, 0);
+    switchWorkspace();
+    msg.className = "text-xs text-emerald-300";
+    msg.textContent = `Archived ${total} records to ${res.dir}. Clean slate.`;
+  } catch {
+    msg.className = "text-xs text-rose-300";
+    msg.textContent = "The General's runner did not answer. Is it running?";
+  }
+}
+
+function initControls() {
+  const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}");
+  $("url").value = saved.url ?? `ws://${location.hostname || "localhost"}:8081`;
+
+  $("tabBoard").addEventListener("click", () => setTab("board"));
+  $("tabProject").addEventListener("click", () => setTab("project"));
+  $("tabBranches").addEventListener("click", () => setTab("branches"));
+  $("rtReq").addEventListener("click", () => {
+    rightTab = "req";
+    renderChat();
+  });
+  $("rtPlan").addEventListener("click", () => {
+    rightTab = "plan";
+    renderChat();
+  });
+  $("projForm").addEventListener("submit", saveProject);
+  $("projCancel").addEventListener("click", () => fillProjectForm(null));
+  $("resetBtn").addEventListener("click", archiveReset);
+  $("projectList").addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-proj]");
+    if (!b) return;
+    if (b.dataset.proj === "use") await activateProject(b.dataset.name);
+    else fillProjectForm(projects.get(b.dataset.name));
+  });
+  $("chatStatus").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-activity]");
+    if (!b) return;
+    selAgent = b.dataset.activity;
+    setTab("board");
+  });
+  // Remember which rows the user expanded or collapsed, so streaming activity does not reset them.
+  $("detail").addEventListener("click", (e) => {
+    const summary = e.target.closest("summary");
+    const d = summary?.parentElement;
+    if (d?.tagName === "DETAILS" && d.dataset.id) openState.set(d.dataset.id, !d.open);
+  }, true);
+  setInterval(refresh, 10000);
+  $("tabChat").addEventListener("click", () => setTab("chat"));
+  $("chatForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    sendChat();
+  });
+  $("chatInput").addEventListener("input", renderChat);
+  $("chatInput").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      sendChat();
+    }
+  });
+  $("chatExecute").addEventListener("click", executeChat);
+  $("execCancel").addEventListener("click", () => $("execModal").classList.add("hidden"));
+  $("execGo").addEventListener("click", confirmExecute);
+  $("revClose").addEventListener("click", () => $("reviewModal").classList.add("hidden"));
+  $("revApprove").addEventListener("click", () => decide("approved"));
+  $("revChanges").addEventListener("click", () => decide("changes_requested"));
+  $("planBox").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-review]");
+    if (b) openReview(b.dataset.review);
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      $("execModal").classList.add("hidden");
+      $("reviewModal").classList.add("hidden");
+    }
+  });
+  $("conn").addEventListener("submit", (e) => {
+    e.preventDefault();
+    doConnect();
+  });
+  $("play").addEventListener("click", () => {
+    if (playing) {
+      stopPlay();
+      refresh();
+    } else {
+      startPlay();
+    }
+  });
+  $("first").addEventListener("click", () => {
+    stopPlay();
+    pos = 0;
+    refresh();
+  });
+  $("last").addEventListener("click", () => {
+    stopPlay();
+    pos = store.events.length;
+    refresh();
+  });
+  $("prev").addEventListener("click", () => {
+    stopPlay();
+    pos--;
+    refresh();
+  });
+  $("next").addEventListener("click", () => {
+    stopPlay();
+    if (pos < store.events.length) {
+      pos++;
+      refresh();
+      animate(store.events[pos - 1]);
+    }
+  });
+  $("slider").addEventListener("input", (e) => {
+    stopPlay();
+    pos = Number(e.target.value);
+    refresh();
+  });
+  for (const id of ["log", "detail"]) {
+    $(id).addEventListener("click", (e) => {
+      const row = e.target.closest("[data-jump]");
+      if (!row) return;
+      stopPlay();
+      const i = Number(row.dataset.jump);
+      selEvent = store.events[i];
+      pos = i + 1;
+      refresh();
+    });
+  }
+  window.addEventListener("keydown", (e) => {
+    if (tab !== "board") return;
+    if ((e.target.tagName === "INPUT" && e.target.type !== "range") || e.target.tagName === "TEXTAREA") return;
+    if (e.key === " ") {
+      e.preventDefault();
+      $("play").click();
+    } else if (e.key === "ArrowRight") $("next").click();
+    else if (e.key === "ArrowLeft") $("prev").click();
+  });
+}
+
+initControls();
+setStatus({ state: "idle" });
+setTab("chat");
+doConnect();

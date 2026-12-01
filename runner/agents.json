@@ -1,0 +1,33 @@
+{
+  "workdir": "/tmp/opencode/agentboard",
+  "providers": {
+    "github-copilot": {
+      "label": "GitHub Copilot",
+      "location": "cloud, via opencode"
+    },
+    "macstudio": {
+      "label": "Mac Studio",
+      "location": "local llama.cpp on a Mac Studio"
+    }
+  },
+  "agents": {
+    "general": {
+      "role": "general",
+      "model": "github-copilot/claude-sonnet-5.5",
+      "ops": true
+    },
+    "homer": {
+      "role": "developer",
+      "model": "github-copilot/gpt-5.3-codex"
+    },
+    "bart": {
+      "role": "developer",
+      "model": "macstudio/qwen",
+      "enabled": false
+    },
+    "lisa": {
+      "role": "developer",
+      "model": "github-copilot/claude-sonnet-5.5"
+    }
+  }
+}

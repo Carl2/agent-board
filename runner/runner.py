@@ -1,0 +1,736 @@
+#!/usr/bin/env python3
+"""Agent runner: wakes one agent when signals arrive in its inbox.
+
+    runner.py <agent>        run the agent (the agent with "ops": true also serves the project/archive operations)
+    runner.py --register     publish every configured agent (model, location) to the registry as offline
+
+Every project has its own workspace in NATS (streams SIGNALS_<ns>, CHAT_<ns>, ACTIVITY_<ns>, buckets
+boards_<ns>, seen_<ns>, subjects p.<ns>.*), where <ns> is the project name. Only registry and projects are global.
+The runner follows the active project: when it changes, the agent re-binds to that project's inbox.
+
+For each wake it drains the agent's durable JetStream consumer, skips signals it has
+already handled, runs `opencode run --format json` with the agent's role prompt, streams
+every tool call to the ACTIVITY stream, and acks only after the run succeeded.
+The runner, not the LLM, enforces idempotency, retries and the activity status.
+"""
+import asyncio
+import json
+import os
+import re
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import nats
+import flow
+from nats.errors import TimeoutError as NatsTimeout
+from nats.js.errors import BucketNotFoundError, NotFoundError
+
+HERE = Path(__file__).resolve().parent
+URL = os.environ.get("NATS_URL", "nats://127.0.0.1:4222")
+MAX_RUN_SECONDS = 20 * 60
+MAX_ATTEMPTS = 3
+HEARTBEAT_SECONDS = 15
+
+
+def log(agent, msg):
+    print(time.strftime("%H:%M:%S"), f"[{agent}]", msg, flush=True)
+
+
+def now_ms():
+    return int(time.time() * 1000)
+
+
+def load_config():
+    return json.loads((HERE / "agents.json").read_text())
+
+
+# ---------------------------------------------------------------- infrastructure
+
+def ns_of(name):
+    return re.sub(r"[^A-Za-z0-9_-]", "_", name)
+
+
+def names(ns):
+    return {
+        "signals": f"SIGNALS_{ns}",
+        "chat": f"CHAT_{ns}",
+        "activity": f"ACTIVITY_{ns}",
+        "boards": f"boards_{ns}",
+        "seen": f"seen_{ns}",
+    }
+
+
+async def ensure_global_infra(js):
+    from nats.js.api import KeyValueConfig
+    for bucket, history in (("registry", 1), ("projects", 5)):
+        try:
+            await js.key_value(bucket)
+        except BucketNotFoundError:
+            await js.create_key_value(KeyValueConfig(bucket=bucket, history=history))
+
+
+async def ensure_project_infra(js, ns):
+    """Create the streams and buckets of one project workspace if they do not exist yet."""
+    from nats.js.api import KeyValueConfig, StreamConfig
+    n = names(ns)
+    for key, subject in (("signals", f"p.{ns}.board.*.inbox"), ("chat", f"p.{ns}.chat.>"), ("activity", f"p.{ns}.activity.>")):
+        try:
+            await js.stream_info(n[key])
+        except NotFoundError:
+            await js.add_stream(StreamConfig(name=n[key], subjects=[subject]))
+    for key, history in (("boards", 20), ("seen", 1)):
+        try:
+            await js.key_value(n[key])
+        except BucketNotFoundError:
+            await js.create_key_value(KeyValueConfig(bucket=n[key], history=history))
+
+
+def provider_info(cfg, model):
+    prov = model.split("/")[0]
+    info = cfg.get("providers", {}).get(prov, {})
+    return {"provider": info.get("label", prov), "location": info.get("location", "")}
+
+
+async def register(js, cfg, agent, online, status="idle"):
+    acfg = cfg["agents"][agent]
+    reg = await js.key_value("registry")
+    entry = {
+        "name": agent,
+        "role": acfg["role"],
+        "model": acfg["model"],
+        **provider_info(cfg, acfg["model"]),
+        "host": socket.gethostname(),
+        "online": online,
+        "status": status,
+        "lastSeen": now_ms(),
+    }
+    await reg.put(f"agent.{agent}", json.dumps(entry).encode())
+
+
+async def get_project(js, cfg=None, name=None):
+    """The named (default: active) project record, or None when there is none."""
+    projects = await js.key_value("projects")
+    try:
+        if name is None:
+            name = (await projects.get("_active")).value.decode()
+        rec = json.loads((await projects.get(f"project.{name}")).value)
+        rec.setdefault("name", name)
+        return rec
+    except Exception:
+        return None
+
+
+# ---------------------------------------------------------------- workspace and prompt
+
+class SkipWake(Exception):
+    """The signal refers to something that no longer exists; acknowledge it and move on."""
+
+
+def workdir(cfg):
+    return Path(os.environ.get("AGENTBOARD_WORKDIR", cfg["workdir"]))
+
+
+def run_git(repo, *args):
+    p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    return p
+
+
+async def prepare_workspace(js, ns, cfg, project, acfg, agent, signals):
+    """The directory an agent works in. Clones persist between wakes. Returns (cwd, extra environment)."""
+    wd = workdir(cfg)
+    boards = await js.key_value(names(ns)["boards"])
+
+    async def rec(key):
+        try:
+            return json.loads((await boards.get(key)).value)
+        except Exception:
+            return None
+
+    if acfg["role"] == "general":
+        dest = flow.ensure_clone(project["repo"], wd / ns / "general" / "repo", agent)
+        run_git(dest, "fetch", "-q", "origin")
+        run = await rec("run")
+        if not run or run.get("status") != "running":
+            # no run in progress: look at the base branch as it is in the real repo
+            run_git(dest, "checkout", "-q", "-f", "-B", project["base"], f"origin/{project['base']}")
+        return dest, {}
+
+    if acfg["role"] == "developer":
+        sig = next((x for x in signals if x.get("kind") in ("task_assigned", "changes_requested", "rebase_needed")), None)
+        if not sig:
+            raise SkipWake("no task signal")
+        tid = sig["task"]
+        task, run = await rec(f"task.{tid}"), await rec("run")
+        if not task or not run or task.get("assignee") != agent:
+            raise SkipWake(f"task {tid} is not assigned to {agent} any more")
+        general = wd / ns / "general" / "repo"
+        if not (general / ".git").exists():
+            raise SkipWake("the General's clone does not exist")
+        dest = flow.ensure_clone(general, wd / ns / agent / "repo", agent)
+        run_git(dest, "fetch", "-q", "--prune", "origin")
+        branch, feature = task["branch"], run["feature"]
+        have = run_git(dest, "rev-parse", "--verify", "--quiet", f"origin/{branch}").returncode == 0
+        run_git(dest, "checkout", "-q", "-f", "-B", branch, f"origin/{branch}" if have else f"origin/{feature}")
+        run_git(dest, "clean", "-fdq")
+        if task.get("status") in ("assigned", "changes_requested", "needs_rebase"):
+            task["status"] = "in_progress"
+            await boards.put(f"task.{tid}", json.dumps(task, ensure_ascii=False).encode())
+        return dest, {"BOARD_TASK": tid}
+
+    wd_other = wd / ns / agent
+    wd_other.mkdir(parents=True, exist_ok=True)
+    return wd_other, {}
+
+
+async def bot_safety_net(js, ns, agent, signals, reason):
+    """A bot's wake ended but the task is not done: tell the General instead of leaving it hanging."""
+    sig = next((x for x in signals if x.get("kind") in ("task_assigned", "changes_requested", "rebase_needed")), None)
+    if not sig:
+        return
+    boards = await js.key_value(names(ns)["boards"])
+    try:
+        task = json.loads((await boards.get(f"task.{sig['task']}")).value)
+    except Exception:
+        return
+    if task.get("assignee") != agent or task.get("status") not in ("assigned", "in_progress", "changes_requested", "needs_rebase"):
+        return
+    task["status"] = "blocked"
+    await boards.put(f"task.{sig['task']}", json.dumps(task, ensure_ascii=False).encode())
+    fb = {"round": task.get("round", 0), "from": agent, "kind": "blocked", "comment": reason, "ts": now_ms()}
+    await boards.put(f"feedback.{sig['task']}", json.dumps(fb).encode())
+    await js.publish(f"p.{ns}.board.general.inbox", json.dumps({"task": sig["task"], "from": agent, "kind": "task_blocked", "round": task.get("round", 0)}).encode())
+
+
+def build_prompt(role, agent, signals, project):
+    role_text = (HERE / "roles" / f"{role}.md").read_text()
+    common = (
+        (HERE / "roles" / "common.md").read_text()
+        .replace("{{PROJECT}}", project["name"])
+        .replace("{{REPO}}", project["repo"])
+        .replace("{{BASE}}", project["base"])
+        .replace("{{CONTEXT}}", project.get("context") or "(no extra project notes)")
+    )
+    lines = "\n".join(f"- {json.dumps(s, ensure_ascii=False)}" for s in signals)
+    return (
+        f"{common}\n\n{role_text}\n\n"
+        f"# This wake\nYou are `{agent}`. You were woken by these signals (oldest first):\n{lines}\n\n"
+        "Do the work for these signals now, using the `board` tool, then stop."
+    )
+
+
+def seen_key(agent, s):
+    """Key under which a handled signal is remembered. NATS KV keys may not start or end with a dot."""
+    parts = [s.get(k, "") for k in ("task", "kind", "round", "from")]
+    if s.get("n"):  # a deliberate re-send (for example the human deciding again) must not be skipped as a duplicate
+        parts.append(s["n"])
+    raw = ".".join(str(p) for p in parts)
+    return agent + "." + re.sub(r"[^A-Za-z0-9._=-]", "_", raw).strip(".")
+
+
+# ---------------------------------------------------------------- chat, status, activity
+
+async def post_chat(js, ns, agent, kind, text, session=None):
+    body = {"from": agent, "kind": kind, "text": text, "ts": now_ms()}
+    if session:
+        body["session"] = session
+    await js.publish(f"p.{ns}.chat.{agent}", json.dumps(body).encode())
+
+
+def trim(v, limit=2000):
+    if isinstance(v, str):
+        return v if len(v) <= limit else v[:limit] + f"… [{len(v) - limit} more chars]"
+    if isinstance(v, dict):
+        return {k: trim(x, limit) for k, x in v.items()}
+    if isinstance(v, list):
+        return [trim(x, limit) for x in v[:50]]
+    return v
+
+
+def activity_from_event(agent, session, ev):
+    """Turn one `opencode run --format json` event into an ACTIVITY record (or None)."""
+    part = ev.get("part", {})
+    kind = ev.get("type")
+    base = {"agent": agent, "session": session, "ts": ev.get("timestamp", now_ms())}
+    if kind == "tool_use":
+        st = part.get("state", {})
+        t = st.get("time") or {}
+        return {
+            **base,
+            "kind": "tool",
+            "tool": part.get("tool"),
+            "status": st.get("status"),
+            "input": trim(st.get("input"), 4000),
+            "output": trim(st.get("output"), 2000),
+            "exit": ((st.get("metadata") or {}).get("metadata") or {}).get("exit"),
+            "ms": (t["end"] - t["start"]) if "start" in t and "end" in t else None,
+        }
+    if kind == "text":
+        return {**base, "kind": "text", "text": trim(part.get("text", ""), 4000)}
+    if kind == "step_finish":
+        return {**base, "kind": "step", "tokens": part.get("tokens"), "cost": part.get("cost"), "reason": part.get("reason")}
+    return None
+
+
+async def publish_activity(js, ns, agent, rec):
+    await js.publish(f"p.{ns}.activity.{agent}", json.dumps(rec, ensure_ascii=False).encode())
+
+
+async def run_opencode(js, ns, agent, model, cwd, prompt, session, extra_env, project_name, wd):
+    env = dict(os.environ, BOARD_AGENT=agent, BOARD_NS=ns, BOARD_PROJECT=project_name, BOARD_WORKDIR=str(wd), PATH=f"{HERE / 'bin'}:{os.environ['PATH']}", **extra_env)
+    if session:
+        env["BOARD_SESSION"] = session
+    logfile = HERE / "logs" / f"{agent}-{time.strftime('%Y%m%d-%H%M%S')}.log"
+    logfile.parent.mkdir(exist_ok=True)
+    cmd = ["opencode", "run", "--standalone", "-m", model, "--auto", "--archived", "--format", "json",
+           "--title", f"{agent} {time.strftime('%H:%M:%S')}", prompt]
+    proc = await asyncio.create_subprocess_exec(
+        *cmd, cwd=cwd, env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, limit=2**24
+    )
+
+    async def pump():
+        with open(logfile, "wb") as out:
+            async for raw in proc.stdout:
+                out.write(raw)
+                try:
+                    rec = activity_from_event(agent, session, json.loads(raw))
+                except ValueError:
+                    text = raw.decode(errors="replace").strip()
+                    rec = {"agent": agent, "session": session, "ts": now_ms(), "kind": "log", "text": trim(text, 1000)} if text else None
+                if rec:
+                    await publish_activity(js, ns, agent, rec)
+
+    pump_task = asyncio.create_task(pump())
+    try:
+        code = await asyncio.wait_for(proc.wait(), MAX_RUN_SECONDS)
+    except asyncio.TimeoutError:
+        proc.kill()
+        await proc.wait()
+        code = -1
+    await pump_task
+    return code, logfile
+
+
+# ---------------------------------------------------------------- operations service (project check, archive and reset)
+
+def git(repo, *args):
+    return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True)
+
+
+def check_project(repo, base):
+    out = {"ok": False, "warnings": []}
+    if not Path(repo).is_dir():
+        out["error"] = f"{repo} is not a directory"
+        return out
+    if git(repo, "rev-parse", "--is-inside-work-tree").returncode != 0:
+        out["error"] = f"{repo} is not a git repository"
+        return out
+    head = git(repo, "symbolic-ref", "--short", "HEAD").stdout.strip()
+    out["current_branch"] = head
+    if git(repo, "rev-parse", "--verify", "--quiet", base).returncode != 0:
+        out["error"] = f"branch '{base}' does not exist (current branch is '{head}')"
+        return out
+    dirty = [l for l in git(repo, "status", "--porcelain").stdout.splitlines() if l.strip()]
+    out["dirty_count"] = len(dirty)
+    if dirty:
+        out["warnings"].append(f"{len(dirty)} uncommitted change(s) in the working tree. Agents never touch it: each works in its own git clone.")
+    if head != base:
+        out["warnings"].append(f"The working tree is on '{head}', not '{base}'.")
+    out["ok"] = True
+    return out
+
+
+async def export_stream(js, name, outdir):
+    count = 0
+    try:
+        info = await js.stream_info(name)
+    except NotFoundError:
+        return 0
+    if info.state.messages == 0:
+        return 0
+    with open(outdir / f"{name}.jsonl", "w") as f:
+        for seq in range(info.state.first_seq, info.state.last_seq + 1):
+            try:
+                msg = await js.get_msg(name, seq)
+            except NotFoundError:
+                continue
+            f.write(json.dumps({
+                "seq": msg.seq, "subject": msg.subject, "time": msg.time.isoformat(),
+                "headers": msg.headers, "data": (msg.data or b"").decode(errors="replace"),
+            }, ensure_ascii=False) + "\n")
+            count += 1
+    return count
+
+
+async def working_agents(js):
+    reg = await js.key_value("registry")
+    busy = []
+    for key in await reg.keys():
+        e = json.loads((await reg.get(key)).value)
+        if e.get("online") and e.get("status", "").startswith(("working", "retrying")) and time.time() * 1000 - e.get("lastSeen", 0) < 60_000:
+            busy.append(e["name"])
+    return busy
+
+
+async def archive_and_reset(js, cfg):
+    busy = await working_agents(js)
+    if busy:
+        return {"ok": False, "error": f"{', '.join(busy)} is working right now. Wait until it is idle."}
+    project = await get_project(js)
+    if not project:
+        return {"ok": False, "error": "There is no active project."}
+    ns = ns_of(project["name"])
+    n = names(ns)
+    streams = [n["signals"], n["chat"], n["activity"], "KV_" + n["boards"], "KV_" + n["seen"]]
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    outdir = Path(os.environ.get("AGENTBOARD_ARCHIVE", HERE / "archive")) / f"{project['name']}-{stamp}"
+    outdir.mkdir(parents=True)
+    counts = {name: await export_stream(js, name, outdir) for name in streams}
+    (outdir / "manifest.json").write_text(json.dumps({"project": project, "archivedAt": stamp, "counts": counts}, indent=2))
+    for name in streams:
+        try:
+            await js.purge_stream(name)
+        except NotFoundError:
+            pass
+    # the agents' working clones belong to the run that was just archived (the real repo is never touched)
+    shutil.rmtree(workdir(cfg) / ns, ignore_errors=True)
+    return {"ok": True, "dir": str(outdir), "counts": counts}
+
+
+async def activate_project(js, name):
+    busy = await working_agents(js)
+    if busy:
+        return {"ok": False, "error": f"{', '.join(busy)} is working right now. Wait until it is idle before switching project."}
+    project = await get_project(js, name=name)
+    if not project:
+        return {"ok": False, "error": f"There is no project called '{name}'."}
+    await ensure_project_infra(js, ns_of(name))
+    projects = await js.key_value("projects")
+    await projects.put("_active", name.encode())
+    return {"ok": True, "active": name}
+
+
+async def serve_ops(nc, js, cfg):
+    async def handler(msg):
+        try:
+            req = json.loads(msg.data or b"{}")
+            if msg.subject == "ops.project.check":
+                res = await asyncio.to_thread(check_project, req["repo"], req["base"])
+            elif msg.subject == "ops.project.activate":
+                res = await activate_project(js, req["name"])
+            elif msg.subject == "ops.archive_reset":
+                res = await archive_and_reset(js, cfg)
+            else:
+                res = {"ok": False, "error": f"unknown operation {msg.subject}"}
+        except Exception as e:
+            res = {"ok": False, "error": str(e)}
+        await msg.respond(json.dumps(res).encode())
+
+    await nc.subscribe("ops.>", cb=handler)
+
+
+# ---------------------------------------------------------------- git graph for the viewer
+
+def graph_signature(repo, feature):
+    refs = run_git(repo, "for-each-ref", "--format=%(refname) %(objectname)", "refs/heads", "refs/remotes/origin").stdout
+    return (feature or "") + "|" + refs + "|" + run_git(repo, "rev-parse", "HEAD").stdout
+
+
+def topo_order(commits):
+    """Oldest first; a commit always comes after its parents, commit time breaks ties."""
+    import heapq
+    by = {c["sha"]: c for c in commits}
+    pending = {c["sha"]: sum(1 for p in c["parents"] if p in by) for c in commits}
+    children = {}
+    for c in commits:
+        for p in c["parents"]:
+            if p in by:
+                children.setdefault(p, []).append(c["sha"])
+    heap = [(c["ts"], i, c["sha"]) for i, c in enumerate(commits) if pending[c["sha"]] == 0]
+    heapq.heapify(heap)
+    order, n = [], len(commits)
+    while heap:
+        _, _, sha = heapq.heappop(heap)
+        order.append(by[sha])
+        for ch in children.get(sha, []):
+            pending[ch] -= 1
+            if pending[ch] == 0:
+                heapq.heappush(heap, (by[ch]["ts"], n + len(order), ch))
+    return order + [c for c in commits if c not in order]
+
+
+def build_graph(repo, base, feature):
+    """Lanes (main, feature, one per bot branch) and their commits, for the Branches tab.
+    A commit belongs to the lane whose first-parent chain reaches it first; merges show as edges between lanes."""
+    def G(*a):
+        return run_git(repo, *a).stdout
+
+    def has(ref):
+        return run_git(repo, "rev-parse", "--verify", "--quiet", ref).returncode == 0
+
+    base_ref = f"origin/{base}" if has(f"origin/{base}") else base
+    feature = feature if feature and has(feature) else None
+    lanes = [{"name": base, "ref": base_ref, "kind": "main"}]
+    if feature:
+        lanes.append({"name": feature, "ref": feature, "kind": "feature"})
+    for b in sorted(G("for-each-ref", "--format=%(refname:short)", "refs/heads/bot/").split()):
+        parts = b.split("/")
+        lanes.append({"name": b, "ref": b, "kind": "bot", "bot": parts[1] if len(parts) > 2 else None})
+
+    fork = G("merge-base", base_ref, feature).strip() if feature else ""
+    assigned = {}
+    for lane in lanes:
+        chain = G("rev-list", "--first-parent", "--max-count=400", lane["ref"]).split()
+        lane["tip"] = chain[0] if chain else None
+        taken = 0
+        for sha in chain:
+            if sha in assigned:
+                break
+            assigned[sha] = lane["name"]
+            taken += 1
+            if lane["kind"] == "main" and (sha == fork or (not fork and taken >= 3)):
+                break
+
+    commits = []
+    if assigned:
+        fmt = "%H%x1f%P%x1f%an%x1f%ct%x1f%s"
+        out = G("log", "--no-walk", f"--format={fmt}", *assigned.keys())
+        for line in out.splitlines():
+            sha, parents, author, ts, subject = line.split("\x1f", 4)
+            commits.append({"sha": sha, "short": sha[:7], "parents": parents.split(), "lane": assigned[sha],
+                            "author": author, "ts": int(ts) * 1000, "subject": subject})
+        commits = topo_order(commits)
+
+    branches = []
+    for lane in lanes[1:]:
+        ahead_of = lanes[1]["ref"] if lane["kind"] == "bot" and feature else base_ref
+        branches.append({
+            "name": lane["name"], "kind": lane["kind"], "bot": lane.get("bot"), "tip": (lane["tip"] or "")[:7],
+            "ahead": int((G("rev-list", "--count", f"{ahead_of}..{lane['ref']}") or "0").strip() or 0),
+            "merged": bool(feature) and run_git(repo, "merge-base", "--is-ancestor", lane["ref"], feature).returncode == 0 and lane["kind"] == "bot",
+        })
+    delivered = bool(feature) and has(f"origin/{feature}") and G("rev-parse", f"origin/{feature}").strip() == G("rev-parse", feature).strip()
+    return {"base": base, "feature": feature, "head": G("rev-parse", "--abbrev-ref", "HEAD").strip(), "delivered": delivered,
+            "lanes": [{"name": l["name"], "kind": l["kind"], "bot": l.get("bot"), "tip": (l["tip"] or "")[:7]} for l in lanes],
+            "commits": commits, "branches": branches}
+
+
+async def graph_loop(js, cfg):
+    """Publish the General's clone as a branch graph whenever any branch moves (bot pushes included)."""
+    last = None
+    while True:
+        try:
+            project = await get_project(js)
+            if project:
+                ns = ns_of(project["name"])
+                repo = workdir(cfg) / ns / "general" / "repo"
+                boards = await js.key_value(names(ns)["boards"])
+                feature = None
+                try:
+                    feature = json.loads((await boards.get("run")).value).get("feature")
+                except Exception:
+                    pass
+                if (repo / ".git").exists():
+                    sig = (ns, await asyncio.to_thread(graph_signature, repo, feature))
+                    if sig != last:
+                        g = await asyncio.to_thread(build_graph, repo, project["base"], feature)
+                        g["ts"] = now_ms()
+                        await boards.put("git.graph", json.dumps(g, ensure_ascii=False).encode())
+                        last = sig
+                else:
+                    last = None
+        except Exception as e:
+            print("graph loop:", e, flush=True)
+        await asyncio.sleep(3)
+
+
+# ---------------------------------------------------------------- main loop
+
+async def heartbeat_loop(js, cfg, agent, state):
+    while True:
+        try:
+            await register(js, cfg, agent, True, state["status"])
+        except Exception as e:
+            log(agent, f"registry heartbeat failed: {e}")
+        await asyncio.sleep(HEARTBEAT_SECONDS)
+
+
+async def main(agent):
+    cfg = load_config()
+    acfg = cfg["agents"][agent]
+    nc = await nats.connect(URL)
+    js = nc.jetstream()
+    await ensure_global_infra(js)
+    state = {"status": "idle"}
+    hb_task = asyncio.create_task(heartbeat_loop(js, cfg, agent, state))
+    if acfg.get("ops"):
+        await serve_ops(nc, js, cfg)
+        log(agent, "serving ops.project.check, ops.project.activate and ops.archive_reset")
+        graph_task = asyncio.create_task(graph_loop(js, cfg))
+
+    loop = asyncio.get_running_loop()
+    stop = asyncio.Event()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, stop.set)
+
+    async def work():
+        bound = None  # (ns, psub, seen)
+        warned = False
+        while True:
+            project = await get_project(js)
+            if not project:
+                if not warned:
+                    log(agent, "no active project: waiting")
+                    warned = True
+                await asyncio.sleep(5)
+                continue
+            warned = False
+            ns = ns_of(project["name"])
+            if not bound or bound[0] != ns:
+                await ensure_project_infra(js, ns)
+                n = names(ns)
+                psub = await js.pull_subscribe(f"p.{ns}.board.{agent}.inbox", durable=agent, stream=n["signals"])
+                bound = (ns, psub, await js.key_value(n["seen"]))
+                log(agent, f"project '{project['name']}': listening on p.{ns}.board.{agent}.inbox, model {acfg['model']}")
+            _, psub, seen = bound
+
+            try:
+                msgs = await psub.fetch(1, timeout=5)
+            except NatsTimeout:
+                continue
+            if acfg["role"] == "general":  # the General handles bursts of signals in one wake; bots do one task per wake
+                try:
+                    msgs += await psub.fetch(20, timeout=1)
+                except NatsTimeout:
+                    pass
+
+            fresh, signals = [], []
+            for m in msgs:
+                try:
+                    s = json.loads(m.data)
+                except ValueError:
+                    await m.ack()
+                    continue
+                try:
+                    await seen.get(seen_key(agent, s))
+                    log(agent, f"already handled, skipping {s}")
+                    await m.ack()
+                except Exception:
+                    fresh.append(m)
+                    signals.append(s)
+            if not fresh:
+                continue
+
+            session = next((s.get("task") for s in reversed(signals) if s.get("task")), None)
+            log(agent, f"[{project['name']}] woken by {len(signals)} signal(s): " + ", ".join(f"{s.get('kind')} r{s.get('round')}" for s in signals))
+            state["status"] = "working"
+            await register(js, cfg, agent, True, "working")
+            await post_chat(js, ns, agent, "status", "working", session)
+            await publish_activity(js, ns, agent, {"agent": agent, "session": session, "ts": now_ms(), "kind": "wake", "signals": signals, "model": acfg["model"], "project": project["name"]})
+
+            async def beat():
+                while True:
+                    await asyncio.sleep(20)
+                    for m in fresh:
+                        await m.in_progress()
+
+            beat_task = asyncio.create_task(beat())
+            started = time.time()
+            skipped = False
+            try:
+                cwd, extra_env = await prepare_workspace(js, ns, cfg, project, acfg, agent, signals)
+                prompt = build_prompt(acfg["role"], agent, signals, project)
+                code, logfile = await run_opencode(js, ns, agent, acfg["model"], str(cwd), prompt, session, extra_env, project["name"], workdir(cfg))
+            except SkipWake as e:
+                skipped = True
+                code, logfile = 0, Path(str(e))
+                log(agent, f"skipping: {e}")
+            except Exception as e:
+                code, logfile = -2, Path(str(e))
+            finally:
+                beat_task.cancel()
+
+            secs = int(time.time() - started)
+            await publish_activity(js, ns, agent, {"agent": agent, "session": session, "ts": now_ms(), "kind": "end", "code": code, "secs": secs})
+            state["status"] = "idle"
+            if code == 0:
+                for s in signals:
+                    await seen.put(seen_key(agent, s), b"1")
+                for m in fresh:
+                    await m.ack()
+                log(agent, f"done in {secs}s, log {logfile.name}")
+                if acfg["role"] == "developer" and not skipped:
+                    await bot_safety_net(js, ns, agent, signals, "I ended my run without finishing the task or reporting a problem.")
+                await post_chat(js, ns, agent, "status", "idle", session)
+            else:
+                attempts = max(m.metadata.num_delivered for m in fresh)
+                log(agent, f"FAILED (exit {code}, attempt {attempts}/{MAX_ATTEMPTS}), log {logfile}")
+                if attempts >= MAX_ATTEMPTS:
+                    for m in fresh:
+                        await m.ack()
+                    why = "timeout" if code == -1 else f"exit {code}"
+                    if acfg["role"] == "developer":
+                        await bot_safety_net(js, ns, agent, signals, f"My run failed three times ({why}). Details: runner/logs/{logfile.name}.")
+                    else:
+                        await post_chat(js, ns, agent, "message", f"I failed three times on this ({why}). Details: runner/logs/{logfile.name}. I gave up on these signals.", session)
+                    await post_chat(js, ns, agent, "status", "idle", session)
+                else:
+                    for m in fresh:
+                        await m.nak(delay=30)
+                    await post_chat(js, ns, agent, "status", f"retrying (attempt {attempts + 1})", session)
+            await register(js, cfg, agent, True, "idle")
+
+    async def supervised():
+        # a crash in the worker must never be silent: log it and carry on (unacked signals are redelivered)
+        while True:
+            try:
+                await work()
+            except asyncio.CancelledError:
+                raise
+            except Exception:
+                import traceback
+                print(time.strftime("%H:%M:%S"), f"[{agent}] WORKER CRASHED, restarting in 5s:\n{traceback.format_exc()}", flush=True)
+                await asyncio.sleep(5)
+
+    worker = asyncio.create_task(supervised())
+    await stop.wait()
+    worker.cancel()
+    hb_task.cancel()
+    if acfg.get("ops"):
+        graph_task.cancel()
+    try:
+        await register(js, cfg, agent, False, "offline")
+    finally:
+        await nc.close()
+
+
+async def register_all():
+    cfg = load_config()
+    nc = await nats.connect(URL)
+    js = nc.jetstream()
+    await ensure_global_infra(js)
+    reg = await js.key_value("registry")
+    for agent in cfg["agents"]:
+        if cfg["agents"][agent].get("enabled", True):
+            await register(js, cfg, agent, False, "offline")
+            print("registered", agent, cfg["agents"][agent]["model"])
+        else:
+            try:
+                await reg.delete(f"agent.{agent}")  # disabled agents do not show up in the viewer
+            except Exception:
+                pass
+            print("disabled", agent)
+    await nc.close()
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--register"]:
+        asyncio.run(register_all())
+    elif len(sys.argv) == 2:
+        asyncio.run(main(sys.argv[1]))
+    else:
+        sys.exit(__doc__)

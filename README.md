@@ -1,0 +1,95 @@
+# Agent Board
+
+A small multi-agent coding team you can watch and steer from a web page.
+
+You describe a change in a chat. A **General** agent interviews you, writes the requirements and a plan, and when you press
+**Execute** it hands the tasks to **developer bots**. Each bot works in its own git clone on its own branch; the General merges
+finished work into a feature branch (building and testing after every merge), optionally after **you** review the diff in the
+browser. At the end the feature branch is pushed into your real repo as a new branch, and you merge it yourself.
+
+Everything the agents say and do goes through [NATS](https://nats.io) (JetStream), so the web page can show it live:
+chat, plan, per-bot tool calls, the model each bot runs on and where, and a git graph of how the branches merge.
+
+> Status: a proof of concept. It has run real multi-task runs end to end, but expect rough edges.
+> Read **Safety** before you run it.
+
+## How it works
+
+```
+ browser (viewer/)  <-- WebSocket -->  NATS + JetStream  <-->  runners (runner/)  -->  opencode run  -->  LLM
+   chat, plan, review,                 per-project streams:      one process per agent:        |
+   branches, tool calls                chat, signals, boards,    General, homer, lisa, ...     v
+                                       activity                                          git clones in a work dir
+```
+
+- **Boards and signals.** Content lives on *boards* (key/value documents: the spec, task records, review diffs). Agents wake on
+  tiny content-free *signals* ("go look at your board"), so nothing important is lost if an agent is busy or restarted.
+- **One workspace per project.** Chat, spec, plan and history are separate per project; switching project switches the whole view.
+- **The `board` tool.** Agents call a small CLI (`runner/bin/board`) for everything that changes state. The git work (clone,
+  branch, build/test gate, merge, rollback, delivery) is deterministic code in `runner/flow.py`; the LLMs only decide.
+- **Git flow.** The General clones your repo and creates the feature branch. Each bot clones the General's clone, works on
+  `bot/<name>/<task>`, runs the project's build and test commands, and pushes only its own branch. The General merges with
+  `--no-ff`, builds again, and rolls back if it fails. A conflict sends the task back to the bot to rebase.
+  Your real repo is not touched until the final step, which pushes the feature branch only.
+
+## Requirements
+
+- Python 3.12, Node 22, git
+- [`nats-server`](https://github.com/nats-io/nats-server/releases) with JetStream (and optionally the `nats` CLI)
+- [`opencode`](https://opencode.ai) with at least one working provider (for example GitHub Copilot). Agents are started with
+  `opencode run -m <provider/model>`, so any model opencode can reach works; a local llama.cpp server works too (add it as an
+  OpenAI-compatible provider in your opencode config).
+
+## Quick start
+
+```sh
+# 1. NATS (edit store_dir in nats.conf first; it also opens a WebSocket on 8081 for the viewer)
+nats-server -c nats.conf
+
+# 2. Runner
+cd runner
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+#    pick your models in agents.json (role "general" or "developer"; "enabled": false switches an agent off)
+.venv/bin/python runner.py --register          # shows the agents in the viewer
+./team.sh start                                # General + all enabled developers (or: .venv/bin/python -u runner.py general)
+
+# 3. Viewer
+cd ../viewer
+npm install && npm run build                   # dist/ is committed, so the build is only needed after changing src/
+npm run serve                                  # http://127.0.0.1:8090/
+```
+
+Then in the browser:
+
+1. **Project** tab: add your repo (path, base branch, build command, test command, notes for the agents) and activate it.
+   The build and test commands are the merge gate: they must exit 0 when everything is fine.
+2. **General chat**: describe what you want, answer the General's questions, and when it says the plan is ready press **Execute**
+   (tick "review each task" if you want to approve every task yourself).
+3. Watch the **Plan**, **Board** (live graph, who does what, tool calls) and **Branches** tabs. **Archive and reset** on the
+   Project tab saves a run to `runner/archive/` and gives you a clean slate.
+
+More detail: [`runner/README.md`](runner/README.md) (agents, streams, operations) and [`viewer/README.md`](viewer/README.md) (the tabs).
+
+## Layout
+
+| Path | What |
+|---|---|
+| `runner/` | the agent runner, the `board` tool, role prompts (`roles/`), git workflow (`flow.py`), `agents.json` |
+| `viewer/` | the web page: plain JS modules + Tailwind, bundled with esbuild into `dist/`, talks to NATS over WebSocket |
+| `nats.conf` | NATS server config (JetStream + WebSocket) |
+| `idf-env.sh` | example build environment for an ESP-IDF project (the first test project) |
+| `agent_board_idea.org`, `agent_board_test_plan.org`, `diagrams/` | the original idea and test plan; the implementation went further than the plan |
+
+## Safety
+
+The agents run with `opencode run --auto`, which **auto-approves tool permissions**: a model can run arbitrary shell commands
+as your user. Agents work in clones under a work directory (`AGENTBOARD_WORKDIR`, default `/tmp/opencode/agentboard`) and the
+tools never write to your real repo until delivery, but nothing technically stops a model from going outside that.
+Use a throwaway VM, container or dedicated user for anything you care about, and review what you point it at.
+The NATS WebSocket in `nats.conf` has no TLS and no authentication: keep it on localhost.
+
+## Notes
+
+- opencode sets `AGENT=1` in every shell it starts, so the board identity uses `BOARD_AGENT`.
+- Environment overrides: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD_ARCHIVE`.
+- Not shown yet: a bot's work in progress before it pushes. Archives are saved but cannot be replayed in the viewer yet.

@@ -1,0 +1,20 @@
+{
+  "name": "agent-board-viewer",
+  "description": "Read-only web viewer for the Agent Board NATS signals and boards",
+  "scripts": {
+    "build:js": "esbuild src/main.js --bundle --format=esm --outfile=dist/app.js",
+    "build:css": "tailwindcss -i src/input.css -o dist/tailwind.css",
+    "build": "npm run build:js && npm run build:css",
+    "serve": "python3 -m http.server 8090"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@nats-io/jetstream": "^3.5.0",
+    "@nats-io/kv": "^3.5.0",
+    "@nats-io/nats-core": "^3.5.0",
+    "@tailwindcss/cli": "^4.3.5",
+    "esbuild": "^0.28.2",
+    "tailwindcss": "^4.3.5"
+  },
+  "private": true
+}

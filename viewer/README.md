@@ -1,0 +1,94 @@
+# Agent Board viewer
+
+Read-only web viewer for the Agent Board NATS proof of concept. It shows the
+signals (JetStream stream `SIGNALS`) and the boards (KV bucket `boards`) as a
+live graph, a sequence timeline, a task panel and an event log. It can replay a
+finished run and follows new events live.
+
+The page talks to NATS directly over WebSocket, so there is no backend.
+
+## Run
+
+1. Start NATS with the WebSocket listener (config in `../nats.conf`):
+   ```sh
+   nats-server -c ../nats.conf
+   ```
+2. Serve this folder and open it:
+   ```sh
+   python3 -m http.server 8090 --bind 127.0.0.1     # or: npm run serve
+   # http://127.0.0.1:8090/
+   ```
+3. The WebSocket URL is in the header and is remembered in the browser. The viewer follows the active
+   project: it shows that project's chat, boards, signals and tool calls and switches when the project changes.
+
+Streams and buckets are created per project by the runner (see `../runner/README.md`).
+
+## Use
+
+- Graph: one card per agent with its current board; dots are signals in flight.
+  Click a card to inspect the board and its revisions.
+- Timeline: one lane per agent plus a `tasks` lane. Arrows are signals, diamonds
+  are board writes, dashed arrows are duplicate signals. Click to jump there.
+- Controls: play, pause, step, scrub, speed. Keyboard: space, left and right arrows.
+- `LIVE` means the view is at the newest event, so new events animate as they arrive.
+
+## General chat tab (the first tab, and the one you land on)
+
+- You write what you want (for example the task list for a repo) in the box and
+  press Enter. The text goes to the project's chat stream on `p.<ns>.chat.user`, then a content-free
+  `user_message` signal (round = your message number in this request) wakes the General
+  on `p.<ns>.board.general.inbox`.
+- The General answers on `p.<ns>.chat.general` (`"kind":"question"` makes the bubble purple
+  and shows "The General is waiting for your answer") and keeps the agreed requirements
+  in the `spec` board key, shown on the right.
+- Execute (asks for confirmation) posts an `execute` signal with `task` = the request id
+  and `spec_rev` = the spec revision you saw. After that the next message starts a new request.
+- The `user` shows as a card and a lane in the Board tab, so you can see your own
+  messages and Execute as signals in the graph and the timeline.
+- Message shapes: chat `{"from","kind":"message|question|execute","text","session"}`;
+  signal `{"task":"<request id>","from":"user","kind":"user_message|execute","round":N}`.
+
+## Branches tab
+
+A subway-style map of the General's git clone: one lane for your base branch, one for the feature branch and one per
+bot branch, commits left to right in the order they were made. A bot branch forks off the feature branch, and its
+finished work comes back through a merge commit labelled with the task id. The table below lists every branch, who owns it,
+how many commits are not merged yet and whether it is merged. After delivery the feature branch is marked "delivered to
+your repo". The graph updates a few seconds after any branch moves (a bot pushing a finished task, a merge).
+Bots only appear when they push, so work in progress inside a bot's own clone is not shown. Hover a commit for details.
+
+## Who is who: models and where they run
+
+Every bot card (and timeline lane) shows its model, provider and location, plus a light:
+green = online and idle, amber = working, grey = its runner is not running. This comes from the
+KV bucket `registry`, which each runner keeps up to date. Click a card for the full picture.
+
+## Tool calls (the Details panel)
+
+Click a bot to see its board, then **Activity**: one group per wake (signals, tokens, cost, how long),
+and inside it every tool call as a collapsible row (shell commands with output, reads, searches).
+**Changes** lists the files it edited or wrote, with diffs. Rows stay open or closed as you left them.
+Needs the `ACTIVITY` stream (created by the runner).
+
+## Plan and READY (chat tab, right side)
+
+Requirements and Plan are two tabs. When the General calls `board ready` the badge turns green
+("READY for Execute"), the Plan tab opens and the Execute button lights up. Any later change to the
+spec makes it a DRAFT again. The request id comes from the chat itself, so any browser can press Execute.
+
+## Project tab
+
+Projects (repo path, base branch, notes for the agents) live in the KV bucket `projects`; the General's runner
+checks the repo when you save. Activating one switches the whole view and the agents to that project's own
+workspace (chat, spec, plan, tool calls); each project keeps its own history. It is refused while an agent is working. **Archive and reset** saves
+the whole run to `runner/archive/` and clears NATS (git is not touched).
+
+## Build (only after changing `src/`)
+
+```sh
+npm install
+npm run build     # dist/app.js (esbuild) and dist/tailwind.css (Tailwind CLI)
+```
+
+`dist/` is committed so the viewer runs without a build step. The NATS client
+libraries and Tailwind are bundled locally, so nothing loads from a CDN.

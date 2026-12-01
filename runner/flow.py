@@ -1,0 +1,362 @@
+"""Deterministic git workflow behind the `board` tool: the agents decide, this code does the git.
+
+Layout (per project namespace <ns>, under $BOARD_WORKDIR):
+  <ns>/general/repo      the General's clone of the real repo; it holds the feature branch and does all merges
+  <ns>/<bot>/repo        a bot's clone of the General's clone; it works on bot/<bot>/<task>
+
+Bots push only their own branches into the General's clone (git refuses pushes to its checked-out
+feature branch). Nothing touches the real repo until `deliver`, which pushes the feature branch only.
+"""
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+from nats.js.errors import KeyNotFoundError, NoKeysError
+
+ACTIVE = {"assigned", "in_progress", "changes_requested", "needs_rebase"}
+# Untracked paths that are build or test by-products, not forgotten source files
+ARTIFACT_PARTS = {"__pycache__", "build", "node_modules", ".pytest_cache", ".mypy_cache", ".venv", "venv", "dist", "target", ".cache", "managed_components"}
+
+
+def is_artifact(path):
+    parts = Path(path).parts
+    return path.endswith((".pyc", ".o", ".obj", ".class")) or any(p in ARTIFACT_PARTS for p in parts)
+
+
+def tracked_dirty(repo):
+    """Modified or staged tracked files (untracked files are not counted)."""
+    return git(repo, "status", "--porcelain", "--untracked-files=no").stdout.strip()
+
+
+def forgotten_files(repo):
+    """Untracked, non-ignored files that are not build by-products: probably files the bot forgot to add."""
+    out = git(repo, "ls-files", "--others", "--exclude-standard").stdout.splitlines()
+    return [p for p in out if not is_artifact(p)]
+MAX_DIFF = 300_000
+
+
+def workdir():
+    return Path(os.environ.get("BOARD_WORKDIR", "/tmp/opencode/agentboard"))
+
+
+def general_repo(ns):
+    return workdir() / ns / "general" / "repo"
+
+
+def bot_repo(ns, bot):
+    return workdir() / ns / bot / "repo"
+
+
+def git(repo, *args, check=False):
+    p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+    if check and p.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)} failed: {(p.stderr or p.stdout).strip()}")
+    return p
+
+
+def sh(cmd, cwd, timeout=1500):
+    try:
+        p = subprocess.run(["bash", "-lc", cmd], cwd=cwd, capture_output=True, text=True, timeout=timeout)
+        return p.returncode, (p.stdout or "") + (p.stderr or "")
+    except subprocess.TimeoutExpired:
+        return 124, f"timed out after {timeout}s"
+
+
+def tail(text, n=3500):
+    return text if len(text) <= n else "…" + text[-n:]
+
+
+def ensure_clone(src, dest, name):
+    dest = Path(dest)
+    if not (dest / ".git").exists():
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run(["git", "clone", "-q", str(src), str(dest)], check=True, capture_output=True, text=True)
+    git(dest, "config", "user.name", name)
+    git(dest, "config", "user.email", f"{name}@agentboard.local")
+    return dest
+
+
+class Ctx:
+    def __init__(self, js, nc, ns, agent, project, kv, registry):
+        self.js, self.nc, self.ns, self.agent, self.project, self.kv, self.registry = js, nc, ns, agent, project, kv, registry
+
+    async def get(self, key):
+        try:
+            return json.loads((await self.kv.get(key)).value)
+        except (KeyNotFoundError, ValueError):
+            return None
+
+    async def put(self, key, obj):
+        await self.kv.put(key, json.dumps(obj, ensure_ascii=False).encode())
+
+    async def tasks(self):
+        try:
+            keys = [k for k in await self.kv.keys() if k.startswith("task.")]
+        except NoKeysError:
+            return {}
+        out = {}
+        for k in keys:
+            rec = await self.get(k)
+            if rec is not None:
+                out[k[5:]] = rec
+        return out
+
+    async def update_task(self, tid, **fields):
+        rec = await self.get(f"task.{tid}")
+        if rec is None:
+            raise RuntimeError(f"no task '{tid}'")
+        rec.update(fields)
+        await self.put(f"task.{tid}", rec)
+        return rec
+
+    async def signal(self, to, kind, task, round_=0, verdict=None, **extra):
+        body = {"task": task, "from": self.agent, "kind": kind, "round": round_, **extra}
+        if verdict:
+            body["verdict"] = verdict
+        await self.js.publish(f"p.{self.ns}.board.{to}.inbox", json.dumps(body).encode())
+
+    async def chat(self, text, kind="message"):
+        body = {"from": self.agent, "kind": kind, "text": text, "ts": int(time.time() * 1000)}
+        await self.js.publish(f"p.{self.ns}.chat.{self.agent}", json.dumps(body).encode())
+
+    async def run_rec(self):
+        rec = await self.get("run")
+        if not rec:
+            raise RuntimeError("no run started: the General must run `board run start` first")
+        return rec
+
+    async def bots(self):
+        out = []
+        for key in await self.registry.keys():
+            e = json.loads((await self.registry.get(key)).value)
+            if e.get("role") == "developer":
+                e["online"] = bool(e.get("online")) and time.time() * 1000 - e.get("lastSeen", 0) < 45_000
+                out.append(e)
+        return sorted(out, key=lambda e: e["name"])
+
+
+def gate(project, cwd):
+    """Build and test the tree in `cwd` with the project's commands."""
+    results = []
+    for label, key in (("build", "build_cmd"), ("tests", "test_cmd")):
+        cmd = (project or {}).get(key)
+        if not cmd:
+            continue
+        code, out = sh(cmd, cwd)
+        results.append({"step": label, "cmd": cmd, "ok": code == 0, "tail": tail(out)})
+        if code != 0:
+            break
+    return all(r["ok"] for r in results), results
+
+
+def gate_text(results):
+    return "\n".join(f"[{r['step']}] {'OK' if r['ok'] else 'FAILED'}: {r['cmd']}" + ("" if r["ok"] else "\n" + r["tail"]) for r in results) or "(no build or test commands configured for this project)"
+
+
+# ------------------------------------------------------------------ General
+
+async def run_start(ctx, feature, review):
+    repo = general_repo(ctx.ns)
+    if not (repo / ".git").exists():
+        print("The General's clone is missing; the runner creates it before each wake.", file=sys.stderr)
+        return 1
+    base = ctx.project["base"]
+    git(repo, "fetch", "-q", "origin")
+    if git(repo, "rev-parse", "--verify", "--quiet", feature).returncode == 0:
+        git(repo, "checkout", "-q", feature, check=True)
+    else:
+        git(repo, "checkout", "-q", "-B", feature, f"origin/{base}", check=True)
+    git(repo, "config", "receive.denyCurrentBranch", "refuse")
+    await ctx.put("run", {"feature": feature, "base": base, "review": review, "status": "running", "started": int(time.time() * 1000), "repo": str(repo)})
+    head = git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
+    print(f"run started: feature branch '{feature}' (from {base}, at {head}) in {repo}; review each task: {'yes' if review else 'no'}")
+    return 0
+
+
+async def team(ctx):
+    tasks = await ctx.tasks()
+    for b in await ctx.bots():
+        active = [t for t, r in tasks.items() if r.get("assignee") == b["name"] and r.get("status") in ACTIVE]
+        state = "OFFLINE" if not b["online"] else ("busy with " + ",".join(active) if active or b.get("status") != "idle" else "free")
+        print(f"{b['name']:8} {b.get('model', '?'):45} {state}")
+    return 0
+
+
+async def dispatch(ctx):
+    """Give every ready task to a free bot. A task is ready when it is planned, owned by a developer and all its dependencies are merged."""
+    run = await ctx.run_rec()
+    tasks = await ctx.tasks()
+    bots = await ctx.bots()
+    busy = {r.get("assignee") for r in tasks.values() if r.get("status") in ACTIVE}
+    free = [b["name"] for b in bots if b["online"] and b["name"] not in busy and b.get("status") == "idle"]
+    ready = sorted(
+        (t for t, r in tasks.items() if r.get("owner") == "developer" and r.get("status") == "planned"
+         and all(tasks.get(d, {}).get("status") == "merged" for d in r.get("depends_on", []))),
+        key=lambda t: (len(t), t),
+    )
+    assigned = []
+    for tid in ready:
+        if not free:
+            break
+        bot = free.pop(0)
+        r = await ctx.update_task(tid, assignee=bot, branch=f"bot/{bot}/{tid}", status="assigned", base=run["feature"], round=0)
+        await ctx.signal(bot, "task_assigned", tid, 0)
+        assigned.append(f"{tid}->{bot}")
+    waiting = [t for t, r in tasks.items() if r.get("owner") == "developer" and r.get("status") == "planned" and t not in ready]
+    print("assigned:", ", ".join(assigned) or "nothing")
+    print("ready but no free bot:", ", ".join(t for t in ready if not any(a.startswith(t + "->") for a in assigned)) or "none")
+    print("waiting for dependencies:", ", ".join(sorted(waiting)) or "none")
+    print("free bots left:", ", ".join(free) or "none")
+    return 0
+
+
+async def rework(ctx, tid, comment, kind="changes_requested"):
+    task = await ctx.get(f"task.{tid}")
+    if not task:
+        print(f"no task '{tid}'", file=sys.stderr)
+        return 1
+    rnd = int(task.get("round", 0)) + 1
+    if rnd > int(task.get("max_rounds", 3)):
+        await ctx.update_task(tid, status="failed")
+        print(f"task {tid} hit its round cap ({task.get('max_rounds', 3)}): marked failed. Ask the human how to proceed.")
+        return 3
+    await ctx.put(f"feedback.{tid}", {"round": rnd, "from": ctx.agent, "kind": kind, "comment": comment, "ts": int(time.time() * 1000)})
+    status = "needs_rebase" if kind == "rebase_needed" else "changes_requested"
+    await ctx.update_task(tid, status=status, round=rnd)
+    await ctx.signal(task["assignee"], kind, tid, rnd)
+    print(f"sent {tid} back to {task['assignee']} (round {rnd}/{task.get('max_rounds', 3)}, {kind})")
+    return 0
+
+
+async def merge(ctx, tid):
+    run = await ctx.run_rec()
+    task = await ctx.get(f"task.{tid}")
+    if not task or not task.get("branch"):
+        print(f"no assigned task '{tid}'", file=sys.stderr)
+        return 1
+    if task.get("status") not in ("done", "in_review"):
+        print(f"task {tid} is '{task.get('status')}', not done: nothing to merge", file=sys.stderr)
+        return 1
+    repo = general_repo(ctx.ns)
+    feature, branch = run["feature"], task["branch"]
+    if git(repo, "rev-parse", "--verify", "--quiet", branch).returncode != 0:
+        print(f"branch {branch} is not in the General's clone: the bot did not push it", file=sys.stderr)
+        return 1
+    git(repo, "checkout", "-q", feature, check=True)
+    if tracked_dirty(repo):
+        print("the General's clone has modified tracked files; refusing to merge:\n" + tracked_dirty(repo), file=sys.stderr)
+        return 1
+    git(repo, "clean", "-fdq")  # build by-products from the last gate run; the General never keeps files of its own
+    pre = git(repo, "rev-parse", "HEAD").stdout.strip()
+    msg = f"Merge {tid}: {task.get('title', '')} (by {task['assignee']})"
+    p = git(repo, "merge", "--no-ff", "-m", msg, branch)
+    if p.returncode != 0:
+        files = git(repo, "diff", "--name-only", "--diff-filter=U").stdout.split()
+        git(repo, "merge", "--abort")
+        text = f"Merging {branch} into {feature} conflicts in: {', '.join(files) or '(unknown)'}.\nFetch the latest {feature} (`git fetch origin`), rebase or merge it into your branch, resolve the conflicts, then run `board done {tid}` again."
+        print(f"CONFLICT merging {tid}: {', '.join(files)}")
+        return await rework(ctx, tid, text, "rebase_needed")
+    ok, results = gate(ctx.project, repo)
+    if not ok:
+        git(repo, "reset", "-q", "--hard", pre)
+        print(f"BUILD/TEST FAILED after merging {tid}; merge rolled back\n{gate_text(results)}")
+        text = f"After merging your branch with the latest {feature}, the build or tests failed. Fix this on your branch (fetch and rebase onto origin/{feature} first), then run `board done {tid}` again.\n\n{gate_text(results)}"
+        return await rework(ctx, tid, text, "changes_requested")
+    sha = git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
+    await ctx.update_task(tid, status="merged", merged=sha)
+    print(f"merged {tid} ({branch}) into {feature} at {sha}; build and tests OK")
+    return 0
+
+
+async def deliver(ctx):
+    run = await ctx.run_rec()
+    tasks = await ctx.tasks()
+    open_ = [t for t, r in tasks.items() if r.get("owner") == "developer" and r.get("status") != "merged"]
+    if open_:
+        print(f"not everything is merged yet: {', '.join(sorted(open_))}", file=sys.stderr)
+        return 1
+    repo = general_repo(ctx.ns)
+    feature = run["feature"]
+    git(repo, "checkout", "-q", feature, check=True)
+    p = git(repo, "push", "origin", f"{feature}:{feature}")
+    if p.returncode != 0:
+        print(f"could not push {feature} into the real repo: {(p.stderr or p.stdout).strip()}", file=sys.stderr)
+        return 1
+    commits = git(repo, "rev-list", "--count", f"origin/{run['base']}..{feature}").stdout.strip()
+    run.update(status="delivered", delivered=int(time.time() * 1000))
+    await ctx.put("run", run)
+    print(f"delivered: branch '{feature}' ({commits} commits ahead of {run['base']}) is now in {ctx.project['repo']}. Your working tree was not touched.")
+    print(f"To merge it yourself: cd {ctx.project['repo']} && git merge {feature}")
+    return 0
+
+
+# ------------------------------------------------------------------ bots
+
+def own_repo():
+    top = git(Path.cwd(), "rev-parse", "--show-toplevel")
+    return Path(top.stdout.strip()) if top.returncode == 0 else None
+
+
+async def done(ctx, tid):
+    run = await ctx.run_rec()
+    task = await ctx.get(f"task.{tid}")
+    if not task or task.get("assignee") != ctx.agent:
+        print(f"task {tid} is not assigned to {ctx.agent}", file=sys.stderr)
+        return 1
+    repo = own_repo()
+    if repo is None or repo.resolve() != bot_repo(ctx.ns, ctx.agent).resolve():
+        print(f"run this inside your own clone: {bot_repo(ctx.ns, ctx.agent)}", file=sys.stderr)
+        return 1
+    feature, branch = run["feature"], task["branch"]
+    if git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip() != branch:
+        print(f"you must be on branch {branch}", file=sys.stderr)
+        return 1
+    if tracked_dirty(repo):
+        print("you have uncommitted changes: commit them (git add -A && git commit) and run `board done` again:\n" + tracked_dirty(repo), file=sys.stderr)
+        return 1
+    forgotten = forgotten_files(repo)
+    if forgotten:
+        print("these new files are not committed (git add them, or delete them if they are not needed), then run `board done` again:\n" + "\n".join(forgotten), file=sys.stderr)
+        return 1
+    git(repo, "fetch", "-q", "origin")
+    ahead = git(repo, "rev-list", "--count", f"origin/{feature}..HEAD").stdout.strip()
+    if ahead in ("", "0"):
+        print("your branch has no commits beyond the feature branch: nothing to deliver", file=sys.stderr)
+        return 1
+    ok, results = gate(ctx.project, repo)
+    if not ok:
+        print("BUILD/TEST GATE FAILED. Fix it, commit, and run `board done` again.\n" + gate_text(results), file=sys.stderr)
+        return 1
+    p = git(repo, "push", "--force", "origin", branch)
+    if p.returncode != 0:
+        print(f"push failed: {(p.stderr or p.stdout).strip()}", file=sys.stderr)
+        return 1
+    log = git(repo, "log", "--format=%h\t%an\t%s", f"origin/{feature}..HEAD").stdout.strip().splitlines()
+    diff = git(repo, "diff", f"origin/{feature}...HEAD").stdout
+    review = {
+        "task": tid, "bot": ctx.agent, "branch": branch, "feature": feature, "round": task.get("round", 0),
+        "commits": [dict(zip(("sha", "author", "subject"), line.split("\t", 2))) for line in log],
+        "stat": git(repo, "diff", "--stat", f"origin/{feature}...HEAD").stdout,
+        "diff": diff if len(diff) <= MAX_DIFF else diff[:MAX_DIFF] + "\n… [diff cut]",
+        "gate": results, "ts": int(time.time() * 1000),
+    }
+    await ctx.put(f"review.{tid}", review)
+    await ctx.update_task(tid, status="done")
+    await ctx.signal("general", "task_done", tid, task.get("round", 0))
+    print(f"delivered {tid}: {len(log)} commit(s) pushed as {branch}; build and tests OK. The General has been told. Stop now.")
+    return 0
+
+
+async def blocked(ctx, tid, reason):
+    task = await ctx.get(f"task.{tid}")
+    if not task:
+        print(f"no task '{tid}'", file=sys.stderr)
+        return 1
+    await ctx.put(f"feedback.{tid}", {"round": task.get("round", 0), "from": ctx.agent, "kind": "blocked", "comment": reason, "ts": int(time.time() * 1000)})
+    await ctx.update_task(tid, status="blocked")
+    await ctx.signal("general", "task_blocked", tid, task.get("round", 0))
+    print(f"told the General that {tid} is blocked")
+    return 0

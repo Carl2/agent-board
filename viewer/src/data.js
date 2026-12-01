@@ -1,0 +1,193 @@
+import { wsconnect } from "@nats-io/nats-core";
+import { jetstream } from "@nats-io/jetstream";
+import { Kvm, KvWatchInclude } from "@nats-io/kv";
+
+// Each project has its own workspace in NATS: streams SIGNALS_<ns>, CHAT_<ns>, ACTIVITY_<ns>,
+// bucket boards_<ns>, subjects p.<ns>.*. Only the registry and the project list are global.
+export const nsOf = (name) => name.replace(/[^A-Za-z0-9_-]/g, "_");
+
+function signalEvent(m) {
+  const raw = m.string();
+  let body = null;
+  try {
+    body = JSON.parse(raw);
+  } catch {
+    /* not JSON, shown raw */
+  }
+  return {
+    type: "signal",
+    id: "s" + m.seq,
+    seq: m.seq,
+    t: m.time.getTime(),
+    subject: m.subject,
+    to: m.subject.split(".")[3] ?? "?", // p.<ns>.board.<to>.inbox
+    from: body?.from ?? "?",
+    kind: body?.kind ?? "signal",
+    task: body?.task,
+    round: body?.round,
+    verdict: body?.verdict,
+    raw,
+  };
+}
+
+function boardEvent(e) {
+  return {
+    type: "board",
+    id: "b" + e.revision,
+    rev: e.revision,
+    t: e.created.getTime(),
+    key: e.key,
+    op: e.operation,
+    value: e.operation === "PUT" ? e.string() : "",
+  };
+}
+
+function chatEvent(m) {
+  let body;
+  try {
+    body = JSON.parse(m.string());
+  } catch {
+    body = { text: m.string() };
+  }
+  return {
+    type: "chat",
+    id: "c" + m.seq,
+    seq: m.seq,
+    t: m.time.getTime(),
+    from: body.from ?? m.subject.split(".")[3] ?? "?",
+    kind: body.kind ?? "message",
+    text: body.text ?? "",
+    session: body.session,
+  };
+}
+
+// One NATS connection. Global feeds (registry, projects) run for the whole connection;
+// attach(ns) starts the per-project feeds and detach() stops them again.
+export async function connect({ url, onStatus, onNotice, onRegistry, onProject }) {
+  onStatus({ state: "connecting" });
+  const nc = await wsconnect({ servers: url });
+  onStatus({ state: "connected" });
+  let closing = false;
+
+  (async () => {
+    for await (const s of nc.status()) {
+      if (s.type === "disconnect") onStatus({ state: "disconnected" });
+      if (s.type === "reconnect") onStatus({ state: "connected" });
+    }
+  })().catch(() => {});
+  nc.closed().then((err) => {
+    if (!closing) onStatus({ state: "closed", error: err?.message });
+  });
+
+  const js = jetstream(nc);
+  const kvm = new Kvm(js);
+
+  const watchGlobal = async (bucketName, handler) => {
+    const kv = await kvm.open(bucketName);
+    const w = await kv.watch();
+    for await (const e of w) handler(e);
+  };
+  watchGlobal("registry", (e) => {
+    if (e.operation === "PUT") onRegistry(JSON.parse(e.string()));
+  }).catch((e) => onNotice(`registry unavailable: ${e.message}`));
+  watchGlobal("projects", (e) => onProject(e.key, e.operation === "PUT" ? e.string() : null)).catch((e) =>
+    onNotice(`projects unavailable: ${e.message}`),
+  );
+
+  let feed = null;
+
+  const detach = () => {
+    if (!feed) return;
+    feed.stopped = true;
+    for (const stop of feed.stops) {
+      try {
+        stop();
+      } catch {
+        /* already stopped */
+      }
+    }
+    feed = null;
+  };
+
+  const attach = (ns, { onEvent, onActivity }) => {
+    detach();
+    const f = { ns, stopped: false, stops: [] };
+    feed = f;
+    const fail = (what) => (e) => {
+      if (!f.stopped) onNotice(`${what} for project workspace '${ns}': ${e.message}`);
+    };
+
+    const consume = async (stream, handle) => {
+      const consumer = await js.consumers.get(stream);
+      const msgs = await consumer.consume();
+      f.stops.push(() => msgs.stop());
+      for await (const m of msgs) {
+        if (f.stopped) break;
+        handle(m);
+      }
+    };
+
+    consume(`SIGNALS_${ns}`, (m) => onEvent(signalEvent(m))).catch(fail("signals unavailable"));
+    consume(`CHAT_${ns}`, (m) => onEvent(chatEvent(m))).catch(fail("chat unavailable"));
+    consume(`ACTIVITY_${ns}`, (m) => {
+      try {
+        onActivity({ ...JSON.parse(m.string()), seq: m.seq });
+      } catch {
+        /* ignore malformed */
+      }
+    }).catch(() => {});
+    (async () => {
+      const kv = await kvm.open(`boards_${ns}`);
+      const watch = await kv.watch({ include: KvWatchInclude.AllHistory });
+      f.stops.push(() => watch.stop());
+      for await (const e of watch) {
+        if (f.stopped) break;
+        onEvent(boardEvent(e));
+      }
+    })().catch(fail("boards unavailable"));
+  };
+
+  const now = () => Date.now();
+  const current = () => {
+    if (!feed) throw new Error("no active project");
+    return feed.ns;
+  };
+
+  return {
+    attach,
+    detach,
+    close: async () => {
+      closing = true;
+      detach();
+      await nc.close().catch(() => {});
+    },
+    // Content goes to the chat stream first, then a content-free signal wakes the General.
+    sendMessage: async ({ text, session, round }) => {
+      const ns = current();
+      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "message", text, session, ts: now() }));
+      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: session, from: "user", kind: "user_message", round }));
+    },
+    execute: async ({ session, specRev, review, round = 0 }) => {
+      const ns = current();
+      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "execute", text: review ? "Execute (review each task)" : "Execute", session, ts: now() }));
+      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: session, from: "user", kind: "execute", round, spec_rev: specRev ?? null, review: !!review }));
+    },
+    // The human's review of a task: the decision and comment go to a board, a note goes to the chat, then the General is woken.
+    decide: async ({ task, decision, comment, round }) => {
+      const ns = current();
+      const kv = await kvm.open(`boards_${ns}`);
+      await kv.put(`decision.${task}`, JSON.stringify({ task, decision, comment, round, by: "user", ts: now() }));
+      const text = decision === "approved" ? `Approved ${task}` : `Changes requested on ${task}: ${comment || "(no comment)"}`;
+      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text, ts: now() }));
+      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task, from: "user", kind: decision === "approved" ? "task_approved" : "changes_requested", round, n: now() }));
+    },
+    request: async (subject, payload, timeoutMs = 10000) => {
+      const reply = await nc.request(subject, JSON.stringify(payload ?? {}), { timeout: timeoutMs });
+      return JSON.parse(reply.string());
+    },
+    saveProject: async (rec) => {
+      const kv = await kvm.open("projects");
+      await kv.put(`project.${rec.name}`, JSON.stringify(rec));
+    },
+  };
+}

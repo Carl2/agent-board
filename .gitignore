@@ -1,0 +1,16 @@
+# dependencies and build by-products
+node_modules/
+.venv/
+__pycache__/
+*.pyc
+
+# runtime state: your conversations, tool-call logs, pids, local NATS data
+runner/logs/
+runner/archive/
+runner/.pids/
+nats-data/
+
+# editor leftovers
+\#*#
+.#*
+*~

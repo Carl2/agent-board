@@ -1,0 +1,49 @@
+# Agent runner
+
+Wakes AI agents when signals arrive, runs them with `opencode`, and streams what they do to NATS.
+
+## Run
+
+```sh
+cd runner
+.venv/bin/python -u runner.py general      # one process per agent; "general" also serves project and archive operations
+.venv/bin/python runner.py --register      # publish every configured agent (model, location) as offline
+```
+
+Create the venv once: `python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`.
+The runner needs the same `HOME` as your opencode setup (providers and the Mac Studio config live there).
+
+## Files
+
+- `agents.json`: agents (role, model, workspace) and provider labels shown in the viewer ("GitHub Copilot, cloud" / "Mac Studio, local llama.cpp").
+- `roles/common.md` and `roles/<role>.md`: the prompts. `common.md` is filled in from the active project (repo, base branch, notes).
+- `board.py` (`bin/board`): the tool the agents call. `board project add|use|list` manages projects from the shell.
+- `logs/`: raw `opencode run --format json` output per wake. `archive/`: runs saved by "Archive and reset".
+
+## One workspace per project
+
+Every project has its own chat, boards, signals and tool calls, so switching project switches the whole view and each
+project keeps its own history. `<ns>` is the project name (anything other than letters, digits, `_` and `-` becomes `_`).
+
+| Per project | Name |
+|---|---|
+| signals | stream `SIGNALS_<ns>`, subjects `p.<ns>.board.<agent>.inbox` |
+| chat | stream `CHAT_<ns>`, subjects `p.<ns>.chat.<from>` (status pings `working` / `idle`, messages, questions) |
+| tool calls | stream `ACTIVITY_<ns>`, subjects `p.<ns>.activity.<agent>`: `wake`, `tool` (input, output, exit, ms), `text`, `step` (tokens, cost), `end` |
+| boards | KV `boards_<ns>`: `spec`, `spec.state` (`{"ready":true,"spec_rev":N}`), `task.<id>`, agent boards |
+| handled signals | KV `seen_<ns>` |
+| branch graph | KV `boards_<ns>` key `git.graph`: lanes, commits and branches of the General's clone, published by the General's runner within seconds of any branch change |
+
+Global: KV `registry` (`agent.<name>`: model, provider, location, host, online, status, lastSeen, heartbeat every 15 s)
+and KV `projects` (`project.<name>` records and `_active`). The runner creates a project's workspace when it is activated
+and follows `_active`: after a switch every agent listens on the new project's inbox.
+
+## Operations (request/reply on NATS, served by the `general` runner)
+
+- `ops.project.check` `{repo, base}`: is it a git repo, does the branch exist, how many uncommitted changes.
+- `ops.project.activate` `{name}`: creates the project's workspace if needed and makes it active. Refuses while an agent is working.
+- `ops.archive_reset`: for the active project; refuses while an agent is working, writes `archive/<project>-<time>/` (one `.jsonl` per stream plus `manifest.json`), then clears that project's streams and buckets. Git is never touched.
+
+Environment overrides for testing: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD_ARCHIVE`.
+
+Gotcha: opencode sets `AGENT=1` in every shell it starts, so the board identity uses `BOARD_AGENT`.

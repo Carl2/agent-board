@@ -1,0 +1,296 @@
+:PROPERTIES:
+:ID:       331341DD-5155-473C-B7A4-7C65A5662CA2
+:END:
+#+title: Agent Board: test plan, minimal NATS proof of concept
+#+filetags: :ai:agents:nats:test_plan:
+#+date: [2026-10-23 Fri]
+
+Idea: [[file:agent_board_idea.org][agent_board_idea.org]]
+
+Goal: *learn and understand*, not build something complete. Find out what
+works and what doesn't in the idea.
+
+Scope: General, one worker (Homer), one reviewer (Lisa). One task. Fake agents
+first, a real LLM agent later.
+
+* Install NATS
+Two binaries are needed: =nats-server= (the broker) and =nats= (the CLI).
+Both are single static binaries, so no installer or package manager is needed.
+
+** Check if already installed
+#+begin_src sh
+nats-server --version
+nats --version
+#+end_src
+
+** Install on Linux x86_64
+Versions used when this was written: server 2.15.1, CLI 0.5.0. Check the
+releases pages for newer ones:
+[[https://github.com/nats-io/nats-server/releases][nats-server releases]] and
+[[https://github.com/nats-io/natscli/releases][natscli releases]].
+#+begin_src sh
+mkdir -p /tmp/nats && cd /tmp/nats
+curl -sSL -o server.tgz https://github.com/nats-io/nats-server/releases/download/v2.15.1/nats-server-v2.15.1-linux-amd64.tar.gz
+curl -sSL -o cli.zip    https://github.com/nats-io/natscli/releases/download/v0.5.0/nats-0.5.0-linux-amd64.zip
+tar xzf server.tgz
+unzip -o cli.zip
+mkdir -p ~/.local/bin
+cp nats-server-v2.15.1-linux-amd64/nats-server ~/.local/bin/
+cp nats-0.5.0-linux-amd64/nats ~/.local/bin/
+#+end_src
+Make sure =~/.local/bin= is on your =PATH=, then run the version commands
+above again.
+
+Alternatives: =go install github.com/nats-io/natscli/nats@latest=, or run the
+server in Docker: =docker run -p 4222:4222 nats -js=.
+
+* DONE Stage 0: Get familiar with NATS (by hand)
+Goal: understand subjects, KV and JetStream well enough to use them.
+
+** Start the server
+Terminal A. Leave it running; it prints its log here. =-sd= is where
+JetStream stores data. Delete that directory to reset everything.
+#+begin_src sh
+nats-server -js -sd /tmp/nats-data
+#+end_src
+Stop it with =Ctrl-C=. The client default is =nats://127.0.0.1:4222=, so
+the =nats= CLI needs no extra flags.
+
+** Subjects: plain publish/subscribe
+Terminal B (subscriber):
+#+begin_src sh
+nats sub 'demo.>'
+#+end_src
+Terminal C (publisher):
+#+begin_src sh
+nats pub demo.hello "hi"
+nats pub demo.world.deep "also matches"
+#+end_src
+Both messages show up in B. =>= matches everything below =demo.=; =*=
+matches exactly one level (e.g. =board.*.inbox=).
+Things to notice: if B is not running when you publish, the message is gone.
+This is the "missed signal" problem that JetStream solves.
+
+** KV store: boards
+#+begin_src sh
+nats kv add boards --history 20
+nats kv put boards homer "hello"
+nats kv get boards homer --raw
+nats kv ls boards
+nats kv history boards homer
+#+end_src
+- =--history 20= keeps the last 20 revisions of each key, so you can see how
+  a board changed over time.
+- A multi-line board can be piped in:
+  #+begin_src sh
+  printf 'line1\nline2\n' | nats kv put boards homer
+  #+end_src
+- Watch it live in another terminal: =nats kv watch boards=. Every write
+  shows up there, which is the "audit trail" from the idea.
+
+** JetStream: signals that are not lost
+A stream stores messages published to its subjects. A *durable pull
+consumer* remembers how far an agent has read.
+#+begin_src sh
+nats stream add SIGNALS --subjects 'board.*.inbox' --storage file --defaults
+nats consumer add SIGNALS lisa --filter board.lisa.inbox --pull --deliver all --ack explicit --defaults
+
+# nobody is listening yet
+nats pub board.lisa.inbox '{"task":"t1","kind":"review_request","round":1}'
+
+# later, Lisa "wakes up" and fetches it
+nats consumer next SIGNALS lisa
+#+end_src
+The message is delivered even though it was published before Lisa asked
+for it. =nats consumer next= acks it, so a second call times out (nothing
+left). Inspect state any time with =nats stream info SIGNALS= and
+=nats consumer info SIGNALS lisa=.
+
+** Reset everything
+#+begin_src sh
+nats kv del boards -f
+nats stream rm SIGNALS -f
+#+end_src
+Or stop the server and delete =/tmp/nats-data=.
+
+** Done when
+- [X] I can explain the difference between a subject, a stream and a KV
+  bucket.
+- [X] I have seen a signal survive a missing subscriber.
+- [X] I have watched a board change with =kv watch=.
+
+* TODO Stage 1: Act out the loop by hand (no code)
+Goal: play the whole flow from the idea by hand, to see what the boards and
+signals feel like before writing a program.
+
+** Setup (once)
+Start the server as in stage 0, then:
+#+begin_src sh
+nats kv add boards --history 20
+nats stream add SIGNALS --subjects 'board.*.inbox' --storage file --defaults
+for a in general homer lisa; do
+  nats consumer add SIGNALS $a --filter "board.$a.inbox" --pull \
+       --deliver all --ack explicit --defaults
+done
+nats kv put boards task.ble-01 '{"round":0,"max_rounds":3,"status":"assigned"}'
+#+end_src
+
+** Layout
+- KV bucket =boards=. Keys: =general=, =homer=, =lisa=, and =task.<id>=
+  (task record with =round=, =max_rounds=, =status=).
+- Stream =SIGNALS= capturing =board.*.inbox=. One durable consumer per agent.
+- Signal subjects: =board.general.inbox=, =board.homer.inbox=,
+  =board.lisa.inbox=.
+- Signal body (JSON), content is never in the signal:
+  #+begin_src json
+  {"task":"ble-01","from":"homer","kind":"review_request","round":1}
+  #+end_src
+
+** Terminals
+Open four: *Server*, *General*, *Homer*, *Lisa*. A tip is to also run
+=nats kv watch boards= and =nats sub 'board.>'= in a fifth one to see the
+whole story.
+
+** Walkthrough
+Always write the board first, then signal.
+
+1. *General* assigns the task:
+   #+begin_src sh
+   nats kv put boards general "Plan: BLE heart rate. TODO: ble-01"
+   nats kv put boards homer   "Task ble-01: write HR parser + tests. Own: ble/"
+   nats pub board.homer.inbox '{"task":"ble-01","from":"general","kind":"task_assigned","round":0}'
+   #+end_src
+2. *Homer* wakes up, reads, "works", asks for review:
+   #+begin_src sh
+   nats consumer next SIGNALS homer
+   nats kv get boards homer --raw
+   nats kv put boards lisa "Review ble-01 round 1: branch ble-01, files ble/hr.py"
+   nats pub board.lisa.inbox '{"task":"ble-01","from":"homer","kind":"review_request","round":1}'
+   #+end_src
+3. *Lisa* wakes up, reviews, sends feedback:
+   #+begin_src sh
+   nats consumer next SIGNALS lisa
+   nats kv get boards lisa --raw
+   nats kv put boards homer "Feedback r1: handle 16-bit HR format"
+   nats pub board.homer.inbox '{"task":"ble-01","from":"lisa","kind":"review_done","round":1,"verdict":"changes_requested"}'
+   #+end_src
+4. Repeat 2 and 3 with =round 2=, then =round 3=. Update the task record
+   each round:
+   #+begin_src sh
+   nats kv put boards task.ble-01 '{"round":2,"max_rounds":3,"status":"in_review"}'
+   #+end_src
+5. When Lisa says =approved=, or round 3 is reached, *Homer* reports:
+   #+begin_src sh
+   nats pub board.general.inbox '{"task":"ble-01","from":"homer","kind":"task_done","round":3,"verdict":"approved"}'
+   #+end_src
+6. *General* wakes up:
+   #+begin_src sh
+   nats consumer next SIGNALS general
+   nats kv put boards general "Plan: BLE heart rate. DONE: ble-01"
+   #+end_src
+
+** Failure cases to try
+- *Missing agent*: do not run =consumer next= for Lisa, send a
+  =review_request=, wait, then fetch. Is the message still there?
+- *Duplicate signal*: publish the same =review_request= twice. What would an
+  agent need to do to ignore the second one? (Hint: remember
+  =(task, kind, round)=.)
+- *Stale board*: send a signal /before/ writing the board. What does the
+  receiver see? This is why the rule is "write first, then signal".
+- *Cap*: let Lisa answer =changes_requested= every time. Who stops the loop?
+
+** Things to write down in Results
+- Was it clear what each board should contain?
+- Was the signal useful with no content, or did you want the content in it?
+- Which step was the most annoying to do by hand? That is what the runner
+  must automate.
+
+** Done when
+- [ ] I played a full loop to =task_done=.
+- [ ] I tried at least the missing-agent and duplicate cases.
+
+* TODO Stage 2: Fake agents (small script)
+Write one small script (Python with =nats-py=, or TypeScript with the =nats=
+package) that starts three agents as async tasks. No LLM, only canned
+behavior:
+
+- A =Runner= class per agent: subscribe to the inbox via a durable JetStream
+  consumer, read the board, call a =handle(signal, board)= function, ack when
+  done.
+- Homer's =handle= appends a line to his board and signals Lisa.
+- Lisa's =handle= rejects round 1 and 2 and approves round 3.
+- The runner enforces =max_rounds= (not the agent).
+- The General's =handle= marks the task done and updates =board.general=.
+- Idempotency: ignore a signal if =(task, kind, round)= was already handled.
+
+Keep the transport behind four functions: =write_board=, =read_board=,
+=signal=, =subscribe=.
+
+** Success criteria
+- [ ] One task runs end-to-end without manual steps.
+- [ ] Killing and restarting an agent mid-loop doesn't lose the task.
+- [ ] A hard cap stops a loop where Lisa never approves.
+- [ ] =nats kv watch= and =nats sub= show a readable story of what happened.
+
+* TODO Stage 3: Plug in a real agent (only if stage 2 feels good)
+Replace Homer's and Lisa's =handle= with a headless agent call, for example
+=opencode run "<prompt>"=, in a git worktree:
+
+- Homer: prompt = the task from his board. Work in worktree
+  =wt/homer-<task>=. Output: a branch and a summary.
+- Lisa: prompt = "Review the diff of branch X against main. Write feedback
+  and a verdict." Output: feedback and =approved= / =changes_requested=.
+- Keep the task tiny: for example "write a function that parses a BLE heart
+  rate measurement payload, with tests".
+
+** Things to observe and write down
+- Does the reviewer find real issues, or only nitpicks?
+- Does the worker address the feedback correctly?
+- How many tokens and how much time per round?
+- What does the General actually add at this size?
+- What was awkward about boards and signals?
+
+* Out of scope
+Locks, merge automation, multiple concurrent workers, Matrix, UI, auth.
+
+* Results
+Fill in after each stage.
+
+| Stage | What worked | What didn't | Decision |
+|-------+-------------+-------------+----------|
+| 0     | Subjects, KV (history, watch) and durable consumers all behaved as expected. A signal published while the receiver was away was delivered later. An un-acked signal was redelivered (=tries: 2=) after the ack-wait. | =kv history= shows values with newlines as base64 (display only). =kv get --raw= adds no trailing newline. Plain subjects lose messages with no listener, so every signal must go through the stream. | Go to stage 1. Handlers must be idempotent because of redelivery. |
+| 1     |             |             |          |
+| 2     |             |             |          |
+| 3     |             |             |          |
+
+* Ideas
+
+- Always show the plan when the general is satisfied, maybe this is done in the general plan right frame?
+  - The plan needs to be saved in the project docs/overview_plan.org using ASD-STE100?
+- Show tool calls from each bot. If we mark homer for example, we see the chat, a button with changes, which is actually the tool calls, so i can follow along each of the changes?
+- One thing which i noticed , is that we needs some kind of workspace or project.
+  for example , this time i wanted the link counter changed. maybe we should have a project tab, where we choose project.
+  Also a clean out everything and start from the beginning or something.
+
+
+
+- Show model on each of the bots
+-
+
+
+#+begin_example
+1. Create a branch
+2. I want a web interface
+   2.1 The user connects to the ESP AP, where he can shows the AP which are available in the air.
+   2.2 he chooses one AP , and writes in the password.
+   2.3 THe ESP connects to the network, and makes a new web page available (see 3)
+
+3. The web interface should show me what state the link-counter is on
+4. I want to see a list of the link count.
+5. I could store the last-link count with a key, for example Biachi and value is the count.
+6. It shows all key, value list.
+7. I want code tested, please provide me with a report, and a software overview architect of the code.
+Any questions before we start
+
+
+#+end_example
