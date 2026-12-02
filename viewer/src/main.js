@@ -689,6 +689,37 @@ async function doConnect() {
   }
 }
 
+// The right-hand panel (Requirements, Design, Plan) is 40% of the page by default; drag the bar to change it. The choice is remembered.
+const PANE_KEY = "agentboard.viewer.rightPercent";
+function setupSplitter() {
+  const pane = $("rightPane");
+  const bar = $("splitter");
+  const apply = (percent) => {
+    pane.style.width = `${Math.max(20, Math.min(75, percent))}%`;
+  };
+  const saved = Number(localStorage.getItem(PANE_KEY));
+  if (saved) apply(saved);
+  const total = () => pane.parentElement.clientWidth;
+  bar.addEventListener("pointerdown", (e) => {
+    bar.setPointerCapture(e.pointerId);
+    const move = (ev) => {
+      const right = pane.parentElement.getBoundingClientRect().right - 12;
+      apply(((right - ev.clientX) / total()) * 100);
+    };
+    const up = () => {
+      bar.removeEventListener("pointermove", move);
+      bar.removeEventListener("pointerup", up);
+      localStorage.setItem(PANE_KEY, String(Math.round(Number.parseFloat(pane.style.width))));
+    };
+    bar.addEventListener("pointermove", move);
+    bar.addEventListener("pointerup", up);
+  });
+  bar.addEventListener("dblclick", () => {
+    apply(40);
+    localStorage.removeItem(PANE_KEY);
+  });
+}
+
 function setTab(next) {
   tab = next;
   $("viewBoard").classList.toggle("hidden", tab !== "board");
@@ -1063,6 +1094,7 @@ function initControls() {
   $("tabProject").addEventListener("click", () => setTab("project"));
   $("tabBranches").addEventListener("click", () => setTab("branches"));
   $("tabFiles").addEventListener("click", () => setTab("files"));
+  setupSplitter();
   $("rtReq").addEventListener("click", () => {
     rightTab = "req";
     renderChat();

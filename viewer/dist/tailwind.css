@@ -316,6 +316,9 @@
   .m-auto {
     margin: auto;
   }
+  .-mx-1\.5 {
+    margin-inline: calc(var(--spacing) * -1.5);
+  }
   .mx-0\.5 {
     margin-inline: calc(var(--spacing) * 0.5);
   }
@@ -524,6 +527,9 @@
   .max-w-6xl {
     max-width: var(--container-6xl);
   }
+  .max-w-\[75\%\] {
+    max-width: 75%;
+  }
   .max-w-\[78\%\] {
     max-width: 78%;
   }
@@ -541,6 +547,9 @@
   }
   .min-w-32 {
     min-width: calc(var(--spacing) * 32);
+  }
+  .min-w-\[340px\] {
+    min-width: 340px;
   }
   .flex-1 {
     flex: 1;
@@ -565,6 +574,9 @@
   }
   .animate-pulse {
     animation: var(--animate-pulse);
+  }
+  .cursor-col-resize {
+    cursor: col-resize;
   }
   .cursor-pointer {
     cursor: pointer;
@@ -1015,6 +1027,9 @@
       background-color: color-mix(in oklab, var(--color-teal-500) 20%, transparent);
     }
   }
+  .bg-transparent {
+    background-color: transparent;
+  }
   .bg-violet-500\/15 {
     background-color: color-mix(in srgb, oklch(60.6% 0.25 292.717) 15%, transparent);
     @supports (color: color-mix(in lab, red, red)) {
@@ -1418,6 +1433,14 @@
     }
     .hover\:bg-sky-500:hover {
       background-color: var(--color-sky-500);
+    }
+    .hover\:bg-sky-500\/30:hover {
+      background-color: color-mix(in srgb, oklch(68.5% 0.169 237.323) 30%, transparent);
+    }
+    @supports (color: color-mix(in lab, red, red)) {
+      .hover\:bg-sky-500\/30:hover {
+        background-color: color-mix(in oklab, var(--color-sky-500) 30%, transparent);
+      }
     }
     .hover\:bg-slate-600:hover {
       background-color: var(--color-slate-600);

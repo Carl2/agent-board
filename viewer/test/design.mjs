@@ -35,6 +35,28 @@ try {
   await b.eval(`document.getElementById("tabChat").click()`);
   await sleep(3000); // the page's first load is over: diagrams that arrive now may take the focus
 
+  // ---- the right-hand panel is 40% of the page, and can be dragged
+  const widthPct = () => b.eval(`Math.round(document.getElementById("rightPane").getBoundingClientRect().width / window.innerWidth * 100)`);
+  const w0 = await widthPct();
+  check("the Requirements / Design / Plan panel takes about 40% of the page", w0 >= 37 && w0 <= 42, w0 + "%");
+  const bar = await b.eval(`(() => { const r = document.getElementById("splitter").getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; })()`);
+  await b.drag(bar.x, bar.y, bar.x - 250, bar.y);
+  const w1 = await widthPct();
+  check("dragging the bar to the left makes it wider", w1 > w0 + 10, `${w0}% -> ${w1}%`);
+  await b.drag(bar.x - 250, bar.y, bar.x + 700, bar.y);
+  const w2 = await widthPct();
+  check("and far to the right stops at a sensible minimum", w2 >= 22 && w2 < w0, w2 + "%");
+  await b.drag((await b.eval(`(() => { const r = document.getElementById("splitter").getBoundingClientRect(); return r.x + r.width / 2; })()`)), bar.y, bar.x - 250, bar.y);
+  await b.goto(PAGE);
+  await b.waitFor(`document.getElementById("projectPill").textContent.includes("t")`, 30, "reload");
+  const w3 = await widthPct();
+  check("the chosen width is remembered after a reload", Math.abs(w3 - (await widthPct())) <= 1 && w3 > w0 + 10, w3 + "%");
+  await b.eval(`document.getElementById("splitter").dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`);
+  const w4 = await widthPct();
+  check("double-clicking the bar resets it to 40%", w4 >= 37 && w4 <= 42, w4 + "%");
+  await b.eval(`document.getElementById("tabChat").click()`);
+  await sleep(3000);
+
   // ---- the General draws two diagrams
   board(["write", "spec"], "GOAL: test\n");
   check("a state diagram is saved by the tool", board(["diagram", "write", "behaviour", "--title", "Counter behaviour", "--kind", "state"], STATE).includes("revision 1"));

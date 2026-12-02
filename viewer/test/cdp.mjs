@@ -91,6 +91,14 @@ export class Browser {
     }
   }
 
+  // Press at (x1, y1), move to (x2, y2) with the button down, release.
+  async drag(x1, y1, x2, y2) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x1, y: y1 });
+    await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x: x1, y: y1, button: "left", buttons: 1, clickCount: 1 });
+    for (let i = 1; i <= 5; i++) await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: x1 + ((x2 - x1) * i) / 5, y: y1, button: "left", buttons: 1 });
+    await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x: x2, y: y2, button: "left", buttons: 0, clickCount: 1 });
+  }
+
   async type(text) {
     await this.send("Input.insertText", { text });
   }

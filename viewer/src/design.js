@@ -46,7 +46,7 @@ export function pickInfo(target, root) {
   return { g, what: "state", id, label: id };
 }
 
-export function showSvg(container, svgText, onPick, maxScale = 1) {
+export function showSvg(container, svgText, onPick, maxScale = 1.6) {
   const svg = svgText ? sanitizeSvg(svgText) : null;
   container.replaceChildren();
   if (!svg) {
