@@ -216,7 +216,7 @@ async def team(ctx):
     for b in await ctx.bots():
         active = [t for t, r in tasks.items() if r.get("assignee") == b["name"] and r.get("status") in ACTIVE]
         state = "OFFLINE" if not b["online"] else ("busy with " + ",".join(active) if active or b.get("status") != "idle" else "free")
-        print(f"{b['name']:8} {b.get('model', '?'):45} {state}")
+        print(f"{b['name']:8} {b.get('model', '?'):40} takes {b.get('tier', 'hard'):4} tasks  {state}")
     return 0
 
 
@@ -226,25 +226,35 @@ async def dispatch(ctx):
     tasks = await ctx.tasks()
     bots = await ctx.bots()
     busy = {r.get("assignee") for r in tasks.values() if r.get("status") in ACTIVE}
-    free = [b["name"] for b in bots if b["online"] and b["name"] not in busy and b.get("status") == "idle"]
+    free = [b for b in bots if b["online"] and b["name"] not in busy and b.get("status") == "idle"]
+    free_easy = [b["name"] for b in free if b.get("tier", "hard") == "easy"]
+    free_hard = [b["name"] for b in free if b.get("tier", "hard") != "easy"]
     ready = sorted(
         (t for t, r in tasks.items() if r.get("owner") == "developer" and r.get("status") == "planned"
          and all(tasks.get(d, {}).get("status") == "merged" for d in r.get("depends_on", []))),
-        key=lambda t: (len(t), t),
+        # hard tasks first: they can only go to the stronger bots. A task without a difficulty counts as hard.
+        key=lambda t: (tasks[t].get("difficulty", "hard") == "easy", len(t), t),
     )
     assigned = []
     for tid in ready:
-        if not free:
-            break
-        bot = free.pop(0)
+        if tasks[tid].get("difficulty", "hard") == "easy":
+            pool = free_easy or free_hard  # easy work goes to the cheaper bot; the stronger one helps out when it is busy
+        else:
+            pool = free_hard
+        if not pool:
+            continue
+        bot = pool.pop(0)
+        for other in (free_easy, free_hard):
+            if bot in other:
+                other.remove(bot)
         r = await ctx.update_task(tid, assignee=bot, branch=f"bot/{bot}/{tid}", status="assigned", base=run["feature"], round=0)
         await ctx.signal(bot, "task_assigned", tid, 0)
         assigned.append(f"{tid}->{bot}")
     waiting = [t for t, r in tasks.items() if r.get("owner") == "developer" and r.get("status") == "planned" and t not in ready]
     print("assigned:", ", ".join(assigned) or "nothing")
-    print("ready but no free bot:", ", ".join(t for t in ready if not any(a.startswith(t + "->") for a in assigned)) or "none")
+    print("ready but no free bot of the right kind (hard tasks need a hard-tier bot):", ", ".join(t for t in ready if not any(a.startswith(t + "->") for a in assigned)) or "none")
     print("waiting for dependencies:", ", ".join(sorted(waiting)) or "none")
-    print("free bots left:", ", ".join(free) or "none")
+    print("free bots left:", ", ".join(free_easy + free_hard) or "none")
     return 0
 
 

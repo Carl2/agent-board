@@ -107,6 +107,7 @@ async def register(js, cfg, agent, online, status="idle"):
         "name": agent,
         "role": acfg["role"],
         "model": acfg["model"],
+        "tier": acfg.get("tier", "hard"),
         **provider_info(cfg, acfg["model"]),
         "host": socket.gethostname(),
         "online": online,

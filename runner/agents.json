@@ -18,16 +18,19 @@
     },
     "homer": {
       "role": "developer",
-      "model": "github-copilot/gpt-5.3-codex"
+      "model": "github-copilot/gpt-6.1-terra",
+      "tier": "easy"
     },
     "bart": {
       "role": "developer",
       "model": "macstudio/qwen",
-      "enabled": false
+      "enabled": false,
+      "tier": "easy"
     },
     "lisa": {
       "role": "developer",
-      "model": "github-copilot/claude-sonnet-5.5"
+      "model": "github-copilot/claude-sonnet-5.5",
+      "tier": "hard"
     }
   }
 }

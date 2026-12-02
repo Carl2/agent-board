@@ -133,6 +133,7 @@ try {
   await b.waitFor(`document.getElementById("tasks").textContent.includes("T4")`, 15, "the task on the Board tab");
   const nodes = await b.eval(`document.getElementById("tasks").getElementsByTagName("*").length`);
   check("a task allowing a million rounds draws a handful of elements, not a million", nodes < 400, "nodes: " + nodes);
+  check("task cards show how the General judged the difficulty", await b.eval(`/\\bhard\\b/.test(document.getElementById("tasks").textContent)`));
   check("and its card says which round it is on", await b.eval(`document.getElementById("tasks").textContent.includes("round 5")`));
   const total = await b.eval(`document.getElementsByTagName("*").length`);
   check("the whole page stays small", total < 5000, "nodes: " + total);

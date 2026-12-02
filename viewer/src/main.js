@@ -267,7 +267,7 @@ function renderTasks(tasks) {
           <span class="font-semibold text-sm">${esc(t.id)}</span>
           <span class="rounded-full border px-2 py-0.5 text-[11px] ${badge[t.status] ?? "bg-slate-700/40 text-slate-300 border-slate-600"}">${esc(t.status ?? "?")}</span>
         </div>
-        <div class="mt-1.5 flex items-center gap-2 text-[11px] text-slate-400">${pips}<span>round ${round}${max && max <= 12 ? " (automatic " + used + " / " + max + ")" : ""}</span></div>
+        <div class="mt-1.5 flex items-center gap-2 text-[11px] text-slate-400">${pips}<span>round ${round}${max && max <= 12 ? " (automatic " + used + " / " + max + ")" : ""}</span>${diffChip(t)}</div>
       </div>`;
     })
     .join("");
@@ -367,6 +367,12 @@ const filesPanel = new FilesPanel({
   onComment: (text, ref) => sendText(text, ref),
 });
 
+function diffChip(t) {
+  if (t.owner !== "developer") return "";
+  const hard = t.difficulty !== "easy";
+  return ` <span title="${hard ? "hard: only the stronger bot takes it" : "easy: the cheaper bot takes it"}" class="rounded px-1.5 py-0.5 text-[10px] ${hard ? "bg-violet-500/20 text-violet-300" : "bg-teal-500/20 text-teal-300"}">${hard ? "hard" : "easy"}</span>`;
+}
+
 function refChip(ref, mine) {
   const cls = "rounded-full border border-fuchsia-500/50 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] text-fuchsia-200 hover:bg-fuchsia-500/20";
   if (ref.file) {
@@ -458,7 +464,7 @@ function renderPlan(tasks) {
             <span class="flex-1 text-sm leading-snug">${esc(t.title ?? "")}</span>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t.status] ?? t.status ?? "planned")}</span>
           </div>
-          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t.owner] ?? "text-slate-300"}">${esc(t.owner ?? "?")}</span>${assignee} &middot; ${deps}${t.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t.branch)}</span>` : ""}${t.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
+          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t.owner] ?? "text-slate-300"}">${esc(t.owner ?? "?")}</span>${diffChip(t)}${assignee} &middot; ${deps}${t.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t.branch)}</span>` : ""}${t.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
           ${owns ? `<div class="mt-1.5 flex flex-wrap gap-1">${owns}</div>` : ""}
           ${reviewBtn ? `<div class="mt-2 flex justify-end">${reviewBtn}</div>` : ""}
         </div>`;
