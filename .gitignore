@@ -10,6 +10,9 @@ runner/archive/
 runner/.pids/
 nats-data/
 
+# settings for this machine (copy local.env.example)
+local.env
+
 # editor leftovers
 \#*#
 .#*

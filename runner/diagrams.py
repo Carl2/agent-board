@@ -6,9 +6,48 @@ size limit, and the SVG is sanitised again in the page.
 """
 import asyncio
 import os
+import pwd
 import subprocess
+from pathlib import Path
 
-JAR = os.environ.get("PLANTUML_JAR", "/home/calle/.local/bin/plantuml.jar")
+ROOT = Path(__file__).resolve().parent.parent
+
+
+def local_env(root=ROOT):
+    """KEY=VALUE settings from local.env in the repo root (not tracked by git; see local.env.example)."""
+    out = {}
+    try:
+        lines = (Path(root) / "local.env").read_text().splitlines()
+    except OSError:
+        return out
+    for line in lines:
+        key, sep, value = line.partition("=")
+        key = key.strip()
+        if sep and key and not key.startswith("#"):
+            out[key] = value.strip().strip("\"'")
+    return out
+
+
+def real_home():
+    """Your home folder from the user database. $HOME can point elsewhere (for example when started from a sandboxed tool)."""
+    try:
+        return Path(pwd.getpwuid(os.getuid()).pw_dir)
+    except KeyError:
+        return Path.home()
+
+
+def resolve_jar(environ=None, root=ROOT):
+    """PLANTUML_JAR from the environment, then local.env, then the usual places."""
+    env = os.environ if environ is None else environ
+    chosen = env.get("PLANTUML_JAR") or local_env(root).get("PLANTUML_JAR")
+    if chosen:
+        return str(real_home()) + chosen[1:] if chosen.startswith("~") else chosen
+    places = [real_home() / ".local/bin/plantuml.jar", Path.home() / ".local/bin/plantuml.jar",
+              Path("/usr/share/plantuml/plantuml.jar"), Path("/usr/share/java/plantuml.jar"), Path("/usr/local/share/plantuml.jar")]
+    return str(next((p for p in places if p.exists()), places[0]))
+
+
+JAR = resolve_jar()
 TIMEOUT = 20
 MAX_SOURCE = 60_000
 MAX_SVG = 900_000  # a NATS message may be 1 MB
@@ -42,7 +81,7 @@ def _problem(message, line=None):
 
 def _precheck(source):
     if not os.path.exists(JAR):
-        return _problem(f"PlantUML is not installed: {JAR} not found (set PLANTUML_JAR).")
+        return _problem(f"PlantUML is not installed: {JAR} not found (set PLANTUML_JAR in the environment or in local.env).")
     if len(source) > MAX_SOURCE:
         return _problem(f"The diagram text is too long ({len(source)} characters, the limit is {MAX_SOURCE}).")
     text = source.strip()

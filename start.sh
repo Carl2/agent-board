@@ -3,10 +3,12 @@
 # Starts NATS, the viewer's web server and the agent runners, detached from your terminal
 # (closing the terminal or the editor does not stop them). Logs and pids are in .run/.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$here/localenv.sh"
+load_local_env "$here/local.env"   # machine-specific settings (see local.env.example); the runners inherit them
 run="$here/.run"
 mkdir -p "$run"
 
-nats_bin="$(command -v nats-server || echo "$HOME/.local/bin/nats-server")"
+nats_bin="$(command -v nats-server || echo "$(real_home)/.local/bin/nats-server")"
 port_open() { (timeout 1 bash -c "echo > /dev/tcp/127.0.0.1/$1") 2>/dev/null; }
 alive() { [ -f "$run/$1.pid" ] && kill -0 "$(cat "$run/$1.pid")" 2>/dev/null; }
 
