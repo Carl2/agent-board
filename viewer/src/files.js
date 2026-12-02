@@ -1,8 +1,8 @@
-import { EditorState } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import { EditorView, lineNumbers, highlightActiveLine, keymap, drawSelection } from "@codemirror/view";
 import { StreamLanguage, bracketMatching, foldGutter, foldKeymap } from "@codemirror/language";
 import { search, searchKeymap, highlightSelectionMatches } from "@codemirror/search";
-import { defaultKeymap } from "@codemirror/commands";
+import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { oneDark } from "@codemirror/theme-one-dark";
 import { cpp } from "@codemirror/lang-cpp";
 import { python } from "@codemirror/lang-python";
@@ -61,12 +61,20 @@ export class FilesPanel {
   loadedAt = 0;
   queryTimer = null;
   comment = null;
+  editing = false;
+  dirty = false;
+  fresh = null; // a new file that does not exist yet: its path
+  conflict = null; // a conflicting file being resolved: its path
+  nav = 0; // bumped by every file navigation, so a slow answer for an older one is dropped
+  user = null; // the answer of ops.user.status
+  userTimer = null;
+  readOnly = new Compartment();
 
   constructor(deps) {
     this.d = deps; // request(subject, payload), project(), defaultRef(), onComment(text, ref)
     const $ = (id) => document.getElementById(id);
     this.el = Object.fromEntries(
-      ["Ref", "Commit", "Reload", "Source", "Mode", "Query", "Tree", "Results", "Path", "HistoryBtn", "CommentBtn", "Comment", "CommentTitle", "CommentCode", "CommentText", "CommentCancel", "CommentSend", "Editor", "Note", "Side"].map((k) => [k, $("files" + k)]),
+      ["Ref", "Commit", "Reload", "Source", "NewBtn", "UserBar", "Toast", "Msg", "SaveBtn", "StopBtn", "EditBtn", "Mode", "Query", "Tree", "Results", "Path", "HistoryBtn", "CommentBtn", "Comment", "CommentTitle", "CommentCode", "CommentText", "CommentCancel", "CommentSend", "Editor", "Note", "Side"].map((k) => [k, $("files" + k)]),
     );
     this.el.Ref.addEventListener("change", () => this.switchRef(this.el.Ref.value));
     this.el.Reload.addEventListener("click", () => this.reload());
@@ -87,6 +95,32 @@ export class FilesPanel {
     this.el.CommentBtn.addEventListener("click", () => this.openComment());
     this.el.CommentCancel.addEventListener("click", () => this.closeComment());
     this.el.CommentSend.addEventListener("click", () => this.sendComment());
+    this.el.EditBtn.addEventListener("click", () => this.startEditing());
+    this.el.StopBtn.addEventListener("click", () => this.stopEditing());
+    this.el.SaveBtn.addEventListener("click", () => this.save());
+    this.el.NewBtn.addEventListener("click", () => this.newFile());
+    this.el.UserBar.addEventListener("click", (e) => this.userBarClick(e));
+    this.userTimer = setInterval(() => {
+      if (!document.getElementById("viewFiles").classList.contains("hidden") && this.d.project()) this.refreshUser();
+    }, 4000);
+  }
+
+  async userCall(op, extra = {}) {
+    const conn = this.d.conn();
+    if (!conn) return { ok: false, error: "not connected" };
+    try {
+      return await conn.request(`ops.user.${op}`, { project: this.d.project(), ...extra }, 120000);
+    } catch (e) {
+      return { ok: false, error: e.message.includes("timeout") || e.message.includes("503") ? "The General's runner did not answer (is it running?)" : e.message };
+    }
+  }
+
+  // Asks before throwing away typed-in changes.
+  guard() {
+    if (!this.dirty) return true;
+    if (!confirm("You have unsaved changes in this file. Discard them?")) return false;
+    this.dirty = false;
+    return true;
   }
 
   // ---- talking to the runner
@@ -110,6 +144,13 @@ export class FilesPanel {
     this.file = null;
     this.loadedFor = null;
     this.closeComment();
+    this.editing = false;
+    this.dirty = false;
+    this.fresh = null;
+    this.conflict = null;
+    this.user = null;
+    this.renderUserBar();
+    this.updateEditButtons();
     this.el.Side.classList.add("hidden");
     this.clearSearch(true);
     this.el.Path.textContent = "Pick a file on the left.";
@@ -132,9 +173,11 @@ export class FilesPanel {
       this.loadedFor = project;
       await this.loadRefs();
       await this.loadRoot();
+      this.refreshUser();
       return;
     }
     if (Date.now() - this.loadedAt > 8000) await this.refreshRefs();
+    this.refreshUser();
   }
 
   async loadRefs() {
@@ -208,6 +251,11 @@ export class FilesPanel {
   }
 
   async switchRef(name) {
+    if (!this.guard()) {
+      this.renderRefs();
+      return;
+    }
+    this.stopEditing(true);
     this.ref = name;
     this.customRef = !this.refs.some((r) => r.name === name);
     this.closeComment();
@@ -275,8 +323,16 @@ export class FilesPanel {
   }
 
   async openFile(path, line, endLine, quiet = false) {
+    const same = path === this.file?.path;
+    if (same && this.editing && this.dirty) return false; // never replace what is being typed
+    if (!same && !this.guard()) return false;
+    if (!same) this.stopEditing(true);
+    this.conflict = null;
+    this.fresh = null;
     this.closeComment();
+    const token = ++this.nav;
     const res = await this.call("read", { path });
+    if (token !== this.nav || (same && this.editing && this.dirty)) return false;
     if (!res.ok) {
       this.file = null;
       this.destroyEditor();
@@ -299,11 +355,12 @@ export class FilesPanel {
     } else {
       this.el.Note.classList.add("hidden");
       this.el.CommentBtn.classList.remove("hidden");
-      this.mount(path, res.text);
+      this.mount(path, res.text, this.editing);
       if (line) this.selectLines(line, endLine ?? line);
     }
     if (!quiet) await this.revealPath(path);
     else this.renderTree();
+    this.updateEditButtons();
     return true;
   }
 
@@ -313,7 +370,7 @@ export class FilesPanel {
     this.el.Note.classList.remove("hidden");
   }
 
-  mount(path, text) {
+  mount(path, text, editable = false) {
     const self = this;
     const state = EditorState.create({
       doc: text,
@@ -338,7 +395,9 @@ export class FilesPanel {
         languageFor(path),
         oneDark,
         theme,
-        EditorState.readOnly.of(true),
+        history(),
+        keymap.of([{ key: "Mod-s", preventDefault: true, run: () => (self.save(), true) }, ...historyKeymap]),
+        this.readOnly.of(EditorState.readOnly.of(!editable)),
         EditorView.domEventHandlers({
           dblclick() {
             setTimeout(() => {
@@ -351,12 +410,251 @@ export class FilesPanel {
         }),
         EditorView.updateListener.of((u) => {
           if (u.selectionSet || u.docChanged) self.updateCommentButton();
+          if (u.docChanged && self.editing) {
+            self.dirty = u.state.doc.toString() !== self.baseText;
+            self.updateEditButtons();
+          }
         }),
       ],
     });
     this.destroyEditor();
+    this.baseText = text;
     this.view = new EditorView({ state, parent: this.el.Editor });
     this.updateCommentButton();
+  }
+
+  // ---- editing: your own branch
+
+  userBranch() {
+    return this.user?.active ? this.user.state.branch : null;
+  }
+
+  updateEditButtons() {
+    const canEdit = !!this.file && !!this.view && !this.editing && !this.conflict;
+    this.el.EditBtn.classList.toggle("hidden", !canEdit);
+    for (const k of ["SaveBtn", "StopBtn", "Msg"]) this.el[k].classList.toggle("hidden", !this.editing);
+    this.el.SaveBtn.textContent = this.conflict ? "Mark resolved" : "Save";
+    this.el.Msg.classList.toggle("hidden", !this.editing || !!this.conflict);
+    this.el.SaveBtn.disabled = !this.dirty && !this.fresh && !this.conflict;
+    this.el.SaveBtn.classList.toggle("opacity-50", this.el.SaveBtn.disabled);
+    this.el.NewBtn.classList.toggle("hidden", !this.d.project());
+  }
+
+  setEditable(on) {
+    this.view?.dispatch({ effects: this.readOnly.reconfigure(EditorState.readOnly.of(!on)) });
+  }
+
+  async startEditing() {
+    if (!this.file || !this.view) return;
+    const mine = this.userBranch();
+    if (mine && this.ref !== mine) {
+      if (!confirm(`You have your own branch ${mine} (based on ${this.user.state.base}). Edits go there, so I will switch to it. Continue?`)) return;
+      this.ref = mine;
+      this.renderRefs();
+      await this.loadRoot();
+      if (!(await this.openFile(this.file.path, undefined, undefined, true))) return;
+    }
+    this.editing = true;
+    this.dirty = false;
+    this.setEditable(true);
+    this.toast("");
+    this.updateEditButtons();
+    this.view.focus();
+  }
+
+  stopEditing(silent = false) {
+    if (!silent && !this.guard()) return;
+    this.editing = false;
+    this.dirty = false;
+    this.fresh = null;
+    if (this.conflict) {
+      this.conflict = null;
+      if (!silent && this.file) this.openFile(this.file.path, undefined, undefined, true);
+    }
+    this.setEditable(false);
+    this.updateEditButtons();
+  }
+
+  toast(text, bad = false) {
+    this.el.Toast.textContent = text;
+    this.el.Toast.className = `${text ? "" : "hidden "}${bad ? "text-rose-300" : "text-emerald-300"}`;
+  }
+
+  async newFile() {
+    if (!this.guard()) return;
+    const path = prompt("Path of the new file (for example src/helper.cpp):", this.file ? this.file.path.replace(/[^/]*$/, "") : "");
+    if (!path?.trim()) return;
+    const clean = path.trim().replace(/^\/+/, "");
+    this.stopEditing(true);
+    this.file = { path: clean, text: "", size: 0 };
+    this.fresh = clean;
+    this.el.Note.classList.add("hidden");
+    this.el.Path.innerHTML = `${esc(clean)} <span class="rounded bg-sky-500/20 px-1 text-[10px] text-sky-300">new file</span>`;
+    this.mount(clean, "", true);
+    this.editing = true;
+    this.dirty = false;
+    this.el.HistoryBtn.classList.add("hidden");
+    this.el.CommentBtn.classList.add("hidden");
+    this.updateEditButtons();
+    this.view.focus();
+  }
+
+  async save() {
+    if (!this.editing || !this.view) return;
+    const content = this.view.state.doc.toString();
+    this.el.SaveBtn.disabled = true;
+    if (this.conflict) {
+      const res = await this.userCall("resolve", { path: this.conflict, content });
+      if (!res.ok) {
+        this.toast(res.error, true);
+        this.updateEditButtons();
+        return;
+      }
+      this.toast(res.remaining.length ? `Resolved. Still conflicting: ${res.remaining.join(", ")}` : "All conflicts resolved. Press Finish update.");
+      this.conflict = null;
+      this.dirty = false;
+      this.stopEditing(true);
+      await this.refreshUser();
+      return;
+    }
+    const res = await this.userCall("save", { path: this.file.path, content, message: this.el.Msg.value.trim(), base: this.ref });
+    if (!res.ok) {
+      this.toast(res.error, true);
+      this.updateEditButtons();
+      return;
+    }
+    this.dirty = false;
+    this.el.Msg.value = "";
+    this.toast(res.unchanged ? "No change to save." : `Saved on ${res.branch} (${res.commit}).`);
+    const path = this.file.path;
+    this.fresh = null;
+    await this.refreshUser();
+    this.ref = res.branch;
+    await this.loadRefs();
+    await this.loadRoot();
+    this.renderRefs();
+    await this.openFile(path, undefined, undefined, false);
+    if (this.view) {
+      this.editing = true;
+      this.setEditable(true);
+      this.updateEditButtons();
+    }
+  }
+
+  // ---- the bar for your own branch
+
+  async refreshUser() {
+    if (!this.d.project()) return;
+    const was = JSON.stringify(this.user?.state ?? this.user?.last ?? null) + (this.user?.ahead ?? "") + (this.user?.behind ?? "") + (this.user?.merging ?? "");
+    const res = await this.userCall("status");
+    if (!res.ok) return;
+    this.user = res;
+    const now = JSON.stringify(res.state ?? res.last ?? null) + (res.ahead ?? "") + (res.behind ?? "") + (res.merging ?? "");
+    this.renderUserBar();
+    this.updateEditButtons();
+    const seen = this.userSeen;
+    this.userSeen = true;
+    if (now !== was && seen && !this.editing) {
+      await this.loadRefs();
+      if (this.ref && this.ref === this.userBranch()) await this.loadRoot();
+    }
+  }
+
+  renderUserBar() {
+    const bar = this.el.UserBar;
+    const u = this.user;
+    if (!u || (!u.active && !u.last)) {
+      bar.classList.add("hidden");
+      return;
+    }
+    bar.classList.remove("hidden");
+    bar.classList.add("flex");
+    const btn = (action, label, cls = "bg-slate-700 text-white hover:bg-slate-600") => `<button data-user="${action}" class="rounded px-2 py-1 font-medium ${cls}">${label}</button>`;
+    if (!u.active) {
+      const l = u.last;
+      bar.innerHTML = l.status === "delivered"
+        ? `<span class="text-emerald-300">&#10003; Your branch ${esc(l.branch)} was delivered to the repo as <span class="font-mono">${esc(l.delivered_as)}</span>.</span><span class="text-slate-400">Your working tree was not touched. Merge it yourself with <span class="font-mono">git merge ${esc(l.delivered_as)}</span>.</span>`
+        : `<span class="text-emerald-300">&#10003; Your branch ${esc(l.branch)} was merged into ${esc(l.base)}.</span><span class="text-slate-400">Your next edit starts a new branch.</span>`;
+      return;
+    }
+    const s = u.state;
+    const base = esc(s.base);
+    const into = u.target ? `Merge into ${esc(u.target)}` : "Deliver as its own branch";
+    const parts = [`<span class="font-semibold text-sky-300">Your branch <span class="font-mono">${esc(s.branch)}</span></span>`, `<span class="text-slate-400">based on <span class="font-mono">${base}</span> &middot; ${u.ahead ?? "?"} ahead, ${u.behind ?? "?"} behind</span>`];
+    if (s.status === "merge_requested") {
+      parts.push('<span class="rounded bg-amber-500/20 px-2 py-1 text-amber-200">Waiting for the General to merge it...</span>');
+    } else if (u.merging) {
+      parts.push(`<span class="rounded bg-amber-500/20 px-2 py-1 text-amber-200">Update in progress. Conflicts in: ${u.conflicts.length ? u.conflicts.map((p) => `<button data-user="resolve" data-path="${esc(p)}" class="mx-0.5 rounded bg-amber-500/30 px-1.5 font-mono text-amber-100 hover:bg-amber-500/50">${esc(p)}</button>`).join("") : "none left"}</span>`);
+      parts.push(btn("finish", "Finish update", u.conflicts.length ? "bg-slate-700 text-slate-400" : "bg-emerald-600 text-white hover:bg-emerald-500"), btn("abort", "Abort update", "text-slate-300 hover:bg-slate-800"));
+    } else {
+      if (u.behind) parts.push(btn("update", `Update from ${base}`, "bg-amber-600 text-white hover:bg-amber-500"));
+      if (u.ahead && !u.behind) parts.push(btn("merge", into, "bg-emerald-600 text-white hover:bg-emerald-500"));
+      if (u.ahead && u.behind) parts.push(`<span class="text-slate-500">(update first, then you can merge)</span>`);
+      if (this.ref !== s.branch) parts.push(btn("view", "Show my branch", "text-slate-300 hover:bg-slate-800"));
+      parts.push(btn("discard", "Discard branch", "text-rose-300 hover:bg-slate-800"));
+    }
+    if (s.message) parts.push(`<div class="basis-full whitespace-pre-wrap rounded border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-rose-200">${esc(s.message)}</div>`);
+    bar.innerHTML = parts.join("");
+  }
+
+  async userBarClick(e) {
+    const b = e.target.closest("[data-user]");
+    if (!b) return;
+    const action = b.dataset.user;
+    if (action === "view") {
+      if (!this.guard()) return;
+      await this.switchRef(this.userBranch());
+      return;
+    }
+    if (action === "resolve") return this.openConflict(b.dataset.path);
+    const s = this.user?.state;
+    if (action === "discard" && !confirm(`Throw away your branch ${s.branch} and everything you changed on it? This cannot be undone.`)) return;
+    if (action === "merge" && !confirm(this.user.target ? `Ask the General to merge ${s.branch} into ${this.user.target}? It builds and tests first.` : `Deliver ${s.branch} to the repo as its own branch? It is built and tested first. Your working tree is not touched.`)) return;
+    if (!this.guard()) return;
+    b.disabled = true;
+    const label = b.textContent;
+    b.textContent = "...";
+    const res = await this.userCall(action === "merge" ? "merge" : action, {});
+    b.textContent = label;
+    b.disabled = false;
+    if (!res.ok) this.toast(res.error, true);
+    else if (action === "update") this.toast(res.uptodate ? "Already up to date." : res.conflicts.length ? `Conflicts in ${res.conflicts.join(", ")}. Open each one in the bar above and resolve it.` : "Updated.", res.conflicts?.length > 0);
+    else if (action === "merge") this.toast("Asked the General. You can follow it in the chat.");
+    else if (action === "discard") {
+      this.ref = null;
+      this.toast("Branch discarded.");
+    }
+    await this.refreshUser();
+    await this.loadRefs();
+    if (!this.ref) this.ref = this.pickDefault();
+    this.renderRefs();
+    await this.loadRoot();
+    if (this.file) await this.openFile(this.file.path, undefined, undefined, true);
+  }
+
+  async openConflict(path) {
+    if (!this.guard()) return;
+    const res = await this.userCall("conflicts");
+    const f = res.ok ? res.files.find((x) => x.path === path) : null;
+    if (!f) return this.toast(res.error || "That file is not conflicting any more.", true);
+    if (f.binary) return this.toast("A binary file cannot be resolved here.", true);
+    if (this.ref !== this.userBranch()) {
+      this.ref = this.userBranch();
+      this.renderRefs();
+      await this.loadRoot();
+    }
+    this.file = { path, text: f.text, size: f.text.length };
+    this.conflict = path;
+    this.el.Note.classList.add("hidden");
+    this.el.Path.innerHTML = `${esc(path)} <span class="rounded bg-amber-500/20 px-1 text-[10px] text-amber-200">resolving a conflict: keep the code you want, delete the &lt;&lt;&lt;&lt;&lt;&lt;&lt; ======= &gt;&gt;&gt;&gt;&gt;&gt;&gt; lines</span>`;
+    this.mount(path, f.text, true);
+    this.editing = true;
+    this.dirty = true;
+    this.el.HistoryBtn.classList.add("hidden");
+    this.el.CommentBtn.classList.add("hidden");
+    this.updateEditButtons();
+    const idx = f.text.indexOf("<<<<<<<");
+    if (idx >= 0) this.selectLines(f.text.slice(0, idx).split("\n").length, f.text.slice(0, idx).split("\n").length);
   }
 
   selectLines(a, b) {

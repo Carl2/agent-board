@@ -29,6 +29,7 @@ import nats
 import diagrams
 import files
 import flow
+import userwork
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js.errors import BucketNotFoundError, NotFoundError
 
@@ -472,6 +473,14 @@ async def files_op(js, cfg, op, req):
     return await asyncio.to_thread(files.dispatch, op, req, repo, has_clone, feature)
 
 
+async def user_op(js, cfg, op, req):
+    """The human's own branch (userwork.py): edits made in the Files tab."""
+    project = await get_project(js, name=req.get("project"))
+    if not project:
+        return {"ok": False, "error": f"There is no project called '{req.get('project')}'."}
+    return await userwork.handle(js, workdir(cfg), ns_of(project["name"]), project, op, req)
+
+
 async def serve_ops(nc, js, cfg):
     async def handler(msg):
         try:
@@ -484,6 +493,8 @@ async def serve_ops(nc, js, cfg):
                 res = await diagrams.arender(req.get("source", ""))
             elif msg.subject == "ops.archive_reset":
                 res = await archive_and_reset(js, cfg)
+            elif msg.subject.startswith("ops.user."):
+                res = await user_op(js, cfg, msg.subject.split(".", 2)[2], req)
             elif msg.subject.startswith("ops.files."):
                 res = await files_op(js, cfg, msg.subject.split(".", 2)[2], req)
             else:

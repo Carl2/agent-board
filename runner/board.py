@@ -230,7 +230,7 @@ async def diagram_cmd(kv, args):
     return 0
 
 
-FLOW_COMMANDS = {"file", "run", "team", "dispatch", "status", "merge", "rework", "deliver", "done", "blocked"}
+FLOW_COMMANDS = {"file", "merge-user", "run", "team", "dispatch", "status", "merge", "rework", "deliver", "done", "blocked"}
 
 
 async def file_cmd(ctx, args):
@@ -279,6 +279,8 @@ async def flow_cmd(nc, js, projects, kv, ns, args):
     try:
         if args.cmd == "file":
             return await file_cmd(ctx, args)
+        if args.cmd == "merge-user":
+            return await flow.merge_user(ctx)
         if args.cmd == "run":
             return await flow.run_start(ctx, args.feature, args.review == "yes")
         if args.cmd == "team":
@@ -382,6 +384,7 @@ def parse():
     s = sub.add_parser("blocked", help="bot: tell the General you cannot finish a task")
     s.add_argument("id")
     s.add_argument("reason")
+    sub.add_parser("merge-user", help="General: the human asked to merge their own branch (user_merge): merge it into the feature branch, or deliver it as its own branch")
     s = sub.add_parser("file", help="print a file from the repo (read-only, numbered lines): board file <path> [--ref BRANCH_OR_COMMIT] [--lines 10-40]")
     s.add_argument("path")
     s.add_argument("--ref", default="")

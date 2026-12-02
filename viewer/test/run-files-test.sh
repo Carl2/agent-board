@@ -53,4 +53,4 @@ python3 -m http.server 8092 --bind 127.0.0.1 --directory "$root/viewer" > "$tmp/
 for _ in $(seq 1 40); do grep -q "ops ready" "$tmp/ops.log" && break; sleep 0.5; done
 grep -q "ops ready" "$tmp/ops.log" || { echo "the operations service did not start:"; cat "$tmp/ops.log"; exit 1; }
 
-BOARD_WORKDIR="$tmp/work" WS_URL=ws://127.0.0.1:8391 PAGE_URL=http://127.0.0.1:8092/ BOARD="$root/runner/bin/board" ORIGIN_REPO="$o" node "$here/files.mjs"
+GENERAL_CLONE="$wd/repo" BOARD_WORKDIR="$tmp/work" WS_URL=ws://127.0.0.1:8391 PAGE_URL=http://127.0.0.1:8092/ BOARD="$root/runner/bin/board" ORIGIN_REPO="$o" node "$here/files.mjs"

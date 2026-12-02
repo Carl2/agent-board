@@ -49,7 +49,7 @@ export function isTaskKey(key) {
 
 // Keys in the boards bucket that are not an agent's own board.
 // Board keys that are not an agent's own board.
-const RESERVED = ["task.", "spec", "review.", "decision.", "feedback.", "git.", "diagram.", "design."];
+const RESERVED = ["task.", "spec", "review.", "decision.", "feedback.", "git.", "diagram.", "design.", "userwork"];
 
 export function isAgentBoard(key) {
   return key !== "run" && !RESERVED.some((r) => key === r || key.startsWith(r.endsWith(".") ? r : r + "."));

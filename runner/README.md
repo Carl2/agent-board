@@ -65,6 +65,15 @@ never changes at the start and what changes at the end:
 
 Environment overrides for testing: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD_ARCHIVE`, `PLANTUML_JAR`.
 
+## Files tab operations
+
+- `ops.files.refs|tree|read|find|search|define|history|show` `{project, ref, ...}`: read-only git access (`files.py`). Refs and paths are validated; files over 500 KB and binary files are not returned.
+- `ops.user.status|save|update|conflicts|resolve|finish|abort|discard|merge` `{project, ...}`: the human's own branch (`userwork.py`, state in the board key `userwork`).
+  The human's clone is `<workdir>/<ns>/user/repo` (origin = the General's clone), the branch `user/<n>` is pushed to the General's clone after every save.
+  `merge` sends the General a `user_merge` signal; the General runs `board merge-user` (merge into the feature branch behind the gate, tasks `U<n>`, or deliver as its own branch).
+- `board file <path> [--ref R] [--lines a-b]` prints a file with line numbers; chat messages from the Files tab carry a `ref` `{file,line,end_line,commit,ref,snippet}`.
+- Tests: `tests/test_files.py`, `tests/integration_userwork.py` (own NATS on 4342), `viewer/test/run-files-test.sh` (headless Chrome).
+
 ## Design diagrams
 
 The General draws 1 to 3 PlantUML diagrams (component, state, sequence) before the plan and the human approves them.

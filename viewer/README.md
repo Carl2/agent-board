@@ -81,6 +81,20 @@ Opens by itself when the General draws a diagram; `[[diagram:id]]` in a General 
 - Pictures are rendered on the server and the SVG is sanitised again in the page (no links, scripts or handlers).
 - Browser test: `test/run-design-test.sh` (throwaway NATS, headless Chrome, no LLM).
 
+## Files tab
+
+Browse the code of any branch (this run's feature branch and the bots' branches first, then the real repo's branches). Nothing here
+touches your working tree: files are read with git from the General's clone (or from the repo itself when there is no clone).
+- **Tree, colouring, search**: folders open on click; syntax colouring by file type (CodeMirror: C/C++, Python, JS/TS, JSON, Markdown, HTML/CSS, YAML, Rust, CMake, shell, TOML, ...). Search by file name or by text; Ctrl-F searches inside the file.
+- **Double-click a name** to see where it is defined (a ranked text search: declarations and definitions first, calls last; not a language server). Click a hit to jump there.
+- **History** lists the commits that touched the file; click one to see its change.
+- **Comment on code**: click a line number (shift-click for a range), press Comment and write. The General gets the file, lines, branch and commit and the quoted code; a chip in the chat opens the same lines again.
+- **Edit on your own branch**: press Edit, change the file, press Save (or Ctrl-S). The first save starts your branch `user/<n>` from the branch you were looking at; every save is a commit. The bots keep working meanwhile, your branch only gets behind.
+  - *Update from <base>* merges the base branch into yours; a conflict opens in the editor with its markers and you press Mark resolved, then Finish update.
+  - *Merge into <feature>* asks the General (build and test first, same gate as for a bot). If your branch is not based on the run's feature branch, *Deliver as its own branch* builds, tests and pushes it to the repo as a branch of its own; your working tree is never touched.
+  - *Discard branch* throws it away. New files: **+ New file**.
+- Your clone is `<workdir>/<project>/user/repo`: a normal git repository you can also open in your own editor.
+
 ## Plan and READY (chat tab, right side)
 
 Requirements and Plan are two tabs. When the General calls `board ready` the badge turns green

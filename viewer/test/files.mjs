@@ -125,6 +125,73 @@ try {
   await b.waitFor(`!document.getElementById("viewFiles").classList.contains("hidden") && document.getElementById("filesPath").textContent.includes("src/store.h")`, 10, "the Files tab to open from the chip");
   check("a file chip in the chat opens the code where the comment was made", await b.eval(`document.getElementById("filesCommentBtn").textContent.includes("line 5")`));
 
+  // ---- editing on your own branch
+  await b.eval(`window.confirm = () => true; window.prompt = () => "docs/note.txt"`);
+  const botCommit = (file, text, msg) => execFileSync("bash", ["-c", `cd "$GENERAL" && git -c user.email=b@b -c user.name=Bot checkout -q feature/x && printf %s ${JSON.stringify(text)} > ${file} && git add -A && git -c user.email=b@b -c user.name=Bot commit -qm ${JSON.stringify(msg)}`], { env: { ...process.env, GENERAL: process.env.GENERAL_CLONE } });
+  await b.eval(`(() => { const s = document.getElementById("filesRef"); s.value = "feature/x"; s.dispatchEvent(new Event("change")); })()`);
+  await b.waitFor(`!!document.querySelector('#filesTree [data-file="src/store.h"]')`, 10, "feature tree");
+  await b.click('#filesTree [data-file="src/store.h"]');
+  await b.waitFor(`document.querySelector("#filesEditor .cm-content")?.textContent.includes("virtual bool load") && !document.getElementById("filesEditBtn").classList.contains("hidden")`, 10, "the Edit button");
+  check("a file on a branch offers Edit", true);
+  await b.click("#filesEditBtn");
+  check("Edit shows Save (disabled until something changes) and a commit message field", await b.eval(`!document.getElementById("filesSaveBtn").classList.contains("hidden") && document.getElementById("filesSaveBtn").disabled && !document.getElementById("filesMsg").classList.contains("hidden")`));
+  await b.eval(`document.querySelector("#filesEditor .cm-content").focus(); document.execCommand("selectAll")`);
+  const human1 = "#pragma once // human edit\nclass Store {\npublic:\n    virtual ~Store() = default;\n    virtual bool load(int *code, size_t max_len, int *out_len) = 0;\n    int size() const;\n};\n";
+  await b.type(human1);
+  await b.waitFor(`!document.getElementById("filesSaveBtn").disabled`, 5, "Save to become enabled");
+  check("typing enables Save", true);
+  await b.setText("#filesMsg", "Use size_t for max_len");
+  await b.screenshot(`${SHOTS}/5_editing.png`);
+  await b.click("#filesSaveBtn");
+  await b.waitFor(`document.getElementById("filesRef").value === "user/1" && document.getElementById("filesUserBar").textContent.includes("Your branch user/1")`, 20, "the branch bar");
+  check("the first save starts your branch from the viewed branch and switches to it", await b.eval(`document.getElementById("filesUserBar").textContent.includes("based on feature/x") && document.getElementById("filesUserBar").textContent.includes("1 ahead, 0 behind")`));
+  check("the edit is what the branch now shows", await b.eval(`document.querySelector("#filesEditor .cm-content").textContent.includes("size_t max_len")`));
+  check("it is a commit with your message in the General's clone", execFileSync("git", ["-C", process.env.GENERAL_CLONE, "log", "-1", "--format=%s", "user/1"], { encoding: "utf8" }).trim() === "Use size_t for max_len");
+  check("the merge button names the target", await b.eval(`document.querySelector('#filesUserBar [data-user="merge"]')?.textContent.includes("Merge into feature/x")`));
+  await b.screenshot(`${SHOTS}/6_branch.png`);
+
+  // a bot merges into the same lines of the feature branch
+  botCommit("src/store.h", "#pragma once // bot edit\nclass Store {\npublic:\n    virtual ~Store() = default;\n    virtual bool load(int *code, int max_len, int *out_len) = 0;\n    int size() const;\n};\n", "Merge T1 (by homer)");
+  await b.waitFor(`document.querySelector('#filesUserBar [data-user="update"]')`, 20, "the update button (the bar polls)");
+  check("when a bot moves the feature branch on, the bar offers Update and shows it is behind", await b.eval(`document.getElementById("filesUserBar").textContent.includes("1 behind") && !document.querySelector('#filesUserBar [data-user="merge"]')`));
+  await b.click('#filesUserBar [data-user="update"]');
+  await b.waitFor(`document.querySelector('#filesUserBar [data-user="resolve"]')`, 30, "the conflict");
+  check("an update that clashes shows which file conflicts", await b.eval(`document.querySelector('#filesUserBar [data-user="resolve"]').dataset.path === "src/store.h"`));
+  await b.screenshot(`${SHOTS}/7_conflict_bar.png`);
+  await b.click('#filesUserBar [data-user="resolve"]');
+  await b.waitFor(`document.querySelector("#filesEditor .cm-content")?.textContent.includes("<<<<<<<")`, 10, "the conflict markers in the editor");
+  check("the conflicting file opens editable with its markers", await b.eval(`document.getElementById("filesSaveBtn").textContent === "Mark resolved"`));
+  await b.click("#filesSaveBtn");
+  await b.waitFor(`document.getElementById("filesToast").textContent.includes("markers")`, 10, "the refusal");
+  check("marking it resolved with markers left in is refused with an explanation", true);
+  await b.eval(`document.querySelector("#filesEditor .cm-content").focus(); document.execCommand("selectAll")`);
+  await b.type("#pragma once // human and bot\nclass Store {\npublic:\n    virtual ~Store() = default;\n    virtual bool load(int *code, size_t max_len, int *out_len) = 0;\n    int size() const;\n};\n");
+  await b.screenshot(`${SHOTS}/8_resolving.png`);
+  await b.click("#filesSaveBtn");
+  await b.waitFor(`document.getElementById("filesToast").textContent.includes("All conflicts resolved")`, 10, "the resolution");
+  await b.waitFor(`document.querySelector('#filesUserBar [data-user="finish"]')?.className.includes("emerald")`, 10, "Finish update to light up");
+  await b.click('#filesUserBar [data-user="finish"]');
+  await b.waitFor(`document.querySelector('#filesUserBar [data-user="merge"]')`, 20, "the merge button after the update");
+  check("finishing the update brings the branch level with the feature branch", await b.eval(`document.getElementById("filesUserBar").textContent.includes("0 behind")`));
+  check("and the resolution is committed", execFileSync("git", ["-C", process.env.GENERAL_CLONE, "show", "user/1:src/store.h"], { encoding: "utf8" }).includes("human and bot"));
+
+  // a new file, then merge
+  await b.click("#filesNewBtn");
+  await b.waitFor(`document.getElementById("filesPath").textContent.includes("docs/note.txt") && !document.getElementById("filesSaveBtn").classList.contains("hidden")`, 10, "the new-file editor");
+  await b.type("notes from the human\n");
+  await b.click("#filesSaveBtn");
+  await b.waitFor(`document.getElementById("filesToast").textContent.includes("Saved on user/1")`, 20, "the new file to be saved");
+  check("a new file can be created and saved on the branch", execFileSync("git", ["-C", process.env.GENERAL_CLONE, "show", "user/1:docs/note.txt"], { encoding: "utf8" }).includes("notes from the human"));
+  await b.click('#filesUserBar [data-user="merge"]');
+  await b.waitFor(`document.getElementById("filesUserBar").textContent.includes("Waiting for the General")`, 20, "the waiting state");
+  check("Merge asks the General and the bar says it is waiting", true);
+  const merged = board(["merge-user"]);
+  check("the General's tool merges it into the feature branch", merged.includes("merged U1"), merged);
+  await b.waitFor(`document.getElementById("filesUserBar").textContent.includes("was merged into feature/x")`, 20, "the merged notice");
+  check("the bar then says it was merged", true);
+  check("the feature branch has the human's work", execFileSync("git", ["-C", process.env.GENERAL_CLONE, "show", "feature/x:docs/note.txt"], { encoding: "utf8" }).includes("notes from the human"));
+  await b.screenshot(`${SHOTS}/9_merged.png`);
+
   // ---- binary file and the rest of the page
   await b.eval(`document.querySelector('#filesTree [data-file="blob.bin"]').click()`);
   await b.waitFor(`document.getElementById("filesNote").textContent.includes("binary")`, 10, "the binary note");

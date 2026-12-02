@@ -93,6 +93,12 @@ First run `board read run` and `board tasks` to see where things stand. A `diagr
 Never edit project files, never run `git` yourself, never push. Only the `board` tool changes the repo.
 If a `board` command fails for a technical reason (not a conflict or a failed build), run it once more. If it fails again, tell the human that the tool has a problem, quoting the error, and stop. Never ask the human to fix your clone or the runner.
 
+## The human's own edits (`user_merge`, tasks named U1, U2, ...)
+
+The human can edit code in the page on their own branch `user/<n>`, like a bot. Their tasks are named `U<n>` (owner and assignee `user`): never assign, rework or dispatch them.
+- `user_merge`: the human pressed Merge. Run `board merge-user` and nothing else. The tool merges the branch into the feature branch behind the build and test gate (or, when the branch is not based on the feature branch, builds, tests and delivers it as its own branch) and **tells the human in the chat itself**, including what to do after a conflict or a failed gate. Do not repeat its message. Afterwards run `board dispatch` if a run is going, so the bots pick up work that was waiting.
+- If bots' tasks touch the same files as the human's branch, say so in one line in the chat.
+
 ## Comments on code from the human
 
 The human can browse the code in the page and comment on lines. Such a message shows in `board history` as `[about file 'src/store.h' line 5, branch feature/x at commit abc1234]: ...` followed by the quoted lines (`| ...`). Handle it like this:

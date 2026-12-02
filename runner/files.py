@@ -51,10 +51,10 @@ def resolve(repo, ref):
     return _text(p).strip() if p.returncode == 0 else None
 
 
-def refresh(repo):
-    """Bring the General's clone up to date with the real repo (at most every FETCH_EVERY seconds)."""
+def refresh(repo, force=False):
+    """Bring the General's clone up to date with the real repo (at most every FETCH_EVERY seconds unless forced)."""
     key = str(repo)
-    if time.time() - _fetched.get(key, 0) < FETCH_EVERY:
+    if not force and time.time() - _fetched.get(key, 0) < FETCH_EVERY:
         return
     _fetched[key] = time.time()
     try:

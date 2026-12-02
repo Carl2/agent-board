@@ -291,16 +291,78 @@ async def merge(ctx, tid):
         git(repo, "merge", "--abort")
         text = f"Merging {branch} into {feature} conflicts in: {', '.join(files) or '(unknown)'}.\nFetch the latest {feature} (`git fetch origin`), rebase or merge it into your branch, resolve the conflicts, then run `board done {tid}` again."
         print(f"CONFLICT merging {tid}: {', '.join(files)}")
+        if task.get("assignee") == "user":
+            return await user_blocked(ctx, tid, f"Merging your branch {branch} into {feature} conflicts in: {', '.join(files) or '(unknown)'}. Someone merged changes to the same code in the meantime. Press 'Update from {feature}' in the Files tab, resolve the conflicts, then press Merge again.")
         return await rework(ctx, tid, text, "rebase_needed")
     ok, results = gate(ctx.project, repo)
     if not ok:
         git(repo, "reset", "-q", "--hard", pre)
         print(f"BUILD/TEST FAILED after merging {tid}; merge rolled back\n{gate_text(results)}")
+        if task.get("assignee") == "user":
+            return await user_blocked(ctx, tid, f"After merging your branch {branch} with the latest {feature}, the build or tests failed, so nothing was merged:\n{gate_text(results)}\nFix it on your branch in the Files tab and press Merge again.")
         text = f"After merging your branch with the latest {feature}, the build or tests failed. Fix this on your branch (fetch and rebase onto origin/{feature} first), then run `board done {tid}` again.\n\n{gate_text(results)}"
         return await rework(ctx, tid, text, "changes_requested")
     sha = git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
     await ctx.update_task(tid, status="merged", merged=sha)
     print(f"merged {tid} ({branch}) into {feature} at {sha}; build and tests OK")
+    return 0
+
+
+# ------------------------------------------------------------------ the human's own branch (see userwork.py)
+
+async def user_blocked(ctx, tid, text):
+    """The human's merge did not go through: tell the human, and give the branch back for more edits."""
+    if tid:
+        await ctx.update_task(tid, status="in_progress")
+    state = await ctx.get("userwork") or {}
+    state.update(status="editing", message=text[:3000])
+    await ctx.put("userwork", state)
+    await ctx.chat(text)
+    print("told the human; their branch stays open for more edits")
+    return 0
+
+
+async def merge_user(ctx):
+    state = await ctx.get("userwork")
+    if not state or state.get("status") != "merge_requested":
+        print("the human has not asked for a merge", file=sys.stderr)
+        return 1
+    run = await ctx.get("run")
+    branch, tid = state["branch"], state.get("task")
+    if state.get("mode") == "feature" and tid and run and run.get("status") == "running":
+        rc = await merge(ctx, tid)
+        task = await ctx.get(f"task.{tid}")
+        if task and task.get("status") == "merged":
+            state.update(status="merged", message="")
+            await ctx.put("userwork", state)
+            await ctx.chat(f"Merged your branch {branch} into {run['feature']} at {task.get('merged')}. Your next edit starts a new branch.")
+        elif rc != 0:
+            await user_blocked(ctx, tid, f"I could not merge your branch {branch} into {run['feature']}; nothing was changed. See the General's log for the reason.")
+        return rc
+    return await deliver_user(ctx, state)
+
+
+async def deliver_user(ctx, state):
+    """A branch that is not based on the run's feature branch: build and test it in the human's clone, then push it to the real repo as its own branch."""
+    branch = state["branch"]
+    general, user = general_repo(ctx.ns), bot_repo(ctx.ns, "user")
+    if git(user, "checkout", "-q", "-f", branch).returncode != 0:
+        return await user_blocked(ctx, None, f"Your branch {branch} is missing in your clone.")
+    git(user, "clean", "-fdq")
+    ok, results = gate(ctx.project, user)
+    if not ok:
+        return await user_blocked(ctx, None, f"The build or tests failed on your branch {branch}, so it was not delivered:\n{gate_text(results)}\nFix it in the Files tab and press Merge again.")
+    name = branch
+    taken = git(general, "ls-remote", "--heads", "origin", f"refs/heads/{name}").stdout.split()
+    if taken and git(general, "merge-base", "--is-ancestor", taken[0], branch).returncode != 0:
+        name = f"{branch}-{time.strftime('%Y%m%d%H%M')}"
+    p = git(general, "push", "origin", f"{branch}:refs/heads/{name}")
+    if p.returncode != 0:
+        return await user_blocked(ctx, None, f"Could not push {branch} into the real repo: {(p.stderr or p.stdout).strip()[:500]}")
+    state.update(status="delivered", delivered_as=name, message="")
+    await ctx.put("userwork", state)
+    await ctx.chat(f"Delivered your branch as '{name}' in {ctx.project['repo']} (build and tests OK). Your working tree was not touched. To merge it yourself: cd {ctx.project['repo']} && git merge {name}")
+    print(f"delivered {branch} as {name}")
     return 0
 
 

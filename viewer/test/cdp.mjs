@@ -30,7 +30,8 @@ export class Browser {
       if (d.id && b.pending.has(d.id)) {
         b.pending.get(d.id)(d);
         b.pending.delete(d.id);
-      } else if (d.method === "Runtime.exceptionThrown") b.logs.push(JSON.stringify(d.params.exceptionDetails).slice(0, 300));
+      } else if (d.method === "Runtime.consoleAPICalled" && process.env.CDP_CONSOLE) console.log("  [page]", d.params.args.map((a) => a.value ?? a.description).join(" ").slice(0, 300));
+      else if (d.method === "Runtime.exceptionThrown") b.logs.push(JSON.stringify(d.params.exceptionDetails).slice(0, 300));
     };
     await b.send("Runtime.enable");
     await b.send("Page.enable");
@@ -88,6 +89,10 @@ export class Browser {
       await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: i });
       await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: i });
     }
+  }
+
+  async type(text) {
+    await this.send("Input.insertText", { text });
   }
 
   async screenshot(path) {
