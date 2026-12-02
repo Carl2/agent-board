@@ -201,6 +201,19 @@ async def prepare_workspace(js, ns, cfg, project, acfg, agent, signals):
     return wd_other, {}, None
 
 
+async def task_unfinished(js, ns, agent, signals):
+    """True when a bot's run ended while its task is still waiting for it: not delivered (done), not reported blocked."""
+    sig = next((x for x in signals if x.get("kind") in ("task_assigned", "changes_requested", "rebase_needed")), None)
+    if not sig:
+        return False
+    boards = await js.key_value(names(ns)["boards"])
+    try:
+        task = json.loads((await boards.get(f"task.{sig['task']}")).value)
+    except Exception:
+        return False
+    return task.get("assignee") == agent and task.get("status") in ("assigned", "in_progress", "changes_requested", "needs_rebase")
+
+
 async def new_session_generation(js, ns, signals):
     sig = next((x for x in signals if x.get("kind") in ("task_assigned", "changes_requested", "rebase_needed")), None)
     if not sig:
@@ -275,8 +288,9 @@ def build_wake_message(agent, signals, details="", retry=False):
     if details:
         text += "\n\n" + details
     if retry:
-        text += ("\n\nIMPORTANT: your previous attempt at this ended without doing anything (no command was run). "
-                 "A one-line acknowledgement is NOT an answer. Do the work now: run the commands, change the code, commit, and finish with `board done`.")
+        text += ("\n\nIMPORTANT: your previous attempt at this stopped before the task was finished (it ended with just a short message, "
+                 "and the task was neither delivered nor reported as blocked). A one-line acknowledgement is NOT an answer. "
+                 "Do the work now: change the code, commit, and finish with `board done`; or, if you truly cannot, run `board blocked` and say why.")
     return text
 
 
@@ -784,9 +798,10 @@ async def main(agent):
                 details = await wake_details(js, ns, agent, signals) if acfg["role"] == "developer" else ""
                 prompt = build_wake_message(agent, signals, details)
                 code, logfile, tools = await run_opencode(js, ns, agent, acfg["model"], str(cwd), prompt, session, extra_env, project["name"], workdir(cfg), instructions, oc_session)
-                if code == 0 and tools == 0 and acfg["role"] == "developer" and oc_session:
-                    # The model answered without running anything (a resumed conversation can do that). Start a fresh conversation once.
-                    log(agent, f"the run did nothing (no tool call, log {logfile.name}); retrying in a fresh conversation")
+                if code == 0 and acfg["role"] == "developer" and oc_session and await task_unfinished(js, ns, agent, signals):
+                    # The model stopped (often with just "Acknowledged.") before the task was delivered or reported blocked.
+                    # Start a fresh conversation and insist, once.
+                    log(agent, f"the run ended with the task neither done nor blocked ({tools} tool call(s), log {logfile.name}); retrying in a fresh conversation")
                     await new_session_generation(js, ns, signals)
                     cwd, extra_env, oc_session = await prepare_workspace(js, ns, cfg, project, acfg, agent, signals)
                     prompt = build_wake_message(agent, signals, details, retry=True)

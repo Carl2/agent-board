@@ -167,7 +167,7 @@ async def main():
 import json, sys, os
 args = sys.argv[1:]
 n = sum(1 for _ in open({calls!r})) if os.path.exists({calls!r}) else 0
-mode = os.environ.get("FAKE_MODE", "empty_then_work")
+mode = open({os.path.join(TMP, "mode.txt")!r}).read().strip() if os.path.exists({os.path.join(TMP, "mode.txt")!r}) else "empty_then_work"
 with open({calls!r}, "a") as f:
     f.write(json.dumps({{"args": args, "n": n}}) + "\\n")
 print(json.dumps({{"type": "step_start", "part": {{}}}}))
@@ -188,7 +188,7 @@ print(json.dumps({{"type": "step_finish", "part": {{"reason": "stop"}}}}))
             if os.path.exists(calls) and len(open(calls).read().splitlines()) >= 2 and (await get("task.T2")).get("status") == "blocked":
                 break
         rows = [json.loads(l) for l in open(calls).read().splitlines()] if os.path.exists(calls) else []
-        check("an empty run is run again", len(rows) == 2, str(len(rows)))
+        check("a run that ends with the task still open is run again", len(rows) == 2, str(len(rows)))
         if len(rows) == 2:
             sess = [r["args"][r["args"].index("--session") + 1] for r in rows]
             check("the second run is a fresh conversation", sess[0] != sess[1] and sess[1].endswith("_g1"), str(sess))
@@ -210,6 +210,21 @@ print(json.dumps({{"type": "step_finish", "part": {{"reason": "stop"}}}}))
             await asyncio.sleep(1)
         t = await get("task.T2")
         check("after three such runs in a row the task is failed and the General is told how to continue", t["status"] == "failed" and t["blocked_streak"] == 3 and "reassign" in (await get("feedback.T2"))["comment"], str(t))
+
+        # a model that reads some code and then stops with "Acknowledged." (tool calls were made, the task is still open)
+        with open(os.path.join(TMP, "mode.txt"), "w") as f:
+            f.write("work")
+        before = len(open(calls).read().splitlines())
+        await put("task.T5", {"title": "fifth", "owner": "developer", "status": "assigned", "assignee": "homer", "branch": "bot/homer/T5", "base": "feature/x", "round": 0, "depends_on": []})
+        await put("feedback.T5", {"round": 0, "from": "general", "kind": "changes_requested", "comment": "y", "ts": 3})
+        await js.publish("p.t.board.homer.inbox", json.dumps({"task": "T5", "from": "general", "kind": "changes_requested", "round": 1, "n": 99}).encode())
+        for _ in range(60):
+            await asyncio.sleep(1)
+            if (await get("task.T5")).get("status") == "blocked":
+                break
+        rows = [json.loads(l) for l in open(calls).read().splitlines()][before:]
+        check("a run that used tools but left the task open is also run again, in a fresh conversation", len(rows) == 2 and "IMPORTANT" in rows[1]["args"][-1] and rows[0]["args"][rows[0]["args"].index("--session") + 1] != rows[1]["args"][rows[1]["args"].index("--session") + 1], str(len(rows)))
+        check("and if it still does not finish, the task is reported blocked", (await get("task.T5"))["status"] == "blocked")
         await nc.close()
     finally:
         if homer:

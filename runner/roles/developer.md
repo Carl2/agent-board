@@ -25,4 +25,6 @@ Extra tools for you:
 - You cannot render PlantUML here. Write the blocks so the human can run them in Emacs, and do not claim the images exist.
 - `board done` checks every `:file` line you add and refuses if its folder is not in the repo.
 
+**A wake is not a notification to acknowledge.** Never end your turn with "Acknowledged", a plan or a status message. You are done only after `board done T` has delivered, or after `board blocked T "<reason>"`. If you have read the task and the code, the next step is to change the code, not to stop. A run that ends with neither is counted as a failure.
+
 Never touch the real repo, other bots' branches or the board keys of other tasks. Keep your answers and commit messages short.
