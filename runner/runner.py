@@ -127,6 +127,12 @@ async def get_project(js, cfg=None, name=None):
 
 # ---------------------------------------------------------------- workspace and prompt
 
+def task_session_id(agent, ns, run_started, task):
+    """opencode accepts our own session ids as long as they start with "ses"; the same id means the same conversation."""
+    raw = f"{agent}_{ns}_{run_started}_{task}"
+    return "ses_agentboard_" + re.sub(r"[^A-Za-z0-9_-]", "_", raw)
+
+
 class SkipWake(Exception):
     """The signal refers to something that no longer exists; acknowledge it and move on."""
 
@@ -141,7 +147,10 @@ def run_git(repo, *args):
 
 
 async def prepare_workspace(js, ns, cfg, project, acfg, agent, signals):
-    """The directory an agent works in. Clones persist between wakes. Returns (cwd, extra environment)."""
+    """The directory an agent works in. Clones persist between wakes.
+    Returns (cwd, extra environment, opencode session id or None). A developer keeps one opencode session per task, so
+    rework and rebase wakes of the same task continue the conversation (cheap, the code is still in context) while a new
+    task starts clean. The run's start time is in the id, so an archived and restarted run never resumes an old session."""
     wd = workdir(cfg)
     boards = await js.key_value(names(ns)["boards"])
 
@@ -158,7 +167,7 @@ async def prepare_workspace(js, ns, cfg, project, acfg, agent, signals):
         if not run or run.get("status") != "running":
             # no run in progress: look at the base branch as it is in the real repo
             run_git(dest, "checkout", "-q", "-f", "-B", project["base"], f"origin/{project['base']}")
-        return dest, {}
+        return dest, {}, None
 
     if acfg["role"] == "developer":
         sig = next((x for x in signals if x.get("kind") in ("task_assigned", "changes_requested", "rebase_needed")), None)
@@ -180,11 +189,11 @@ async def prepare_workspace(js, ns, cfg, project, acfg, agent, signals):
         if task.get("status") in ("assigned", "changes_requested", "needs_rebase"):
             task["status"] = "in_progress"
             await boards.put(f"task.{tid}", json.dumps(task, ensure_ascii=False).encode())
-        return dest, {"BOARD_TASK": tid}
+        return dest, {"BOARD_TASK": tid}, task_session_id(agent, ns, run.get("started", 0), tid)
 
     wd_other = wd / ns / agent
     wd_other.mkdir(parents=True, exist_ok=True)
-    return wd_other, {}
+    return wd_other, {}, None
 
 
 async def bot_safety_net(js, ns, agent, signals, reason):
@@ -206,7 +215,9 @@ async def bot_safety_net(js, ns, agent, signals, reason):
     await js.publish(f"p.{ns}.board.general.inbox", json.dumps({"task": sig["task"], "from": agent, "kind": "task_blocked", "round": task.get("round", 0)}).encode())
 
 
-def build_prompt(role, agent, signals, project):
+def build_instructions(role, project):
+    """Everything that does not change between wakes: tools, project notes, role. It goes into opencode's system prompt
+    (the `instructions` setting), where the provider can cache it across sessions; in the user message it cannot be."""
     role_text = (HERE / "roles" / f"{role}.md").read_text()
     common = (
         (HERE / "roles" / "common.md").read_text()
@@ -215,11 +226,24 @@ def build_prompt(role, agent, signals, project):
         .replace("{{BASE}}", project["base"])
         .replace("{{CONTEXT}}", project.get("context") or "(no extra project notes)")
     )
+    return f"{common}\n\n{role_text}\n"
+
+
+def write_instructions(cfg, ns, agent, role, project):
+    path = workdir(cfg) / ns / agent / "instructions.md"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = build_instructions(role, project)
+    if not path.exists() or path.read_text() != text:  # identical bytes between wakes, so the cache keeps matching
+        path.write_text(text)
+    return path
+
+
+def build_wake_message(agent, signals):
     lines = "\n".join(f"- {json.dumps(s, ensure_ascii=False)}" for s in signals)
     return (
-        f"{common}\n\n{role_text}\n\n"
         f"# This wake\nYou are `{agent}`. You were woken by these signals (oldest first):\n{lines}\n\n"
-        "Do the work for these signals now, using the `board` tool, then stop."
+        "Follow your Agent Board instructions (your role and the `board` tool are in your system instructions). "
+        "Do the work for these signals now, then stop."
     )
 
 
@@ -280,14 +304,28 @@ async def publish_activity(js, ns, agent, rec):
     await js.publish(f"p.{ns}.activity.{agent}", json.dumps(rec, ensure_ascii=False).encode())
 
 
-async def run_opencode(js, ns, agent, model, cwd, prompt, session, extra_env, project_name, wd):
-    env = dict(os.environ, BOARD_AGENT=agent, BOARD_NS=ns, BOARD_PROJECT=project_name, BOARD_WORKDIR=str(wd), PATH=f"{HERE / 'bin'}:{os.environ['PATH']}", **extra_env)
+def inline_config(instructions_path):
+    """opencode reads this like a config file; it is merged with the user's own config (providers, models)."""
+    try:
+        cfg = json.loads(os.environ.get("OPENCODE_CONFIG_CONTENT", "") or "{}")
+    except ValueError:
+        cfg = {}
+    cfg["instructions"] = list(cfg.get("instructions", [])) + [str(instructions_path)]
+    return json.dumps(cfg)
+
+
+async def run_opencode(js, ns, agent, model, cwd, prompt, session, extra_env, project_name, wd, instructions_path, oc_session):
+    env = dict(os.environ, BOARD_AGENT=agent, BOARD_NS=ns, BOARD_PROJECT=project_name, BOARD_WORKDIR=str(wd), PATH=f"{HERE / 'bin'}:{os.environ['PATH']}",
+               OPENCODE_CONFIG_CONTENT=inline_config(instructions_path), **extra_env)
     if session:
         env["BOARD_SESSION"] = session
     logfile = HERE / "logs" / f"{agent}-{time.strftime('%Y%m%d-%H%M%S')}.log"
     logfile.parent.mkdir(exist_ok=True)
     cmd = ["opencode", "run", "--standalone", "-m", model, "--auto", "--archived", "--format", "json",
-           "--title", f"{agent} {time.strftime('%H:%M:%S')}", prompt]
+           "--title", f"{agent} {time.strftime('%H:%M:%S')}"]
+    if oc_session:
+        cmd += ["--session", oc_session]
+    cmd.append(prompt)
     proc = await asyncio.create_subprocess_exec(
         *cmd, cwd=cwd, env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, limit=2**24
     )
@@ -642,9 +680,10 @@ async def main(agent):
             started = time.time()
             skipped = False
             try:
-                cwd, extra_env = await prepare_workspace(js, ns, cfg, project, acfg, agent, signals)
-                prompt = build_prompt(acfg["role"], agent, signals, project)
-                code, logfile = await run_opencode(js, ns, agent, acfg["model"], str(cwd), prompt, session, extra_env, project["name"], workdir(cfg))
+                cwd, extra_env, oc_session = await prepare_workspace(js, ns, cfg, project, acfg, agent, signals)
+                instructions = write_instructions(cfg, ns, agent, acfg["role"], project)
+                prompt = build_wake_message(agent, signals)
+                code, logfile = await run_opencode(js, ns, agent, acfg["model"], str(cwd), prompt, session, extra_env, project["name"], workdir(cfg), instructions, oc_session)
             except SkipWake as e:
                 skipped = True
                 code, logfile = 0, Path(str(e))

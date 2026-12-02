@@ -38,6 +38,23 @@ Global: KV `registry` (`agent.<name>`: model, provider, location, host, online, 
 and KV `projects` (`project.<name>` records and `_active`). The runner creates a project's workspace when it is activated
 and follows `_active`: after a switch every agent listens on the new project's inbox.
 
+## Prompts, sessions and caching
+
+Providers bill cached input (the same text at the start of a request) at a fraction of the price, so the runner keeps what
+never changes at the start and what changes at the end:
+
+- **Static instructions in the system prompt.** The role text, the `board` tool description and the project notes are written to
+  `<workdir>/<ns>/<agent>/instructions.md` and passed to opencode with the `instructions` setting, injected per run through the
+  `OPENCODE_CONFIG_CONTENT` environment variable (nothing is written into the agent's clone). The file is byte-identical between
+  wakes, so the cache keeps matching, also across sessions. The user message of a wake is only the signals.
+- **One opencode session per developer task.** A developer's first wake of a task starts a session; rework and rebase wakes of the
+  same task continue it (`--session ses_agentboard_<agent>_<project>_<run start>_<task>`), so the bot still has the code and the
+  feedback in context. A new task starts a new, clean session, and the run start is part of the id, so an archived and restarted run
+  never resumes an old session. The General is stateless and starts a fresh session every wake (it reads the boards).
+- **Measured** (Claude via Copilot, a fresh session each time): role text in the user message 4,286 new tokens and $0.0118 for the
+  first request; the same text in `instructions` 924 new tokens and $0.0037. The cache lives for a few minutes (about 5 for Claude by
+  default), so a long pause means the next wake pays full price once.
+
 ## Operations (request/reply on NATS, served by the `general` runner)
 
 - `ops.project.check` `{repo, base}`: is it a git repo, does the branch exist, how many uncommitted changes.
