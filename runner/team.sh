@@ -14,7 +14,7 @@ case "${1:-status}" in
     list="${*:-$(agents)}"
     for a in $list; do
       if [ -f "$pids/$a" ] && kill -0 "$(cat "$pids/$a")" 2>/dev/null; then echo "$a already running (pid $(cat "$pids/$a"))"; continue; fi
-      nohup "$here/.venv/bin/python" -u "$here/runner.py" "$a" >> "$here/logs/runner-$a.log" 2>&1 &
+      setsid nohup "$here/.venv/bin/python" -u "$here/runner.py" "$a" >> "$here/logs/runner-$a.log" 2>&1 < /dev/null &
       echo $! > "$pids/$a"; echo "started $a (pid $!), log logs/runner-$a.log"
     done ;;
   stop)

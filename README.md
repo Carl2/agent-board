@@ -42,6 +42,17 @@ chat, plan, per-bot tool calls, the model each bot runs on and where, and a git 
 
 ## Quick start
 
+Once the requirements below are installed (and, the first time, `npm install && npm run build` in `viewer/` if you changed it):
+
+```sh
+./start.sh            # NATS + viewer web server + General and developer runners, all detached from your terminal
+./start.sh status     # what is up
+./start.sh stop       # stop everything
+```
+
+Open http://127.0.0.1:8090/. Closing the terminal or your editor does not stop it; logs and pids are in `.run/` and `runner/logs/`.
+The steps below are what `start.sh` does, one by one.
+
 ```sh
 # 1. NATS (edit store_dir in nats.conf first; it also opens a WebSocket on 8081 for the viewer)
 nats-server -c nats.conf
