@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 
 import nats
+import diagrams
 import flow
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js.errors import BucketNotFoundError, NotFoundError
@@ -460,6 +461,8 @@ async def serve_ops(nc, js, cfg):
                 res = await asyncio.to_thread(check_project, req["repo"], req["base"])
             elif msg.subject == "ops.project.activate":
                 res = await activate_project(js, req["name"])
+            elif msg.subject == "ops.diagram.render":
+                res = await diagrams.arender(req.get("source", ""))
             elif msg.subject == "ops.archive_reset":
                 res = await archive_and_reset(js, cfg)
             else:

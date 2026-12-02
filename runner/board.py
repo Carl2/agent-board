@@ -14,6 +14,7 @@ import time
 
 import nats
 import flow
+import diagrams
 from nats.js.errors import KeyNotFoundError, NoKeysError, NotFoundError
 
 URL = os.environ.get("NATS_URL", "nats://127.0.0.1:4222")
@@ -66,7 +67,9 @@ async def chat_history(js, ns):
             lines.append(f"[{when}] user pressed EXECUTE (request {body.get('session')})")
         else:
             tag = "" if body.get("kind") == "message" else f" ({body.get('kind')})"
-            lines.append(f"[{when}] {who}{tag}: {body.get('text', '')}")
+            ref = body.get("ref")
+            about = f" [about diagram '{ref['diagram']}' revision {ref.get('rev')}, {ref.get('what', 'element')} '{ref.get('label') or ref.get('id')}']" if ref else ""
+            lines.append(f"[{when}] {who}{tag}{about}: {body.get('text', '')}")
     return "\n".join(lines)
 
 
@@ -97,11 +100,19 @@ async def run(args):
                 # Any change to the spec makes it a draft again until the General says it is ready.
                 await kv.put("spec.state", json.dumps({"ready": False, "spec_rev": rev}).encode())
             print(f"wrote '{args.key}' revision {rev}")
+        elif args.cmd == "diagram":
+            return await diagram_cmd(kv, args)
         elif args.cmd == "ready":
             try:
                 rev = (await kv.get("spec")).revision
             except KeyNotFoundError:
                 print("no spec yet: write it first", file=sys.stderr)
+                return 1
+            unapproved = await unapproved_diagrams(kv)
+            if unapproved:
+                print("The design is not approved yet, so the plan cannot be marked ready.\n"
+                      f"Waiting for the human to approve: {', '.join(unapproved)}.\n"
+                      "Tell the human in the chat (with [[diagram:<id>]] links) and stop; you are woken when they approve.", file=sys.stderr)
                 return 1
             await kv.put("spec.state", json.dumps({"ready": True, "spec_rev": rev}).encode())
             print(f"spec revision {rev} marked ready for Execute")
@@ -133,6 +144,81 @@ async def run(args):
                 print(key[5:], (await kv.get(key)).value.decode())
     finally:
         await nc.close()
+    return 0
+
+
+async def all_diagrams(kv):
+    try:
+        keys = [k for k in await kv.keys() if k.startswith("diagram.")]
+    except NoKeysError:
+        return {}
+    out = {}
+    for k in sorted(keys):
+        out[k[8:]] = json.loads((await kv.get(k)).value)
+    return out
+
+
+async def unapproved_diagrams(kv):
+    """Ids of diagrams whose current revision the human has not approved (empty when there are no diagrams)."""
+    diagrams_now = await all_diagrams(kv)
+    if not diagrams_now:
+        return []
+    try:
+        state = json.loads((await kv.get("design.state")).value)
+    except KeyNotFoundError:
+        state = {}
+    approved = state.get("revs", {}) if state.get("approved") else {}
+    return [i for i, d in diagrams_now.items() if approved.get(i) != d["rev"]]
+
+
+async def diagram_cmd(kv, args):
+    if args.action == "list":
+        state = {}
+        try:
+            state = json.loads((await kv.get("design.state")).value)
+        except KeyNotFoundError:
+            pass
+        approved = state.get("revs", {}) if state.get("approved") else {}
+        found = await all_diagrams(kv)
+        for i, d in found.items():
+            mark = "approved" if approved.get(i) == d["rev"] else "NOT approved"
+            print(f"{i}  {d['kind']}  rev {d['rev']} by {d['by']}  {mark}  {d['title']}")
+        if not found:
+            print("(no diagrams)")
+        return 0
+    if args.action == "read":
+        try:
+            d = json.loads((await kv.get(f"diagram.{args.id}")).value)
+        except KeyNotFoundError:
+            print(f"no diagram '{args.id}'", file=sys.stderr)
+            return 1
+        print(f"' {d['title']} ({d['kind']}, revision {d['rev']}, last changed by {d['by']})")
+        print(d["source"])
+        return 0
+    # write
+    source = sys.stdin.read().strip() + "\n"
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", args.id):
+        print("the diagram id may only contain letters, digits, - and _", file=sys.stderr)
+        return 1
+    res = await asyncio.to_thread(diagrams.check, source, args.kind)
+    if not res["ok"]:
+        e = res["error"]
+        where = f" on line {e['line']}" if e.get("line") else ""
+        print(f"NOT SAVED: PlantUML error{where}: {e['message']}\nFix the diagram text and run the command again.", file=sys.stderr)
+        return 1
+    try:
+        prev = json.loads((await kv.get(f"diagram.{args.id}")).value)
+    except KeyNotFoundError:
+        prev = None
+    if prev and prev["source"].strip() == source.strip() and prev["title"] == args.title:
+        print(f"diagram '{args.id}' is unchanged (revision {prev['rev']})")
+        return 0
+    rec = {"id": args.id, "title": args.title, "kind": args.kind, "source": source, "rev": (prev["rev"] + 1) if prev else 1,
+           "by": AGENT, "ts": int(time.time() * 1000)}
+    await kv.put(f"diagram.{args.id}", json.dumps(rec, ensure_ascii=False).encode())
+    # a new picture has to be looked at again
+    await kv.put("design.state", json.dumps({"approved": False, "revs": {}, "by": AGENT, "ts": rec["ts"]}).encode())
+    print(f"saved diagram '{args.id}' revision {rec['rev']} ({res['type']}, {res['entities']} elements). Approval was reset: the human has to look at it again.")
     return 0
 
 
@@ -249,6 +335,11 @@ def parse():
     s = sub.add_parser("blocked", help="bot: tell the General you cannot finish a task")
     s.add_argument("id")
     s.add_argument("reason")
+    s = sub.add_parser("diagram", help="design diagrams (PlantUML): write (text on stdin), read, list")
+    s.add_argument("action", choices=["write", "read", "list"])
+    s.add_argument("id", nargs="?")
+    s.add_argument("--title", default="")
+    s.add_argument("--kind", choices=sorted(diagrams.EXPECTED), default="component")
     sub.add_parser("ready", help="mark the current spec (and plan) as ready for the human to Execute")
     s = sub.add_parser("task-rm", help="remove a task record")
     s.add_argument("id")

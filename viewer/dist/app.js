@@ -1,4 +1,4 @@
-// node_modules/@nats-io/nats-core/lib/esm/encoders.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/encoders.js
 var Empty = new Uint8Array(0);
 var TE = new TextEncoder();
 var TD = new TextDecoder();
@@ -35,7 +35,7 @@ function decode(a) {
   return TD.decode(a);
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/errors.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/errors.js
 var InvalidSubjectError = class extends Error {
   constructor(subject, options) {
     super(`illegal subject: '${subject}'`, options);
@@ -218,7 +218,7 @@ var errors = {
   UserAuthenticationExpiredError
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/util.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/util.js
 function extend(a, ...b) {
   for (let i = 0; i < b.length; i++) {
     const o = b[i];
@@ -363,7 +363,7 @@ function randomToken() {
   return String.fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7);
 }
 
-// node_modules/@nats-io/nuid/lib/esm/nuid.js
+// ../../agent_board/viewer/node_modules/@nats-io/nuid/lib/esm/nuid.js
 var digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 var base = 62;
 var preLen = 12;
@@ -493,10 +493,10 @@ var NuidImpl = class {
 };
 var nuid = new NuidImpl();
 
-// node_modules/@nats-io/nuid/lib/esm/mod.js
+// ../../agent_board/viewer/node_modules/@nats-io/nuid/lib/esm/mod.js
 var nuid2 = nuid;
 
-// node_modules/@nats-io/nats-core/lib/esm/core.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/core.js
 var Match = {
   // Exact option is case-sensitive
   Exact: "exact",
@@ -520,7 +520,7 @@ function createInbox(prefix = "") {
 var DEFAULT_PORT = 4222;
 var DEFAULT_HOST = "127.0.0.1";
 
-// node_modules/@nats-io/nats-core/lib/esm/databuffer.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/databuffer.js
 var DataBuffer = class {
   buffers;
   byteLength;
@@ -622,7 +622,7 @@ var DataBuffer = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/transport.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/transport.js
 var transportConfig;
 function setTransportFactory(config) {
   transportConfig = config;
@@ -663,7 +663,7 @@ function extractProtocolMessage(a) {
   return "";
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/ipparser.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/ipparser.js
 var IPv4LEN = 4;
 var IPv6LEN = 16;
 var ASCII0 = 48;
@@ -836,7 +836,7 @@ function xtoi(s) {
   return { n, c: i, ok: true };
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/servers.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/servers.js
 function isIPV4OrHostname(hp) {
   if (hp.indexOf("[") !== -1 || hp.indexOf("::") !== -1) {
     return false;
@@ -1156,7 +1156,7 @@ function checkConnectUrls(urls) {
   }
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/queued_iterator.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/queued_iterator.js
 var QueuedIteratorImpl = class {
   inflight;
   processed;
@@ -1288,7 +1288,7 @@ var QueuedIteratorImpl = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/headers.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/headers.js
 function canonicalMIMEHeaderKey(k) {
   const a = 97;
   const A = 65;
@@ -1535,7 +1535,7 @@ ${k}: ${v[i]}`;
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/muxsubscription.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/muxsubscription.js
 var MuxSubscription = class {
   baseInbox;
   reqs;
@@ -1611,7 +1611,7 @@ var MuxSubscription = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/heartbeats.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/heartbeats.js
 var Heartbeat = class {
   ph;
   interval;
@@ -1669,7 +1669,7 @@ var Heartbeat = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/denobuffer.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/denobuffer.js
 var AssertionError = class extends Error {
   constructor(msg) {
     super(msg);
@@ -1822,7 +1822,7 @@ var DenoBuffer = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/parser.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/parser.js
 var Kind = {
   OK: 0,
   ERR: 1,
@@ -2472,7 +2472,7 @@ var cc = {
   TAB: "	".charCodeAt(0)
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/msg.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/msg.js
 var MsgImpl = class {
   _headers;
   _msg;
@@ -2560,7 +2560,7 @@ var MsgImpl = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/semver.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/semver.js
 function parseSemVer(s = "") {
   const m = s.match(/(\d+).(\d+).(\d+)/);
   if (m) {
@@ -2697,7 +2697,7 @@ var Features = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/authenticator.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/authenticator.js
 function isAsyncAuth(a) {
   return typeof a?.then === "function";
 }
@@ -2740,7 +2740,7 @@ function tokenAuthenticator(token) {
   };
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/options.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/options.js
 var DEFAULT_MAX_RECONNECT_ATTEMPTS = 10;
 var DEFAULT_JITTER = 100;
 var DEFAULT_JITTER_TLS = 1e3;
@@ -2845,7 +2845,7 @@ function checkOptions(info, options) {
   }
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/request.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/request.js
 var BaseRequest = class {
   token;
   received;
@@ -3098,7 +3098,7 @@ var RequestOne = class extends BaseRequest {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/protocol.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/protocol.js
 var FLUSH_THRESHOLD = 1024 * 32;
 var INFO = /^INFO\s+([^\r\n]+)\r\n/i;
 var PONG_CMD = encode("PONG\r\n");
@@ -4299,7 +4299,7 @@ function callbackName(sub) {
   return `subscription callback for "${sub.subject}"${q}`;
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/nats.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/nats.js
 var whitespaceRegex = /[ \n\r\t]/;
 var NatsConnectionImpl = class _NatsConnectionImpl {
   options;
@@ -4728,7 +4728,7 @@ var CloseListeners = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/idleheartbeat_monitor.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/idleheartbeat_monitor.js
 var IdleHeartbeatMonitor = class {
   interval;
   maxOut;
@@ -4822,10 +4822,10 @@ var IdleHeartbeatMonitor = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/version.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/version.js
 var version = "3.5.0";
 
-// node_modules/@nats-io/nats-core/lib/esm/ws_transport.js
+// ../../agent_board/viewer/node_modules/@nats-io/nats-core/lib/esm/ws_transport.js
 var VERSION = version;
 var LANG = "nats.ws";
 var WsTransport = class {
@@ -5120,7 +5120,7 @@ function wsconnect(opts = {}) {
   return NatsConnectionImpl.connect(opts);
 }
 
-// node_modules/@nats-io/jetstream/lib/esm/types.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/types.js
 function isOrderedPushConsumerOptions(v) {
   if (v && typeof v === "object") {
     return "name_prefix" in v || "deliver_subject_prefix" in v || "filter_subjects" in v || "filter_subject" in v || "deliver_policy" in v || "opt_start_seq" in v || "opt_start_time" in v || "replay_policy" in v || "inactive_threshold" in v || "headers_only" in v || "deliver_prefix" in v;
@@ -5185,7 +5185,7 @@ var DirectMsgHeaders = {
   NumPending: "Nats-Num-Pending"
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jserrors.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/jserrors.js
 var JetStreamNotEnabled = class extends Error {
   constructor(message, opts) {
     super(message, opts);
@@ -5369,7 +5369,7 @@ var StreamNotFoundError = class _StreamNotFoundError extends JetStreamApiError {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsbaseclient_api.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsbaseclient_api.js
 var defaultPrefix = "$JS.API";
 var defaultTimeout = 5e3;
 function parseJsResponse(m) {
@@ -5482,7 +5482,7 @@ var BaseApiClientImpl = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jslister.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/jslister.js
 var ListerImpl = class {
   err;
   offset;
@@ -5550,7 +5550,7 @@ var ListerImpl = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsutil.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsutil.js
 function validateDurableName(name) {
   return minValidation("durable", name);
 }
@@ -5585,7 +5585,7 @@ function consumerCallbackName(c) {
   return `consumer "${c.name}" on stream "${c.stream}" callback`;
 }
 
-// node_modules/@nats-io/jetstream/lib/esm/jsapi_types.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsapi_types.js
 var RetentionPolicy = {
   /**
    * Retain messages until the limits are reached, then trigger the discard policy.
@@ -5739,7 +5739,7 @@ var PubHeaders = {
   ScheduleNext: "Nats-Schedule-Next"
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsmconsumer_api.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsmconsumer_api.js
 var ConsumerAPIImpl = class extends BaseApiClientImpl {
   constructor(nc, opts) {
     super(nc, opts);
@@ -5948,7 +5948,7 @@ function validatePriorityGroups(pg) {
   }
 }
 
-// node_modules/@nats-io/jetstream/lib/esm/jsmsg.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsmsg.js
 var ACK = Uint8Array.of(43, 65, 67, 75);
 var NAK = Uint8Array.of(45, 78, 65, 75);
 var WPI = Uint8Array.of(43, 87, 80, 73);
@@ -6106,7 +6106,7 @@ var JsMsgImpl = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/consumer.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/consumer.js
 var PullConsumerType = {
   Unset: "",
   Consume: "consume",
@@ -6864,7 +6864,7 @@ function validatePrioritizedPullOptions(opts) {
   }
 }
 
-// node_modules/@nats-io/jetstream/lib/esm/pushconsumer.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/pushconsumer.js
 var PushConsumerMessagesImpl = class extends QueuedIteratorImpl {
   consumer;
   sub;
@@ -7277,7 +7277,7 @@ var DeliveryTracker = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsmstream_api.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsmstream_api.js
 function convertStreamSourceDomain(s) {
   if (s === void 0) {
     return void 0;
@@ -7780,7 +7780,7 @@ var StreamsImpl = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsm_direct.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsm_direct.js
 var DirectStreamAPIImpl = class extends BaseApiClientImpl {
   constructor(nc, opts) {
     super(nc, opts);
@@ -7964,7 +7964,7 @@ var DirectMsgImpl = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsclient.js
+// ../../agent_board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsclient.js
 function buildPublishHeaders(opts) {
   const expect = opts.expect || {};
   const mh = opts.headers || headers();
@@ -8278,7 +8278,7 @@ var BatchPublisherImpl = class {
   }
 };
 
-// node_modules/@nats-io/kv/lib/esm/types.js
+// ../../agent_board/viewer/node_modules/@nats-io/kv/lib/esm/types.js
 var KvWatchInclude = {
   /**
    * Include the last value for all the keys
@@ -8296,7 +8296,7 @@ var KvWatchInclude = {
 };
 var kvPrefix = "KV_";
 
-// node_modules/@nats-io/kv/lib/esm/kv.js
+// ../../agent_board/viewer/node_modules/@nats-io/kv/lib/esm/kv.js
 function NoopKvCodecs() {
   return {
     key: {
