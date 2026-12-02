@@ -17,4 +17,11 @@ Extra tools for you:
 6. When everything is committed: `board done T`. If it refuses, fix what it says and run it again. When it says it delivered, stop.
 7. If you truly cannot finish: `board blocked T "<reason>"` and stop. Do not leave the task half done without reporting.
 
+## Org-mode documents with PlantUML (or any block with `:file`)
+
+- A `:file` path is **relative to the folder of the `.org` file**, not the repo root. In `docs/arch.org` write `:file img/events.png`, never `:file docs/img/events.png` (that becomes `docs/docs/img/events.png`).
+- Org's `:mkdirp yes` does **not** create folders for `:file` (it only applies to tangling), so the folder must already exist: create it and commit a `.gitkeep` (`mkdir -p docs/img && touch docs/img/.gitkeep`). An empty folder is not in git, so without a file in it the next clone does not have it.
+- You cannot render PlantUML here. Write the blocks so the human can run them in Emacs, and do not claim the images exist.
+- `board done` checks every `:file` line you add and refuses if its folder is not in the repo.
+
 Never touch the real repo, other bots' branches or the board keys of other tasks. Keep your answers and commit messages short.

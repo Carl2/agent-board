@@ -9,6 +9,7 @@ feature branch). Nothing touches the real repo until `deliver`, which pushes the
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -77,6 +78,38 @@ def ensure_clone(src, dest, name):
     git(dest, "config", "user.name", name)
     git(dest, "config", "user.email", f"{name}@agentboard.local")
     return dest
+
+
+FILE_ARG = re.compile(r":file\s+(\S+)")
+
+
+def lint_org_files(repo, base_ref):
+    """Org source blocks write their :file output relative to the .org file's own folder, and :mkdirp does not create
+    that folder (it only applies to tangling). Check every :file line this branch added: the folder must be in the repo."""
+    problems = []
+    changed = git(repo, "diff", "--name-only", f"{base_ref}...HEAD").stdout.split()
+    for path in changed:
+        if not path.endswith(".org"):
+            continue
+        diff = git(repo, "diff", "-U0", f"{base_ref}...HEAD", "--", path).stdout
+        org_dir = Path(path).parent
+        for line in diff.splitlines():
+            if not line.startswith("+") or line.startswith("+++") or "begin_src" not in line.lower():
+                continue
+            m = FILE_ARG.search(line)
+            if not m or m.group(1).startswith(("/", "~", "http")):
+                continue
+            target = m.group(1)
+            parent = (org_dir / target).parent
+            if str(parent) == "." or git(repo, "ls-files", "--", f"{parent}/").stdout.strip():
+                continue
+            hint = target[len(org_dir.name) + 1:] if str(org_dir) != "." and target.startswith(org_dir.name + "/") else target
+            problems.append(
+                f"{path}: `:file {target}` is relative to the .org file's own folder, so it writes to {parent}/, which is not in the repo. "
+                f"(Org's :mkdirp does not create folders for :file.) Use `:file {hint}` and commit the folder, for example "
+                f"`mkdir -p {org_dir / Path(hint).parent} && touch {org_dir / Path(hint).parent}/.gitkeep`."
+            )
+    return problems
 
 
 class Ctx:
@@ -325,6 +358,10 @@ async def done(ctx, tid):
     ahead = git(repo, "rev-list", "--count", f"origin/{feature}..HEAD").stdout.strip()
     if ahead in ("", "0"):
         print("your branch has no commits beyond the feature branch: nothing to deliver", file=sys.stderr)
+        return 1
+    problems = lint_org_files(repo, f"origin/{feature}")
+    if problems:
+        print("DOCUMENT CHECK FAILED. Fix this, commit, and run `board done` again:\n- " + "\n- ".join(problems), file=sys.stderr)
         return 1
     ok, results = gate(ctx.project, repo)
     if not ok:
