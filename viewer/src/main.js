@@ -4,6 +4,7 @@ import { Graph } from "./graph.js";
 import { Sequence } from "./sequence.js";
 import { renderActivity, shortModel } from "./activity.js";
 import { BranchGraph, describeCommit } from "./branches.js";
+import { FilesPanel } from "./files.js";
 import { DesignPanel, planToPlantUml, renderPlantUml, showSvg } from "./design.js";
 
 const $ = (id) => document.getElementById(id);
@@ -101,6 +102,8 @@ function switchWorkspace() {
   planGraphSource = "";
   planGraphSvg = "";
   designPanel?.update(new Map(), null);
+  filesPanel.loadedFor = null;
+  filesPanel.reset();
   notice = "";
   clearTimeout(loadTimer);
   if (conn && activeProject) {
@@ -354,6 +357,27 @@ const designPanel = new DesignPanel({
   onSave: (rec) => conn.saveDiagram(rec).catch((e) => { notice = "could not save the diagram: " + e.message; renderChat(); }),
   onApprove: (revs) => conn.approveDesign({ revs }).catch((e) => { notice = "could not approve: " + e.message; renderChat(); }),
 });
+
+const filesPanel = new FilesPanel({
+  conn: () => conn,
+  project: () => activeProject,
+  defaultRef: () => projects.get(activeProject)?.base,
+  onComment: (text, ref) => sendText(text, ref),
+});
+
+function refChip(ref, mine) {
+  const cls = "rounded-full border border-fuchsia-500/50 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] text-fuchsia-200 hover:bg-fuchsia-500/20";
+  if (ref.file) {
+    const where = ref.end_line && ref.end_line !== ref.line ? `${ref.line}-${ref.end_line}` : ref.line;
+    return `<div class="mb-1 ${mine ? "text-right" : ""}"><button data-open-file="${esc(JSON.stringify(ref))}" class="${cls}">&#128196; ${esc(ref.file.split("/").pop())}:${esc(where)} <span class="text-fuchsia-300/60">${esc((ref.commit || "").slice(0, 7))}</span></button></div>`;
+  }
+  return `<div class="mb-1 ${mine ? "text-right" : ""}"><button data-open-diagram="${esc(ref.diagram)}" class="${cls}">&#128208; ${esc(diagramTitle(ref.diagram))} &rsaquo; ${esc(ref.label ?? ref.id)} <span class="text-fuchsia-300/60">r${esc(ref.rev)}</span></button></div>`;
+}
+
+function openFileRef(ref) {
+  setTab("files");
+  filesPanel.openAt(ref);
+}
 
 function openDiagram(id) {
   rightTab = "design";
@@ -661,12 +685,15 @@ function setTab(next) {
   $("viewChat").classList.toggle("hidden", tab !== "chat");
   $("viewProject").classList.toggle("hidden", tab !== "project");
   $("viewBranches").classList.toggle("hidden", tab !== "branches");
+  $("viewFiles").classList.toggle("hidden", tab !== "files");
   const on = "rounded-md bg-slate-700 px-3 py-1 font-medium text-white";
   const off = "rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800";
   $("tabBoard").className = tab === "board" ? on : off;
   $("tabChat").className = "relative " + (tab === "chat" ? on : off);
   $("tabProject").className = tab === "project" ? on : off;
   $("tabBranches").className = tab === "branches" ? on : off;
+  $("tabFiles").className = tab === "files" ? on : off;
+  if (tab === "files") filesPanel.show();
   if (tab === "chat") {
     unread = 0;
     $("chatInput").focus();
@@ -735,7 +762,7 @@ function renderChat() {
               ${q ? '<span class="rounded bg-fuchsia-500/20 px-1.5 text-fuchsia-300">question</span>' : ""}
               <span>${fmtTime(m.t).slice(0, 8)}</span>
             </div>
-            ${m.ref ? `<div class="mb-1 ${mineMsg ? "text-right" : ""}"><button data-open-diagram="${esc(m.ref.diagram)}" class="rounded-full border border-fuchsia-500/50 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] text-fuchsia-200 hover:bg-fuchsia-500/20">&#128208; ${esc(diagramTitle(m.ref.diagram))} &rsaquo; ${esc(m.ref.label ?? m.ref.id)} <span class="text-fuchsia-300/60">r${esc(m.ref.rev)}</span></button></div>` : ""}
+            ${m.ref ? refChip(m.ref, mineMsg) : ""}
             <div class="whitespace-pre-wrap break-words rounded-xl border px-3 py-2 text-sm ${mineMsg ? "border-sky-500/40 bg-sky-500/15 text-sky-50" : q ? "border-fuchsia-500/50 bg-fuchsia-500/10 text-fuchsia-50" : "border-slate-700 bg-slate-800 text-slate-100"}">${withDiagramLinks(esc(m.text))}</div>
           </div>`;
         })
@@ -1025,6 +1052,7 @@ function initControls() {
   $("tabBoard").addEventListener("click", () => setTab("board"));
   $("tabProject").addEventListener("click", () => setTab("project"));
   $("tabBranches").addEventListener("click", () => setTab("branches"));
+  $("tabFiles").addEventListener("click", () => setTab("files"));
   $("rtReq").addEventListener("click", () => {
     rightTab = "req";
     renderChat();
@@ -1036,6 +1064,8 @@ function initControls() {
   $("chatLog").addEventListener("click", (e) => {
     const b = e.target.closest("[data-open-diagram]");
     if (b) openDiagram(b.dataset.openDiagram);
+    const f = e.target.closest("[data-open-file]");
+    if (f) openFileRef(JSON.parse(f.dataset.openFile));
   });
   $("planBox").addEventListener("click", (e) => {
     const b = e.target.closest("[data-planmode]");

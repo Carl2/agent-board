@@ -27,6 +27,7 @@ from pathlib import Path
 
 import nats
 import diagrams
+import files
 import flow
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js.errors import BucketNotFoundError, NotFoundError
@@ -453,6 +454,24 @@ async def activate_project(js, name):
     return {"ok": True, "active": name}
 
 
+async def files_op(js, cfg, op, req):
+    """Read-only file browsing (files.py) for the named project: the General's clone if it exists, else the real repo."""
+    project = await get_project(js, name=req.get("project"))
+    if not project:
+        return {"ok": False, "error": f"There is no project called '{req.get('project')}'."}
+    ns = ns_of(project["name"])
+    clone = workdir(cfg) / ns / "general" / "repo"
+    has_clone = (clone / ".git").exists()
+    repo = clone if has_clone else Path(project["repo"])
+    feature = None
+    try:
+        kv = await js.key_value(f"boards_{ns}")
+        feature = json.loads((await kv.get("run")).value).get("feature")
+    except Exception:
+        pass
+    return await asyncio.to_thread(files.dispatch, op, req, repo, has_clone, feature)
+
+
 async def serve_ops(nc, js, cfg):
     async def handler(msg):
         try:
@@ -465,13 +484,22 @@ async def serve_ops(nc, js, cfg):
                 res = await diagrams.arender(req.get("source", ""))
             elif msg.subject == "ops.archive_reset":
                 res = await archive_and_reset(js, cfg)
+            elif msg.subject.startswith("ops.files."):
+                res = await files_op(js, cfg, msg.subject.split(".", 2)[2], req)
             else:
                 res = {"ok": False, "error": f"unknown operation {msg.subject}"}
         except Exception as e:
             res = {"ok": False, "error": str(e)}
         await msg.respond(json.dumps(res).encode())
 
-    await nc.subscribe("ops.>", cb=handler)
+    running = set()
+
+    async def spawn(msg):  # a slow search must not hold up the other operations
+        task = asyncio.create_task(handler(msg))
+        running.add(task)
+        task.add_done_callback(running.discard)
+
+    await nc.subscribe("ops.>", cb=spawn)
 
 
 # ---------------------------------------------------------------- git graph for the viewer

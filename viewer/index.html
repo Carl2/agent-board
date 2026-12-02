@@ -16,6 +16,7 @@
       </button>
       <button id="tabBoard" class="rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800">Board</button>
       <button id="tabBranches" class="rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800">Branches</button>
+      <button id="tabFiles" class="rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800">Files</button>
       <button id="tabProject" class="rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800">Project</button>
     </nav>
     <span id="projectPill" class="hidden rounded-full border border-slate-600 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300"></span>
@@ -153,6 +154,52 @@
         <div id="branchTip" class="hidden fixed z-20 max-w-sm rounded-md border border-slate-600 bg-slate-950/95 px-3 py-2 text-xs shadow-lg pointer-events-none"></div>
       </div>
       <div id="branchTable" class="max-h-[32%] overflow-auto rounded-lg border border-slate-800 bg-slate-900 p-3 text-xs"></div>
+    </div>
+  </div>
+
+  <div id="viewFiles" class="hidden flex-1 min-h-0">
+    <div class="flex h-full flex-col">
+      <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 bg-slate-900 px-3 py-2 text-xs">
+        <label class="text-slate-400" for="filesRef">Branch</label>
+        <select id="filesRef" class="max-w-xs rounded border border-slate-700 bg-slate-800 px-1 py-1 text-slate-100 focus:border-sky-500 focus:outline-none"></select>
+        <span id="filesCommit" class="font-mono text-slate-500"></span>
+        <button id="filesReload" title="Reload the branch list and the tree" class="rounded px-2 py-1 text-slate-300 hover:bg-slate-800">&#8635;</button>
+        <span id="filesSource" class="text-slate-500"></span>
+        <span class="flex-1"></span>
+        <select id="filesMode" class="rounded border border-slate-700 bg-slate-800 px-1 py-1 text-slate-100">
+          <option value="name">File name</option>
+          <option value="text">Text in files</option>
+        </select>
+        <input id="filesQuery" spellcheck="false" placeholder="search (Enter)" class="w-56 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-slate-100 focus:border-sky-500 focus:outline-none">
+      </div>
+      <div class="flex min-h-0 flex-1">
+        <aside class="w-72 shrink-0 overflow-auto border-r border-slate-800 bg-slate-900 p-2 text-xs">
+          <div id="filesTree"></div>
+          <div id="filesResults" class="hidden"></div>
+        </aside>
+        <section class="flex min-w-0 flex-1 flex-col">
+          <div class="flex items-center gap-2 border-b border-slate-800 px-3 py-1.5 text-xs">
+            <span id="filesPath" class="min-w-0 flex-1 truncate font-mono text-slate-300">Pick a file on the left.</span>
+            <button id="filesHistoryBtn" class="hidden rounded px-2 py-1 text-slate-300 hover:bg-slate-800">History</button>
+            <button id="filesCommentBtn" class="hidden rounded bg-fuchsia-600 px-2 py-1 font-semibold text-white hover:bg-fuchsia-500">&#128172; Comment</button>
+          </div>
+          <div id="filesComment" class="hidden border-b border-fuchsia-500/40 bg-fuchsia-500/5 px-3 py-2">
+            <div id="filesCommentTitle" class="mb-1 text-[11px] text-slate-300"></div>
+            <pre id="filesCommentCode" class="mb-1 max-h-24 overflow-auto rounded bg-slate-950 px-2 py-1 font-mono text-[11px] text-slate-400"></pre>
+            <textarea id="filesCommentText" rows="2" spellcheck="false" placeholder="What should change here, or why? The General answers in the chat."
+              class="w-full resize-none rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-slate-100 focus:border-fuchsia-500 focus:outline-none"></textarea>
+            <div class="mt-1 flex justify-end gap-2">
+              <button id="filesCommentCancel" class="rounded px-2 py-1 text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+              <button id="filesCommentSend" class="rounded bg-fuchsia-600 px-3 py-1 text-xs font-semibold text-white hover:bg-fuchsia-500">Send comment</button>
+            </div>
+          </div>
+          <div class="relative min-h-0 flex-1">
+            <div id="filesEditor" class="absolute inset-0 overflow-hidden"></div>
+            <div id="filesNote" class="hidden p-6 text-sm text-slate-400"></div>
+          </div>
+          <div id="filesSide" class="hidden max-h-[42%] overflow-auto border-t border-slate-800 bg-slate-900 p-3 text-xs"></div>
+        </section>
+      </div>
     </div>
   </div>
 

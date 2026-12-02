@@ -53,7 +53,7 @@ export class Browser {
 
   async eval(expr) {
     const r = await this.send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true });
-    if (r.result?.exceptionDetails) throw new Error("page error: " + JSON.stringify(r.result.exceptionDetails).slice(0, 300));
+    if (r.result?.exceptionDetails) throw new Error("page error: " + JSON.stringify(r.result.exceptionDetails.exception ?? r.result.exceptionDetails).slice(0, 400));
     return r.result?.result?.value;
   }
 
@@ -79,6 +79,15 @@ export class Browser {
 
   setText(selector, value) {
     return this.eval(`(() => { const t = document.querySelector(${JSON.stringify(selector)}); t.value = ${JSON.stringify(value)}; t.dispatchEvent(new Event("input", { bubbles: true })); })()`);
+  }
+
+  // A real mouse click (so double-click, gutter handlers and selections behave as for a person).
+  async mouse(x, y, clickCount = 1) {
+    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+    for (let i = 1; i <= clickCount; i++) {
+      await this.send("Input.dispatchMouseEvent", { type: "mousePressed", x, y, button: "left", clickCount: i });
+      await this.send("Input.dispatchMouseEvent", { type: "mouseReleased", x, y, button: "left", clickCount: i });
+    }
   }
 
   async screenshot(path) {

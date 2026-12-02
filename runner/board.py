@@ -15,6 +15,7 @@ import time
 import nats
 import flow
 import diagrams
+import files
 from nats.js.errors import KeyNotFoundError, NoKeysError, NotFoundError
 
 URL = os.environ.get("NATS_URL", "nats://127.0.0.1:4222")
@@ -68,8 +69,15 @@ async def chat_history(js, ns):
         else:
             tag = "" if body.get("kind") == "message" else f" ({body.get('kind')})"
             ref = body.get("ref")
-            about = f" [about diagram '{ref['diagram']}' revision {ref.get('rev')}, {ref.get('what', 'element')} '{ref.get('label') or ref.get('id')}']" if ref else ""
+            about = ""
+            if ref and ref.get("file"):
+                span = ref["line"] if not ref.get("end_line") or ref["end_line"] == ref["line"] else f"{ref['line']}-{ref['end_line']}"
+                about = f" [about file '{ref['file']}' line {span}, branch {ref.get('ref')} at commit {ref.get('commit')}]"
+            elif ref:
+                about = f" [about diagram '{ref['diagram']}' revision {ref.get('rev')}, {ref.get('what', 'element')} '{ref.get('label') or ref.get('id')}']"
             lines.append(f"[{when}] {who}{tag}{about}: {body.get('text', '')}")
+            if ref and ref.get("snippet"):
+                lines.extend("      | " + l for l in ref["snippet"].splitlines())
     return "\n".join(lines)
 
 
@@ -222,7 +230,44 @@ async def diagram_cmd(kv, args):
     return 0
 
 
-FLOW_COMMANDS = {"run", "team", "dispatch", "status", "merge", "rework", "deliver", "done", "blocked"}
+FLOW_COMMANDS = {"file", "run", "team", "dispatch", "status", "merge", "rework", "deliver", "done", "blocked"}
+
+
+async def file_cmd(ctx, args):
+    """Print a file as it is on a branch or commit (default: the run's feature branch), with line numbers. Read-only."""
+    clone = flow.general_repo(ctx.ns)
+    has_clone = (clone / ".git").exists()
+    repo = clone if has_clone else flow.Path(ctx.project["repo"])
+    ref = args.ref
+    if not ref:
+        run = await ctx.get("run")
+        ref = (run or {}).get("feature") or ctx.project.get("base", "main")
+    if has_clone:
+        files.refresh(repo)
+    res = await asyncio.to_thread(files.read, repo, ref, args.path)
+    if not res.get("ok") and has_clone and not ref.startswith(("origin/", "bot/", "user/")):
+        alt = await asyncio.to_thread(files.read, repo, f"origin/{ref}", args.path)  # a branch of the real repo
+        if alt.get("ok"):
+            res = alt
+    if not res.get("ok"):
+        print(res["error"], file=sys.stderr)
+        return 1
+    if res.get("binary") or res.get("too_big"):
+        print(f"{args.path}: {'binary file' if res.get('binary') else 'too large to print'} ({res['size']} bytes)", file=sys.stderr)
+        return 1
+    lines = res["text"].split("\n")
+    lo, hi = 1, len(lines)
+    if args.lines:
+        m = re.match(r"^(\d+)(?:-(\d+))?$", args.lines)
+        if not m:
+            print("--lines needs a number or a range like 10-40", file=sys.stderr)
+            return 1
+        lo = int(m.group(1))
+        hi = int(m.group(2) or m.group(1))
+    print(f"# {args.path} on {ref} at {res['commit']}, lines {lo}-{min(hi, len(lines))} of {len(lines)}")
+    for n in range(max(lo, 1), min(hi, len(lines)) + 1):
+        print(f"{n:5d}  {lines[n - 1]}")
+    return 0
 
 
 async def flow_cmd(nc, js, projects, kv, ns, args):
@@ -232,6 +277,8 @@ async def flow_cmd(nc, js, projects, kv, ns, args):
     project = json.loads((await projects.get(f"project.{name}")).value)
     ctx = flow.Ctx(js, nc, ns, AGENT, project, kv, await js.key_value("registry"))
     try:
+        if args.cmd == "file":
+            return await file_cmd(ctx, args)
         if args.cmd == "run":
             return await flow.run_start(ctx, args.feature, args.review == "yes")
         if args.cmd == "team":
@@ -335,6 +382,10 @@ def parse():
     s = sub.add_parser("blocked", help="bot: tell the General you cannot finish a task")
     s.add_argument("id")
     s.add_argument("reason")
+    s = sub.add_parser("file", help="print a file from the repo (read-only, numbered lines): board file <path> [--ref BRANCH_OR_COMMIT] [--lines 10-40]")
+    s.add_argument("path")
+    s.add_argument("--ref", default="")
+    s.add_argument("--lines", default="")
     s = sub.add_parser("diagram", help="design diagrams (PlantUML): write (text on stdin), read, list")
     s.add_argument("action", choices=["write", "read", "list"])
     s.add_argument("id", nargs="?")
