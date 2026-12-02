@@ -49,7 +49,7 @@ export function isTaskKey(key) {
 
 // Keys in the boards bucket that are not an agent's own board.
 // Board keys that are not an agent's own board.
-const RESERVED = ["task.", "spec", "review.", "decision.", "feedback.", "git."];
+const RESERVED = ["task.", "spec", "review.", "decision.", "feedback.", "git.", "diagram.", "design."];
 
 export function isAgentBoard(key) {
   return key !== "run" && !RESERVED.some((r) => key === r || key.startsWith(r.endsWith(".") ? r : r + "."));
@@ -140,6 +140,10 @@ export function kindColor(ev) {
       return "#e879f9";
     case "execute":
       return "#34d399";
+    case "diagram_edited":
+      return "#e879f9";
+    case "design_approved":
+      return "#4ade80";
     case "task_done":
       return ev.verdict === "approved" ? "#4ade80" : "#fb923c";
     default:

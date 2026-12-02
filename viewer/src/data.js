@@ -58,6 +58,7 @@ function chatEvent(m) {
     kind: body.kind ?? "message",
     text: body.text ?? "",
     session: body.session,
+    ref: body.ref,
   };
 }
 
@@ -162,9 +163,9 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
       await nc.close().catch(() => {});
     },
     // Content goes to the chat stream first, then a content-free signal wakes the General.
-    sendMessage: async ({ text, session, round }) => {
+    sendMessage: async ({ text, session, round, ref }) => {
       const ns = current();
-      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "message", text, session, ts: now() }));
+      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "message", text, session, ref, ts: now() }));
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: session, from: "user", kind: "user_message", round }));
     },
     execute: async ({ session, specRev, review, round = 0 }) => {
@@ -180,6 +181,30 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
       const text = decision === "approved" ? `Approved ${task}` : `Changes requested on ${task}: ${comment || "(no comment)"}`;
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text, ts: now() }));
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task, from: "user", kind: decision === "approved" ? "task_approved" : "changes_requested", round, n: now() }));
+    },
+    // The human edits a diagram: a new revision (by "user"), the approval resets, the General is woken.
+    saveDiagram: async ({ id, title, kind, source, baseRev }) => {
+      const ns = current();
+      const kv = await kvm.open(`boards_${ns}`);
+      let rev = (baseRev ?? 0) + 1;
+      try {
+        rev = JSON.parse((await kv.get(`diagram.${id}`)).string()).rev + 1;
+      } catch {
+        /* first revision */
+      }
+      const ts = now();
+      await kv.put(`diagram.${id}`, JSON.stringify({ id, title, kind, source, rev, by: "user", ts }));
+      await kv.put("design.state", JSON.stringify({ approved: false, revs: {}, by: "user", ts }));
+      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text: `Edited diagram ${title || id} (revision ${rev})`, ts }));
+      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: id, from: "user", kind: "diagram_edited", round: rev, n: ts }));
+    },
+    approveDesign: async ({ revs }) => {
+      const ns = current();
+      const kv = await kvm.open(`boards_${ns}`);
+      const ts = now();
+      await kv.put("design.state", JSON.stringify({ approved: true, revs, by: "user", ts }));
+      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text: `Approved the design (${Object.keys(revs).length} diagram${Object.keys(revs).length === 1 ? "" : "s"})`, ts }));
+      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: "design", from: "user", kind: "design_approved", round: 0, n: ts }));
     },
     request: async (subject, payload, timeoutMs = 10000) => {
       const reply = await nc.request(subject, JSON.stringify(payload ?? {}), { timeout: timeoutMs });

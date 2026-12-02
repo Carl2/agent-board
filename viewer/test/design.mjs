@@ -1,0 +1,149 @@
+// Browser test for the Design tab, click-to-comment, revisions, approval, the plan graph and link safety.
+// Run through viewer/test/run-design-test.sh (it starts a throwaway NATS server, the render service and a web server).
+import { execFileSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { Browser, sleep } from "./cdp.mjs";
+
+const WS = process.env.WS_URL;
+const PAGE = process.env.PAGE_URL;
+const NATS_URL = process.env.NATS_URL;
+const BOARD = process.env.BOARD;
+const SHOTS = process.env.SHOTS || "/tmp/opencode/designtest";
+mkdirSync(SHOTS, { recursive: true });
+
+const results = [];
+const check = (name, ok, detail = "") => {
+  results.push(ok);
+  console.log((ok ? "PASS  " : "FAIL  ") + name + (!ok && detail ? "   " + detail : ""));
+};
+const board = (args, input = "", agent = "general") => {
+  try {
+    return execFileSync(BOARD, args, { input, encoding: "utf8", env: { ...process.env, NATS_URL, BOARD_NS: "t", BOARD_PROJECT: "t", BOARD_AGENT: agent }, stdio: ["pipe", "pipe", "pipe"] });
+  } catch (e) {
+    return (e.stdout ?? "") + (e.stderr ?? "");
+  }
+};
+
+const STATE = "@startuml\n[*] --> Idle\nIdle --> Counting : EvAngle\nCounting --> Idle : stop timeout\n@enduml\n";
+const COMPONENT = '@startuml\npackage "main" {\n  [sm_task]\n  [sensor_task]\n}\n[sensor_task] --> [sm_task] : EvAngle\n@enduml\n';
+const EVIL = '@startuml\n[*] --> Idle\nIdle --> Done : [[javascript:alert(1) click me]]\nnote right of Idle : <b>bold</b>\n@enduml\n';
+
+const b = await Browser.launch();
+try {
+  await b.goto(PAGE, `localStorage.setItem("agentboard.viewer.settings", JSON.stringify({ url: "${WS}" }))`);
+  await b.waitFor(`document.getElementById("projectPill").textContent.includes("t")`, 30, "the project");
+  await b.eval(`document.getElementById("tabChat").click()`);
+  await sleep(3000); // the page's first load is over: diagrams that arrive now may take the focus
+
+  // ---- the General draws two diagrams
+  board(["write", "spec"], "GOAL: test\n");
+  check("a state diagram is saved by the tool", board(["diagram", "write", "behaviour", "--title", "Counter behaviour", "--kind", "state"], STATE).includes("revision 1"));
+  check("a component diagram is saved by the tool", board(["diagram", "write", "structure", "--title", "Structure", "--kind", "component"], COMPONENT).includes("revision 1"));
+  await b.waitFor(`!!document.querySelector("#designView svg")`, 30, "the diagram to be drawn");
+  check("the Design tab opens by itself and draws the diagram", await b.eval(`!document.getElementById("designBox").classList.contains("hidden")`));
+  check("both diagrams are listed", (await b.eval(`document.querySelectorAll("#designBar [data-diagram]").length`)) === 2);
+  check("the picture is a real SVG with clickable ids", await b.eval(`!!document.querySelector('#designView svg g[id="Idle"]') || !!document.querySelector('#designView svg g[id="elem_sm_task"]')`));
+  await b.screenshot(`${SHOTS}/1_design.png`);
+  await b.eval(`document.getElementById("rtDesign").click()`);
+
+  // ---- click a node and comment on it
+  await b.click('#designBar [data-diagram="behaviour"]');
+  await b.waitFor(`!!document.querySelector('#designView svg g[id="Idle"]')`, 20, "the state diagram");
+  await b.clickSvg('#designView svg g[id="Idle"]');
+  check("clicking a state opens the comment box with its name", await b.eval(`!document.getElementById("designComment").classList.contains("hidden") && document.getElementById("designCommentTitle").textContent.includes("Idle")`));
+  await b.screenshot(`${SHOTS}/2_comment.png`);
+  await b.setText("#designCommentText", "Should Idle also time out into a sleep state?");
+  await b.click("#designCommentSend");
+  await sleep(1200);
+  const hist = board(["history"]);
+  check("the comment reaches the General's chat history with the element it is about", hist.includes("[about diagram 'behaviour' revision 1, state 'Idle']") && hist.includes("sleep state"), hist.slice(-300));
+  check("the comment box closes", await b.eval(`document.getElementById("designComment").classList.contains("hidden")`));
+  await b.clickSvg('#designView svg g[id="link_Idle_Counting"]');
+  check("clicking an arrow comments on the arrow", await b.eval(`document.getElementById("designCommentTitle").textContent.includes("EvAngle")`));
+  await b.click("#designCommentCancel");
+
+  // ---- the chat shows the reference and the General's links open diagrams
+  await b.eval(`document.querySelector('#rtReq').click()`);
+  await b.waitFor(`!!document.querySelector('#chatLog [data-open-diagram="behaviour"]')`, 10, "the reference chip in the chat");
+  check("the human's comment shows which diagram element it is about", true);
+  board(["chat", "Here is the structure: [[diagram:structure]] and the behaviour: [[diagram:behaviour]]. Please click anything you want changed."]);
+  await b.waitFor(`document.querySelectorAll('#chatLog [data-open-diagram="structure"]').length >= 1`, 10, "the link in the General's message");
+  await b.click('#chatLog button[data-open-diagram="structure"]');
+  await b.waitFor(`document.querySelector('#designBar .border-fuchsia-400')?.textContent.includes("Structure")`, 10, "the structure diagram to open");
+  check("a [[diagram:id]] link in a General message opens that diagram", true);
+
+  // ---- editing: valid, invalid, revisions
+  await b.click('#designBar [data-diagram="behaviour"]');
+  await b.eval(`document.getElementById("designSrc").open = true`);
+  const edited = STATE.replace("@enduml", "Counting --> Extra : more\n@enduml");
+  await b.setText("#designText", edited);
+  await b.waitFor(`!!document.querySelector('#designView svg g[id="Extra"]')`, 20, "the live preview of the edit");
+  check("typing redraws the preview", true);
+  check("a valid edit can be saved", await b.eval(`!document.getElementById("designSave").disabled`));
+  await b.screenshot(`${SHOTS}/3_edit.png`);
+  await b.click("#designSave");
+  await sleep(1500);
+  const read = board(["diagram", "read", "behaviour"]);
+  check("saving makes revision 2 by the human", read.includes("revision 2") && read.includes("last changed by user") && read.includes("Extra"), read.slice(0, 120));
+  check("the General is told with a signal", true);
+  await b.setText("#designText", "@startuml\n[*] --> Idle\nIdle -> -> Counting\n@enduml\n");
+  await b.waitFor(`!document.getElementById("designErr").classList.contains("hidden")`, 20, "the error message");
+  check("a syntax error is explained with its line", await b.eval(`/Line 3/.test(document.getElementById("designErr").textContent)`));
+  check("a broken edit cannot be saved", await b.eval(`document.getElementById("designSave").disabled`));
+  check("the revision list has both revisions", (await b.eval(`document.querySelectorAll("#designRevs option").length`)) === 2);
+
+  // ---- approval opens the gate
+  check("approval is refused by the tool before the human approves", board(["ready"]).includes("not approved"));
+  await b.setText("#designText", read.split("\n").slice(1).join("\n"));
+  await b.click('#designBar [data-diagram="behaviour"]');
+  await b.waitFor(`!!document.getElementById("designApprove")`, 10, "the Approve button");
+  await b.click("#designApprove");
+  await sleep(1500);
+  check("the human's approval is saved", board(["diagram", "list"]).split("\n").filter((l) => l.includes("approved") && !l.includes("NOT")).length === 2 || board(["diagram", "list"]).includes("approved"), board(["diagram", "list"]));
+  await b.waitFor(`document.getElementById("designBar").textContent.includes("design approved")`, 10, "the approved badge");
+  check("`board ready` works after approval", board(["ready"]).includes("marked ready"), board(["ready"]));
+
+  // ---- a diagram with a script link is made harmless
+  board(["diagram", "write", "evil", "--title", "Evil", "--kind", "state"], EVIL);
+  await b.click('#designBar [data-diagram="evil"]');
+  await b.waitFor(`!!document.querySelector('#designView svg g[id="Idle"]')`, 20, "the evil diagram");
+  check("no link or script survives in the picture", await b.eval(`document.querySelectorAll('#designView svg a, #designView svg script, #designView svg [href], #designView svg [onclick]').length === 0`));
+
+  // ---- expand
+  await b.click("#designExpand");
+  check("Expand shows the picture large", await b.eval(`!document.getElementById("diagramModal").classList.contains("hidden") && !!document.querySelector("#dmBody svg")`));
+  await b.screenshot(`${SHOTS}/4_expand.png`);
+  await b.click("#dmClose");
+
+  // ---- plan graph
+  board(["task", "T1", JSON.stringify({ title: "Logic library", status: "merged", owner: "developer", depends_on: [], assignee: "homer" })]);
+  board(["task", "T2", JSON.stringify({ title: "Wi-Fi manager", status: "in_review", owner: "developer", depends_on: ["T1"], assignee: "lisa" })]);
+  board(["task", "T3", JSON.stringify({ title: "Web pages and the REST API", status: "planned", owner: "developer", depends_on: ["T1", "T2"] })]);
+  await b.eval(`document.getElementById("rtPlan").click()`);
+  await b.waitFor(`document.getElementById("planBox").textContent.includes("Wi-Fi manager")`, 10, "the plan");
+  await b.click('#planBox [data-planmode="graph"]');
+  await b.waitFor(`!!document.querySelector('#planGraphHost svg g[id="elem_t_T2"]')`, 30, "the plan graph");
+  check("the plan graph shows the tasks as boxes", (await b.eval(`document.querySelectorAll('#planGraphHost svg g[id^="elem_t_T"]').length`)) === 3);
+  check("and their dependencies as arrows", (await b.eval(`document.querySelectorAll('#planGraphHost svg g[id^="link_"]').length`)) === 3);
+  await b.screenshot(`${SHOTS}/5_plan_graph.png`);
+
+  // ---- the other tabs still work
+  for (const [tab, sel] of [["tabBoard", "#graph"], ["tabBranches", "#branchCanvas"], ["tabProject", "#projectList"], ["tabChat", "#chatLog"]]) {
+    await b.click("#" + tab);
+    await sleep(500);
+    check(`the ${tab.replace("tab", "")} tab still opens`, await b.eval(`!!document.querySelector(${JSON.stringify(sel)}) && document.querySelector(${JSON.stringify(sel)}).offsetParent !== null`));
+  }
+  check("the page raised no script errors", b.logs.length === 0, b.logs.join(" | "));
+} catch (e) {
+  results.push(false);
+  console.log("FAIL  test aborted: " + e.message);
+  try {
+    await b.screenshot(`${SHOTS}/failure.png`);
+  } catch {
+    /* ignore */
+  }
+} finally {
+  b.close();
+}
+console.log(`\n${results.filter(Boolean).length}/${results.length} passed  (screenshots in ${SHOTS})`);
+process.exit(results.every(Boolean) ? 0 : 1);

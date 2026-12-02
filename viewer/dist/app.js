@@ -9277,7 +9277,8 @@ function chatEvent(m) {
     from: body.from ?? m.subject.split(".")[3] ?? "?",
     kind: body.kind ?? "message",
     text: body.text ?? "",
-    session: body.session
+    session: body.session,
+    ref: body.ref
   };
 }
 async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onProject: onProject2 }) {
@@ -9370,9 +9371,9 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
       });
     },
     // Content goes to the chat stream first, then a content-free signal wakes the General.
-    sendMessage: async ({ text, session, round }) => {
+    sendMessage: async ({ text, session, round, ref }) => {
       const ns = current();
-      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "message", text, session, ts: now() }));
+      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "message", text, session, ref, ts: now() }));
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: session, from: "user", kind: "user_message", round }));
     },
     execute: async ({ session, specRev, review, round = 0 }) => {
@@ -9388,6 +9389,29 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
       const text = decision === "approved" ? `Approved ${task}` : `Changes requested on ${task}: ${comment || "(no comment)"}`;
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text, ts: now() }));
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task, from: "user", kind: decision === "approved" ? "task_approved" : "changes_requested", round, n: now() }));
+    },
+    // The human edits a diagram: a new revision (by "user"), the approval resets, the General is woken.
+    saveDiagram: async ({ id, title, kind, source, baseRev }) => {
+      const ns = current();
+      const kv = await kvm.open(`boards_${ns}`);
+      let rev = (baseRev ?? 0) + 1;
+      try {
+        rev = JSON.parse((await kv.get(`diagram.${id}`)).string()).rev + 1;
+      } catch {
+      }
+      const ts = now();
+      await kv.put(`diagram.${id}`, JSON.stringify({ id, title, kind, source, rev, by: "user", ts }));
+      await kv.put("design.state", JSON.stringify({ approved: false, revs: {}, by: "user", ts }));
+      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text: `Edited diagram ${title || id} (revision ${rev})`, ts }));
+      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: id, from: "user", kind: "diagram_edited", round: rev, n: ts }));
+    },
+    approveDesign: async ({ revs }) => {
+      const ns = current();
+      const kv = await kvm.open(`boards_${ns}`);
+      const ts = now();
+      await kv.put("design.state", JSON.stringify({ approved: true, revs, by: "user", ts }));
+      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text: `Approved the design (${Object.keys(revs).length} diagram${Object.keys(revs).length === 1 ? "" : "s"})`, ts }));
+      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: "design", from: "user", kind: "design_approved", round: 0, n: ts }));
     },
     request: async (subject, payload, timeoutMs = 1e4) => {
       const reply = await nc.request(subject, JSON.stringify(payload ?? {}), { timeout: timeoutMs });
@@ -9441,7 +9465,7 @@ var Store = class {
 function isTaskKey(key) {
   return key.startsWith(TASK_PREFIX);
 }
-var RESERVED = ["task.", "spec", "review.", "decision.", "feedback.", "git."];
+var RESERVED = ["task.", "spec", "review.", "decision.", "feedback.", "git.", "diagram.", "design."];
 function isAgentBoard(key) {
   return key !== "run" && !RESERVED.some((r) => key === r || key.startsWith(r.endsWith(".") ? r : r + "."));
 }
@@ -9524,6 +9548,10 @@ function kindColor(ev) {
       return "#e879f9";
     case "execute":
       return "#34d399";
+    case "diagram_edited":
+      return "#e879f9";
+    case "design_approved":
+      return "#4ade80";
     case "task_done":
       return ev.verdict === "approved" ? "#4ade80" : "#fb923c";
     default:
@@ -10424,6 +10452,314 @@ function describeCommit(c) {
     <div class="text-slate-400">${c.author.replace(/</g, "&lt;")} &middot; ${fmtTime(c.ts).slice(0, 8)} &middot; on ${c.lane.replace(/</g, "&lt;")}</div>`;
 }
 
+// src/design.js
+function sanitizeSvg(text) {
+  const doc = new DOMParser().parseFromString(text, "image/svg+xml");
+  const root = doc.documentElement;
+  if (!root || root.nodeName.toLowerCase() !== "svg" || doc.querySelector("parsererror")) return null;
+  for (const el of [...root.querySelectorAll("script, foreignObject, iframe, object, embed")]) el.remove();
+  for (const el of root.querySelectorAll("*")) {
+    for (const a of [...el.attributes]) {
+      const n = a.name.toLowerCase();
+      if (n.startsWith("on") || n === "href" || n === "xlink:href") el.removeAttribute(a.name);
+    }
+  }
+  for (const st of root.querySelectorAll("style")) st.textContent = st.textContent.replace(/@import[^;]*;?/gi, "").replace(/url\([^)]*\)/gi, "");
+  return root;
+}
+function fit2(svg, maxScale) {
+  const w = parseFloat(svg.getAttribute("width"));
+  const h = parseFloat(svg.getAttribute("height"));
+  if (w && h && !svg.getAttribute("viewBox")) svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+  svg.removeAttribute("width");
+  svg.removeAttribute("height");
+  svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
+  svg.style.width = "100%";
+  svg.style.height = "auto";
+  svg.style.maxWidth = w ? `${Math.round(w * maxScale)}px` : "100%";
+  svg.style.display = "block";
+  svg.style.margin = "0 auto";
+}
+function pickInfo(target, root) {
+  const g = target.closest?.("g[id]");
+  if (!g || !root.contains(g)) return null;
+  const id = g.id;
+  const text = [...g.querySelectorAll("text")].map((t) => t.textContent.trim()).filter(Boolean).join(" ");
+  if (id.startsWith("link_")) return { g, what: "arrow", id, label: text || id.slice(5).replaceAll("_", " ") };
+  if (id.startsWith("cluster_")) return { g, what: "group", id, label: id.slice(8) };
+  if (id.startsWith("elem_")) return { g, what: "component", id, label: id.slice(5) };
+  return { g, what: "state", id, label: id };
+}
+function showSvg(container, svgText, onPick, maxScale = 1) {
+  const svg = svgText ? sanitizeSvg(svgText) : null;
+  container.replaceChildren();
+  if (!svg) {
+    container.textContent = "The picture could not be shown.";
+    return null;
+  }
+  fit2(svg, maxScale);
+  const node = document.importNode(svg, true);
+  container.appendChild(node);
+  let picked = null;
+  if (onPick) {
+    node.style.cursor = "pointer";
+    node.addEventListener("click", (e) => {
+      const info = pickInfo(e.target, node);
+      if (!info) return;
+      if (picked) picked.style.filter = "";
+      picked = info.g;
+      picked.style.filter = "drop-shadow(0 0 5px #d946ef)";
+      onPick(info);
+    });
+  }
+  return node;
+}
+var cache = /* @__PURE__ */ new Map();
+async function renderPlantUml(conn2, source) {
+  if (cache.has(source)) return cache.get(source);
+  if (!conn2) return { ok: false, error: { message: "Not connected." } };
+  let res;
+  try {
+    res = await conn2.request("ops.diagram.render", { source }, 25e3);
+  } catch {
+    return { ok: false, error: { message: "The General's runner did not answer, and it does the rendering. Is it running?" }, transient: true };
+  }
+  if (cache.size > 80) cache.delete(cache.keys().next().value);
+  cache.set(source, res);
+  return res;
+}
+var STATUS_COLOR = {
+  planned: "#E2E8F0",
+  assigned: "#BAE6FD",
+  in_progress: "#BAE6FD",
+  done: "#DDD6FE",
+  in_review: "#F5D0FE",
+  changes_requested: "#FECDD3",
+  needs_rebase: "#FED7AA",
+  merged: "#BBF7D0",
+  blocked: "#FCA5A5",
+  failed: "#FCA5A5"
+};
+var STATUS_LABEL = { planned: "planned", in_progress: "working", done: "done, awaiting merge", in_review: "waiting for review", changes_requested: "changes requested", needs_rebase: "conflict", merged: "merged", blocked: "blocked", failed: "failed" };
+function wrap2(text, width) {
+  const words = String(text ?? "").replaceAll('"', "'").split(/\s+/);
+  const lines2 = [];
+  let line = "";
+  for (const w of words) {
+    if ((line + " " + w).trim().length > width && line) {
+      lines2.push(line);
+      line = w;
+    } else line = (line + " " + w).trim();
+  }
+  if (line) lines2.push(line);
+  return lines2.join("\\n");
+}
+function planToPlantUml(tasks) {
+  const list = [...tasks].sort((a, b) => String(a.id).localeCompare(String(b.id), void 0, { numeric: true }));
+  const safe = (id) => "t_" + String(id).replace(/[^A-Za-z0-9]/g, "_");
+  const ids = new Set(list.map((t) => t.id));
+  const out = ["@startuml", "left to right direction", "skinparam shadowing false", "skinparam defaultFontName sans-serif", "skinparam rectangle {", "  RoundCorner 14", "  FontSize 12", "}"];
+  for (const t of list) {
+    const who = t.assignee ? `\\n(${t.assignee})` : "";
+    out.push(`rectangle "<b>${t.id}</b>\\n${wrap2(t.title, 22)}${who}" as ${safe(t.id)} ${STATUS_COLOR[t.status] ?? STATUS_COLOR.planned}`);
+  }
+  for (const t of list) for (const d of t.depends_on ?? []) if (ids.has(d)) out.push(`${safe(d)} --> ${safe(t.id)}`);
+  const used = [...new Set(list.map((t) => t.status ?? "planned"))];
+  out.push("legend right");
+  for (const s of used) out.push(`  |<${STATUS_COLOR[s] ?? STATUS_COLOR.planned}> ${STATUS_LABEL[s] ?? s} |`);
+  out.push("endlegend", "@enduml");
+  return out.join("\n");
+}
+var DesignPanel = class {
+  diagrams = /* @__PURE__ */ new Map();
+  // id -> { latest, revs: [] }
+  state = null;
+  selected = null;
+  viewRev = null;
+  // an older revision being looked at
+  loadedRev = null;
+  // the revision the editor text is based on
+  dirty = false;
+  shownKey = "";
+  pick = null;
+  timer = null;
+  constructor(deps) {
+    this.d = deps;
+    const $2 = (id) => document.getElementById(id);
+    this.el = {
+      bar: $2("designBar"),
+      view: $2("designView"),
+      comment: $2("designComment"),
+      cText: $2("designCommentText"),
+      cTitle: $2("designCommentTitle"),
+      src: $2("designSrc"),
+      text: $2("designText"),
+      err: $2("designErr"),
+      save: $2("designSave"),
+      revs: $2("designRevs"),
+      banner: $2("designBanner"),
+      modal: $2("diagramModal"),
+      mBody: $2("dmBody"),
+      mTitle: $2("dmTitle")
+    };
+    $2("designCommentSend").addEventListener("click", () => this.sendComment());
+    $2("designCommentCancel").addEventListener("click", () => this.closeComment());
+    this.el.text.addEventListener("input", () => {
+      this.dirty = this.el.text.value.trim() !== (this.currentRecord()?.source ?? "").trim();
+      clearTimeout(this.timer);
+      this.timer = setTimeout(() => this.preview(), 600);
+    });
+    this.el.save.addEventListener("click", () => this.save());
+    this.el.revs.addEventListener("change", () => {
+      const v = this.el.revs.value;
+      this.viewRev = v === "latest" ? null : Number(v);
+      this.dirty = false;
+      this.loadedRev = null;
+      this.draw(true);
+    });
+    $2("dmClose").addEventListener("click", () => this.el.modal.classList.add("hidden"));
+    $2("designExpand").addEventListener("click", () => this.expand());
+    this.el.bar.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-diagram]");
+      if (b) this.select(b.dataset.diagram);
+      if (e.target.closest("#designApprove")) this.approve();
+    });
+  }
+  currentRecord() {
+    const d = this.diagrams.get(this.selected);
+    if (!d) return null;
+    return this.viewRev == null ? d.latest : d.revs.find((r) => r.rev === this.viewRev) ?? d.latest;
+  }
+  isApproved() {
+    if (!this.state?.approved || !this.diagrams.size) return false;
+    return [...this.diagrams.values()].every((d) => this.state.revs?.[d.latest.id] === d.latest.rev);
+  }
+  select(id) {
+    if (!this.diagrams.has(id)) return;
+    this.selected = id;
+    this.viewRev = null;
+    this.dirty = false;
+    this.loadedRev = null;
+    this.closeComment();
+    this.draw(true);
+  }
+  update(diagrams, state) {
+    this.diagrams = diagrams;
+    this.state = state;
+    if (!this.selected || !diagrams.has(this.selected)) this.selected = [...diagrams.keys()][0] ?? null;
+    this.draw(false);
+  }
+  async draw(force) {
+    const rec = this.currentRecord();
+    this.drawBar();
+    if (!rec) {
+      this.el.view.innerHTML = '<div class="p-4 text-xs text-slate-500">No diagrams yet. When the requirements are clear the General draws the design here (component, state, sequence), and you can click any element to comment on it.</div>';
+      this.el.src.classList.add("hidden");
+      this.el.revs.innerHTML = "";
+      return;
+    }
+    this.el.src.classList.remove("hidden");
+    const d = this.diagrams.get(this.selected);
+    const behind = this.loadedRev !== null && this.loadedRev !== rec.rev;
+    if (this.loadedRev === null || behind && !this.dirty) {
+      this.el.text.value = rec.source;
+      this.loadedRev = rec.rev;
+      this.dirty = false;
+    }
+    this.el.banner.classList.toggle("hidden", !(this.dirty && behind));
+    this.el.banner.innerHTML = `${esc(d.latest.by === "user" ? "You" : d.latest.by)} saved revision ${d.latest.rev} while you were editing. <button id="designReload" class="underline">Discard my edits and load it</button>`;
+    const reload = document.getElementById("designReload");
+    if (reload) reload.onclick = () => {
+      this.dirty = false;
+      this.loadedRev = null;
+      this.draw(true);
+    };
+    this.el.revs.innerHTML = [...d.revs].reverse().map((r, i) => `<option value="${i === 0 ? "latest" : r.rev}" ${(this.viewRev == null ? i === 0 : r.rev === this.viewRev) ? "selected" : ""}>rev ${r.rev} \xB7 ${r.by === "user" ? "you" : esc(r.by)} \xB7 ${fmtTime(r.ts).slice(0, 8)}</option>`).join("");
+    const key = `${this.selected}:${rec.rev}:${this.dirty ? this.el.text.value : ""}`;
+    if (force || key !== this.shownKey) {
+      this.shownKey = key;
+      await this.preview(rec);
+    }
+  }
+  drawBar() {
+    const items = [...this.diagrams.values()].map((d) => d.latest);
+    const approved = this.isApproved();
+    const pills = items.map((r) => {
+      const ok = this.state?.approved && this.state.revs?.[r.id] === r.rev;
+      return `<button data-diagram="${esc(r.id)}" class="rounded-full border px-2.5 py-1 text-[11px] ${r.id === this.selected ? "border-fuchsia-400 bg-fuchsia-500/20 text-fuchsia-100" : "border-slate-700 text-slate-300 hover:bg-slate-800"}">${esc(r.title || r.id)} <span class="text-slate-500">r${r.rev}${r.by === "user" ? " you" : ""}</span>${ok ? ' <span class="text-emerald-300">&#10003;</span>' : ""}</button>`;
+    }).join("");
+    this.el.bar.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${pills || '<span class="text-slate-500">no diagrams</span>'}</div>
+      <div class="ml-auto flex items-center gap-2">
+        ${items.length ? approved ? '<span class="rounded-full border border-emerald-500/50 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">design approved</span>' : '<button id="designApprove" class="rounded bg-emerald-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-emerald-500">Approve design</button>' : ""}
+      </div>`;
+  }
+  async preview(rec) {
+    const r = rec ?? this.currentRecord();
+    const source = this.dirty ? this.el.text.value : r?.source;
+    if (!source) return;
+    this.el.view.innerHTML = '<div class="p-4 text-xs text-slate-500">drawing\u2026</div>';
+    const res = await renderPlantUml(this.d.conn(), source);
+    if (source !== (this.dirty ? this.el.text.value : this.currentRecord()?.source)) return;
+    this.el.save.disabled = !(this.dirty && res.ok);
+    if (!res.ok) {
+      const e = res.error;
+      this.el.err.textContent = e.line ? `Line ${e.line}: ${e.message}` : e.message;
+      this.el.err.classList.remove("hidden");
+      this.el.view.innerHTML = `<div class="p-4 text-xs text-rose-300">${esc(e.line ? `Line ${e.line}: ${e.message}` : e.message)}</div>`;
+      return;
+    }
+    this.el.err.classList.add("hidden");
+    const host = document.createElement("div");
+    host.className = "rounded-md bg-white p-2";
+    this.el.view.replaceChildren(host);
+    showSvg(host, res.svg, (info) => this.openComment(info));
+    this.lastSvg = res.svg;
+  }
+  openComment(info) {
+    const rec = this.currentRecord();
+    this.pick = { diagram: rec.id, rev: rec.rev, what: info.what, id: info.id, label: info.label };
+    this.el.cTitle.innerHTML = `Comment on ${esc(info.what)} <b class="text-fuchsia-200">${esc(info.label)}</b> <span class="text-slate-500">in ${esc(rec.title || rec.id)}, revision ${rec.rev}</span>`;
+    this.el.comment.classList.remove("hidden");
+    this.el.cText.value = "";
+    this.el.cText.focus();
+  }
+  closeComment() {
+    this.pick = null;
+    this.el.comment.classList.add("hidden");
+  }
+  sendComment() {
+    const text = this.el.cText.value.trim();
+    if (!text || !this.pick) return;
+    this.d.onComment(text, this.pick);
+    this.closeComment();
+  }
+  save() {
+    const rec = this.diagrams.get(this.selected)?.latest;
+    if (!rec) return;
+    this.d.onSave({ id: rec.id, title: rec.title, kind: rec.kind, source: this.el.text.value.trim() + "\n", baseRev: rec.rev });
+    this.dirty = false;
+    this.loadedRev = null;
+    this.viewRev = null;
+  }
+  approve() {
+    const revs = Object.fromEntries([...this.diagrams.values()].map((d) => [d.latest.id, d.latest.rev]));
+    this.d.onApprove(revs);
+  }
+  async expand() {
+    const rec = this.currentRecord();
+    if (!rec || !this.lastSvg) return;
+    this.el.mTitle.textContent = `${rec.title || rec.id} \xB7 revision ${rec.rev}`;
+    const host = document.createElement("div");
+    host.className = "rounded-md bg-white p-3";
+    this.el.mBody.replaceChildren(host);
+    showSvg(host, this.lastSvg, (info) => {
+      this.el.modal.classList.add("hidden");
+      this.openComment(info);
+    }, 2);
+    this.el.modal.classList.remove("hidden");
+  }
+};
+
 // src/main.js
 var $ = (id) => document.getElementById(id);
 var SETTINGS_KEY = "agentboard.viewer.settings";
@@ -10449,6 +10785,10 @@ var activeProject = null;
 var activity = [];
 var openState = /* @__PURE__ */ new Map();
 var rightTab = "req";
+var planMode = "list";
+var seenDiagrams = /* @__PURE__ */ new Set();
+var planGraphSource = "";
+var planGraphSvg = "";
 var autoPlanRev = null;
 var editingProject = null;
 function entryOnline(e) {
@@ -10502,6 +10842,10 @@ function switchWorkspace() {
   openState.clear();
   rightTab = "req";
   autoPlanRev = null;
+  seenDiagrams.clear();
+  planGraphSource = "";
+  planGraphSvg = "";
+  designPanel?.update(/* @__PURE__ */ new Map(), null);
   notice = "";
   clearTimeout(loadTimer);
   if (conn && activeProject) {
@@ -10683,6 +11027,71 @@ function pendingDecision(task) {
 function reviewCount(tasks) {
   return [...tasks.values()].filter((t) => t.status === "in_review" && !pendingDecision(t)).length;
 }
+function diagramsFromEvents() {
+  const map = /* @__PURE__ */ new Map();
+  let state = null;
+  for (const ev of store.events) {
+    if (ev.type !== "board" || ev.op !== "PUT") continue;
+    if (ev.key.startsWith("diagram.")) {
+      try {
+        const rec = JSON.parse(ev.value);
+        const d = map.get(rec.id) ?? { latest: rec, revs: [] };
+        d.revs.push(rec);
+        d.latest = rec;
+        map.set(rec.id, d);
+      } catch {
+      }
+    } else if (ev.key === "design.state") {
+      try {
+        state = JSON.parse(ev.value);
+      } catch {
+      }
+    }
+  }
+  return { map, state };
+}
+var currentDiagrams = /* @__PURE__ */ new Map();
+function diagramTitle(id) {
+  return currentDiagrams.get(id)?.latest.title || id;
+}
+function withDiagramLinks(escaped) {
+  return escaped.replace(/\[\[diagram:([A-Za-z0-9_-]+)\]\]/g, (_, id) => `<button data-open-diagram="${id}" class="mx-0.5 rounded-full border border-fuchsia-500/50 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] text-fuchsia-200 hover:bg-fuchsia-500/20">&#128208; ${esc(diagramTitle(id))}</button>`);
+}
+var designPanel = new DesignPanel({
+  conn: () => conn,
+  onComment: (text, ref) => sendText(text, ref),
+  onSave: (rec) => conn.saveDiagram(rec).catch((e) => {
+    notice = "could not save the diagram: " + e.message;
+    renderChat();
+  }),
+  onApprove: (revs) => conn.approveDesign({ revs }).catch((e) => {
+    notice = "could not approve: " + e.message;
+    renderChat();
+  })
+});
+function openDiagram(id) {
+  rightTab = "design";
+  designPanel.select(id);
+  renderChat();
+}
+async function drawPlanGraph(list) {
+  const host = document.getElementById("planGraphHost");
+  if (!host) return;
+  const source = planToPlantUml(list);
+  if (source === planGraphSource && planGraphSvg) {
+    showSvg(host, planGraphSvg, null);
+    return;
+  }
+  const res = await renderPlantUml(conn, source);
+  if (!res.ok) {
+    host.textContent = res.error.message;
+    return;
+  }
+  planGraphSource = source;
+  planGraphSvg = res.svg;
+  const now = document.getElementById("planGraphHost");
+  if (now) showSvg(now, res.svg, null);
+}
 function renderPlan(tasks) {
   const list = [...tasks.values()].sort((a, b) => String(a.id).localeCompare(String(b.id), void 0, { numeric: true }));
   const toReview = reviewCount(tasks);
@@ -10694,13 +11103,19 @@ function renderPlan(tasks) {
   }
   const info = infoMap();
   const run = latestBoard("run");
+  const toggle = `<div class="mb-2 flex gap-1 text-[11px]"><button data-planmode="list" class="rounded px-2 py-1 ${planMode === "list" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800"}">List</button><button data-planmode="graph" class="rounded px-2 py-1 ${planMode === "graph" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800"}">Graph</button></div>`;
   const proj = projects.get(activeProject);
   const ownerColor = { developer: "text-sky-300", reviewer: "text-rose-300", general: "text-amber-300" };
   const runBox = run ? `<div class="mb-2 rounded-md border ${run.status === "delivered" ? "border-emerald-500/50 bg-emerald-500/10" : "border-slate-700 bg-slate-950/60"} p-2.5 text-[11px]">
         <div class="text-slate-300">Feature branch <span class="font-mono text-slate-100">${esc(run.feature)}</span> &middot; review each task: <b>${run.review ? "yes" : "no"}</b> &middot; ${esc(run.status)}</div>
         ${run.status === "delivered" ? `<div class="mt-1 text-emerald-200">Delivered into your repo. Your working tree was not touched. To merge it yourself:</div><pre class="mt-1 rounded bg-slate-950 px-2 py-1 font-mono text-slate-200">cd ${esc(proj?.repo ?? "<repo>")} &amp;&amp; git merge ${esc(run.feature)}</pre>` : ""}
       </div>` : "";
-  box.innerHTML = runBox + list.map((t) => {
+  if (planMode === "graph") {
+    box.innerHTML = runBox + toggle + '<div id="planGraphHost" class="rounded-md bg-white p-2 text-xs text-slate-500">drawing\u2026</div>';
+    drawPlanGraph(list);
+    return;
+  }
+  box.innerHTML = runBox + toggle + list.map((t) => {
     const deps = Array.isArray(t.depends_on) && t.depends_on.length ? `after ${t.depends_on.map(esc).join(", ")}` : "can start right away";
     const owns = Array.isArray(t.owns) && t.owns.length ? t.owns.map((o) => `<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">${esc(o)}</span>`).join(" ") : "";
     const bot = t.assignee ? info.get(t.assignee) : null;
@@ -10771,7 +11186,14 @@ function renderLog() {
         } catch {
           return "";
         }
-      })())}</span>` : ev.key.startsWith("review.") || ev.key.startsWith("feedback.") || ev.key.startsWith("decision.") ? `<span class="font-medium">&#9670; ${esc(ev.key.split(".")[0])}</span> <span class="text-slate-400">${esc(ev.key.split(".")[1])}</span>` : ev.key === "spec.state" ? `<span class="font-medium">&#9670; spec</span> <span class="text-slate-400">${ev.value.includes('"ready": true') || ev.value.includes('"ready":true') ? "marked ready" : "back to draft"}</span>` : `<span class="font-medium">&#9670; ${esc(ev.key)}</span> <span class="text-slate-500">rev ${ev.rev}</span> <span class="text-slate-400">${esc(ev.value.replaceAll("\n", " ").slice(0, 48))}</span>`;
+      })())}</span>` : ev.key.startsWith("diagram.") ? `<span class="font-medium">&#9670; diagram</span> <span class="text-slate-400">${esc(ev.key.slice(8))} ${esc((() => {
+        try {
+          const r = JSON.parse(ev.value);
+          return `rev ${r.rev} by ${r.by === "user" ? "you" : r.by}`;
+        } catch {
+          return "";
+        }
+      })())}</span>` : ev.key === "design.state" ? `<span class="font-medium">&#9670; design</span> <span class="text-slate-400">${ev.value.includes('"approved": true') || ev.value.includes('"approved":true') ? "approved" : "needs a look"}</span>` : ev.key.startsWith("review.") || ev.key.startsWith("feedback.") || ev.key.startsWith("decision.") ? `<span class="font-medium">&#9670; ${esc(ev.key.split(".")[0])}</span> <span class="text-slate-400">${esc(ev.key.split(".")[1])}</span>` : ev.key === "spec.state" ? `<span class="font-medium">&#9670; spec</span> <span class="text-slate-400">${ev.value.includes('"ready": true') || ev.value.includes('"ready":true') ? "marked ready" : "back to draft"}</span>` : `<span class="font-medium">&#9670; ${esc(ev.key)}</span> <span class="text-slate-500">rev ${ev.rev}</span> <span class="text-slate-400">${esc(ev.value.replaceAll("\n", " ").slice(0, 48))}</span>`;
       return `<div data-jump="${i}" data-row="${i}" class="flex cursor-pointer items-baseline gap-2 truncate rounded px-2 py-1 hover:bg-slate-800">
           <span class="text-slate-500 tabular-nums">${fmtTime(ev.t).slice(0, 8)}</span>${text}</div>`;
     }).join("");
@@ -10802,6 +11224,19 @@ function refresh() {
   renderPlan(stateAt(events, events.length).tasks);
   renderProjects();
   renderBranches();
+  const dg = diagramsFromEvents();
+  currentDiagrams = dg.map;
+  for (const id of dg.map.keys()) {
+    if (!seenDiagrams.has(id)) {
+      seenDiagrams.add(id);
+      if (loaded) {
+        rightTab = "design";
+        designPanel.selected = id;
+      }
+    }
+  }
+  designPanel.update(dg.map, dg.state);
+  $("designCount").textContent = dg.map.size ? `(${dg.map.size})` : "";
   renderDetail();
   renderLog();
   renderChat();
@@ -10960,7 +11395,7 @@ function renderChat() {
   const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   log.innerHTML = msgs.length ? msgs.map((m) => {
     if (m.kind === "decision") {
-      return `<div class="self-center rounded-full border ${m.text.startsWith("Approved") ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" : "border-rose-500/40 bg-rose-500/10 text-rose-300"} px-3 py-1 text-xs">${esc(m.text)}</div>`;
+      return `<div class="self-center rounded-full border ${m.text.startsWith("Approved") ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-300" : m.text.startsWith("Edited diagram") ? "border-fuchsia-500/40 bg-fuchsia-500/10 text-fuchsia-300" : "border-rose-500/40 bg-rose-500/10 text-rose-300"} px-3 py-1 text-xs">${esc(m.text)}</div>`;
     }
     if (m.kind === "execute") {
       return `<div class="self-center rounded-full border border-emerald-500/40 bg-emerald-500/10 px-3 py-1 text-xs text-emerald-300">&#9654; ${esc(m.text)} pressed &middot; ${fmtTime(m.t).slice(0, 8)}</div>`;
@@ -10974,7 +11409,8 @@ function renderChat() {
               ${q ? '<span class="rounded bg-fuchsia-500/20 px-1.5 text-fuchsia-300">question</span>' : ""}
               <span>${fmtTime(m.t).slice(0, 8)}</span>
             </div>
-            <div class="whitespace-pre-wrap break-words rounded-xl border px-3 py-2 text-sm ${mineMsg ? "border-sky-500/40 bg-sky-500/15 text-sky-50" : q ? "border-fuchsia-500/50 bg-fuchsia-500/10 text-fuchsia-50" : "border-slate-700 bg-slate-800 text-slate-100"}">${esc(m.text)}</div>
+            ${m.ref ? `<div class="mb-1 ${mineMsg ? "text-right" : ""}"><button data-open-diagram="${esc(m.ref.diagram)}" class="rounded-full border border-fuchsia-500/50 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] text-fuchsia-200 hover:bg-fuchsia-500/20">&#128208; ${esc(diagramTitle(m.ref.diagram))} &rsaquo; ${esc(m.ref.label ?? m.ref.id)} <span class="text-fuchsia-300/60">r${esc(m.ref.rev)}</span></button></div>` : ""}
+            <div class="whitespace-pre-wrap break-words rounded-xl border px-3 py-2 text-sm ${mineMsg ? "border-sky-500/40 bg-sky-500/15 text-sky-50" : q ? "border-fuchsia-500/50 bg-fuchsia-500/10 text-fuchsia-50" : "border-slate-700 bg-slate-800 text-slate-100"}">${withDiagramLinks(esc(m.text))}</div>
           </div>`;
   }).join("") : '<div class="m-auto max-w-md text-center text-sm text-slate-500">Describe what you want done. The General will ask questions here and keep the requirements on the right up to date. When it looks right, press Execute.</div>';
   if (nearBottom || tab === "chat") log.scrollTop = log.scrollHeight;
@@ -10993,6 +11429,9 @@ function renderChat() {
     rightTab = "plan";
   }
   $("rtReq").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "req" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
+  $("rtDesign").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "design" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
+  $("designBox").classList.toggle("hidden", rightTab !== "design");
+  $("designBox").classList.toggle("flex", rightTab === "design");
   $("rtPlan").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "plan" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
   $("specBox").classList.toggle("hidden", rightTab !== "req");
   $("specMeta").classList.toggle("hidden", rightTab !== "req");
@@ -11012,22 +11451,27 @@ function renderChat() {
   $("chatExecute").classList.toggle("ring-emerald-300", specReady && ready);
   void last;
 }
+async function sendText(text, ref) {
+  if (!text || !conn) return false;
+  const cs = chatState();
+  const session = cs.current ?? "req-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[-:T]/g, "");
+  const round = cs.mine.length + 1;
+  try {
+    await conn.sendMessage({ text, session, round, ref });
+    return true;
+  } catch (e) {
+    notice = "send failed: " + e.message;
+    renderChat();
+    return false;
+  }
+}
 async function sendChat() {
   const input = $("chatInput");
   const text = input.value.trim();
   if (!text || !conn) return;
-  const cs = chatState();
-  const session = cs.current ?? "req-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[-:T]/g, "");
-  const round = cs.mine.length + 1;
   input.value = "";
   renderChat();
-  try {
-    await conn.sendMessage({ text, session, round });
-  } catch (e) {
-    notice = "send failed: " + e.message;
-    input.value = text;
-    renderChat();
-  }
+  if (!await sendText(text)) input.value = text;
 }
 function executeChat() {
   const { mine, spec, ready } = chatState();
@@ -11215,6 +11659,20 @@ function initControls() {
   $("rtReq").addEventListener("click", () => {
     rightTab = "req";
     renderChat();
+  });
+  $("rtDesign").addEventListener("click", () => {
+    rightTab = "design";
+    renderChat();
+  });
+  $("chatLog").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-open-diagram]");
+    if (b) openDiagram(b.dataset.openDiagram);
+  });
+  $("planBox").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-planmode]");
+    if (!b) return;
+    planMode = b.dataset.planmode;
+    refresh();
   });
   $("rtPlan").addEventListener("click", () => {
     rightTab = "plan";
