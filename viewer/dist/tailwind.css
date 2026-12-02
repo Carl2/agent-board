@@ -946,6 +946,12 @@
   .bg-sky-600 {
     background-color: var(--color-sky-600);
   }
+  .bg-slate-500\/25 {
+    background-color: color-mix(in srgb, oklch(55.4% 0.046 257.417) 25%, transparent);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in oklab, var(--color-slate-500) 25%, transparent);
+    }
+  }
   .bg-slate-600 {
     background-color: var(--color-slate-600);
   }

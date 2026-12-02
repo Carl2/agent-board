@@ -21,6 +21,11 @@
       "model": "github-copilot/gpt-6.1-terra",
       "tier": "easy"
     },
+    "maggie": {
+      "role": "developer",
+      "model": "github-copilot/mai-code-2-flash",
+      "tier": "trivial"
+    },
     "bart": {
       "role": "developer",
       "model": "macstudio/qwen",

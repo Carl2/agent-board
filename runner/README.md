@@ -65,6 +65,10 @@ never changes at the start and what changes at the end:
 
 Environment overrides for testing: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD_ARCHIVE`, `PLANTUML_JAR`.
 
+## Models and difficulty
+
+`agents.json` gives each developer a `model` and a `tier`: `trivial` (maggie, MAI Code 2 Flash), `easy` (homer, GPT-6.1 Terra) or `hard` (lisa, Claude Sonnet 5.5; also the default). The General gives every task a `difficulty` (`trivial`, `easy`, `hard`; missing counts as hard). `board dispatch` gives a task to the lowest tier that is good enough and never to a bot below the task's difficulty; a stronger bot helps out when the cheaper ones are busy. A small benchmark (12 runs: a rename, a state machine, a thread-safe rate limiter, all with hidden tests) had all four models pass; it did not test rework rounds or large codebases.
+
 ## Loop protection
 
 - **Round limit:** `board rework` counts only *automatic* rounds (failed builds, conflicts, a bot that stopped); the limit is the task's `max_rounds` but never more than 10. Changes the human asked for (`--human`, or `--from-decision`) are unlimited and do not use up the automatic rounds. The viewer draws at most 12 pills per task, so a huge `max_rounds` cannot slow the page.

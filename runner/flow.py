@@ -216,7 +216,7 @@ async def team(ctx):
     for b in await ctx.bots():
         active = [t for t, r in tasks.items() if r.get("assignee") == b["name"] and r.get("status") in ACTIVE]
         state = "OFFLINE" if not b["online"] else ("busy with " + ",".join(active) if active or b.get("status") != "idle" else "free")
-        print(f"{b['name']:8} {b.get('model', '?'):40} takes {b.get('tier', 'hard'):4} tasks  {state}")
+        print(f"{b['name']:8} {b.get('model', '?'):40} takes {b.get('tier', 'hard'):7} tasks  {state}")
     return 0
 
 
@@ -227,35 +227,38 @@ async def dispatch(ctx):
     bots = await ctx.bots()
     busy = {r.get("assignee") for r in tasks.values() if r.get("status") in ACTIVE}
     free = [b for b in bots if b["online"] and b["name"] not in busy and b.get("status") == "idle"]
-    free_easy = [b["name"] for b in free if b.get("tier", "hard") == "easy"]
-    free_hard = [b["name"] for b in free if b.get("tier", "hard") != "easy"]
     ready = sorted(
         (t for t, r in tasks.items() if r.get("owner") == "developer" and r.get("status") == "planned"
          and all(tasks.get(d, {}).get("status") == "merged" for d in r.get("depends_on", []))),
-        # hard tasks first: they can only go to the stronger bots. A task without a difficulty counts as hard.
-        key=lambda t: (tasks[t].get("difficulty", "hard") == "easy", len(t), t),
+        # hardest first: they have the fewest bots to choose from
+        key=lambda t: (-rank(tasks[t].get("difficulty")), len(t), t),
     )
     assigned = []
     for tid in ready:
-        if tasks[tid].get("difficulty", "hard") == "easy":
-            pool = free_easy or free_hard  # easy work goes to the cheaper bot; the stronger one helps out when it is busy
-        else:
-            pool = free_hard
-        if not pool:
+        need = rank(tasks[tid].get("difficulty"))
+        # the lowest tier that is good enough goes first: trivial work to the cheapest bot, a stronger one helps out when it is busy
+        able = sorted((b for b in free if rank(b.get("tier", "hard")) >= need), key=lambda b: (rank(b.get("tier", "hard")), b["name"]))
+        if not able:
             continue
-        bot = pool.pop(0)
-        for other in (free_easy, free_hard):
-            if bot in other:
-                other.remove(bot)
+        bot = able[0]["name"]
+        free = [b for b in free if b["name"] != bot]
         r = await ctx.update_task(tid, assignee=bot, branch=f"bot/{bot}/{tid}", status="assigned", base=run["feature"], round=0)
         await ctx.signal(bot, "task_assigned", tid, 0)
         assigned.append(f"{tid}->{bot}")
     waiting = [t for t, r in tasks.items() if r.get("owner") == "developer" and r.get("status") == "planned" and t not in ready]
     print("assigned:", ", ".join(assigned) or "nothing")
-    print("ready but no free bot of the right kind (hard tasks need a hard-tier bot):", ", ".join(t for t in ready if not any(a.startswith(t + "->") for a in assigned)) or "none")
+    print("ready but no free bot of the right kind (a task needs a bot of its tier or stronger):", ", ".join(t for t in ready if not any(a.startswith(t + "->") for a in assigned)) or "none")
     print("waiting for dependencies:", ", ".join(sorted(waiting)) or "none")
-    print("free bots left:", ", ".join(free_easy + free_hard) or "none")
+    print("free bots left:", ", ".join(b["name"] for b in free) or "none")
     return 0
+
+
+# Bots take tasks up to their tier, tasks are given to the lowest adequate tier first. A task without a difficulty counts as hard.
+RANK = {"trivial": 0, "easy": 1, "hard": 2}
+
+
+def rank(value):
+    return RANK.get(value, RANK["hard"])
 
 
 AUTO_ROUND_CAP = 10  # whatever max_rounds says: an automatic back-and-forth must end

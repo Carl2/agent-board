@@ -369,8 +369,10 @@ const filesPanel = new FilesPanel({
 
 function diffChip(t) {
   if (t.owner !== "developer") return "";
-  const hard = t.difficulty !== "easy";
-  return ` <span title="${hard ? "hard: only the stronger bot takes it" : "easy: the cheaper bot takes it"}" class="rounded px-1.5 py-0.5 text-[10px] ${hard ? "bg-violet-500/20 text-violet-300" : "bg-teal-500/20 text-teal-300"}">${hard ? "hard" : "easy"}</span>`;
+  const level = ["trivial", "easy"].includes(t.difficulty) ? t.difficulty : "hard";
+  const style = { trivial: "bg-slate-500/25 text-slate-300", easy: "bg-teal-500/20 text-teal-300", hard: "bg-violet-500/20 text-violet-300" }[level];
+  const hint = { trivial: "trivial: the cheapest bot takes it", easy: "easy: the cheaper bots take it", hard: "hard: only the strongest bot takes it" }[level];
+  return ` <span title="${hint}" class="rounded px-1.5 py-0.5 text-[10px] ${style}">${level}</span>`;
 }
 
 function refChip(ref, mine) {

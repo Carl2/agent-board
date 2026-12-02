@@ -76,7 +76,7 @@ async def main():
                 return None
 
         async def bot(name, online=True, status="idle"):
-            tier = {"homer": "easy"}.get(name, "hard")
+            tier = {"homer": "easy", "maggie": "trivial"}.get(name, "hard")
             await registry.put(f"agent.{name}", json.dumps({"name": name, "role": "developer", "online": online, "lastSeen": int(time.time() * 1000), "status": status, "model": "x/y", "tier": tier}).encode())
 
         async def inbox_kinds(who):
@@ -154,6 +154,7 @@ async def main():
 
         # ---------------------------------------------------------------- dispatch: easy tasks to the easy bot, hard ones to the hard bot
         await put("task.T1", {**await get("task.T1"), "status": "merged"})
+        await bot("maggie")
 
         async def planned(tid, **kw):
             await put(f"task.{tid}", {"title": tid, "owner": "developer", "status": "planned", "round": 0, "depends_on": [], **kw})
@@ -164,16 +165,21 @@ async def main():
         async def finish(*ids):
             for i in ids:
                 await put(f"task.{i}", {**await get(f"task.{i}"), "status": "merged"})
-        await planned("D1", difficulty="easy"); await planned("D2", difficulty="hard")
+        await planned("D0", difficulty="trivial"); await planned("D1", difficulty="easy"); await planned("D2", difficulty="hard")
         board("dispatch")
-        o = await owners("D1", "D2")
-        check("with both bots free, the easy task goes to the easy bot and the hard task to the hard bot", o == {"D1": "homer", "D2": "lisa"}, str(o))
-        await finish("D1", "D2")
-        await planned("D3", difficulty="easy"); await planned("D4", difficulty="easy")
+        o = await owners("D0", "D1", "D2")
+        check("each task goes to the lowest bot that is good enough: trivial, easy and hard to three different bots", o == {"D0": "maggie", "D1": "homer", "D2": "lisa"}, str(o))
+        await finish("D0", "D1", "D2")
+        await planned("D3", difficulty="easy"); await planned("D4", difficulty="easy"); await planned("D7", difficulty="easy")
         board("dispatch")
-        o = await owners("D3", "D4")
-        check("two easy tasks: the easy bot gets one and the hard bot helps with the other", o == {"D3": "homer", "D4": "lisa"}, str(o))
-        await finish("D3", "D4")
+        o = await owners("D3", "D4", "D7")
+        check("easy tasks never go to the trivial bot: the easy bot and the hard bot take them, the third waits", sorted(v for v in o.values() if v) == ["homer", "lisa"] and None in o.values() and "maggie" not in o.values(), str(o))
+        await finish("D3", "D4", "D7")
+        await planned("D9", difficulty="trivial"); await planned("D10", difficulty="trivial"); await planned("D11", difficulty="trivial")
+        board("dispatch")
+        o = await owners("D9", "D10", "D11")
+        check("trivial tasks fill the cheapest bot first, then help from stronger ones", o == {"D9": "maggie", "D10": "homer", "D11": "lisa"}, str(o))
+        await finish("D9", "D10", "D11")
         await planned("D5", difficulty="hard"); await planned("D6", difficulty="hard")
         out = board("dispatch")
         o = await owners("D5", "D6")
@@ -189,7 +195,8 @@ async def main():
         board("dispatch")
         check("and gets the hard bot when it is free", (await owners("D8"))["D8"] == "lisa")
         await finish("D8")
-        check("`board team` shows what each bot takes", "takes easy" in board("team") and "takes hard" in board("team"))
+        t = board("team")
+        check("`board team` shows what each bot takes", "takes easy" in t and "takes hard" in t and "takes trivial" in t, t)
 
         # ---------------------------------------------------------------- the wake message carries the instructions
         await put("feedback.T1", {"round": 4, "from": "general", "kind": "changes_requested", "comment": "drop the len parameter", "human": True, "ts": 2})
@@ -216,7 +223,7 @@ if (mode == "empty_then_work" and n >= 1) or mode == "work":
 print(json.dumps({{"type": "step_finish", "part": {{"reason": "stop"}}}}))
 """)
         os.chmod(os.path.join(fakebin, "opencode"), os.stat(os.path.join(fakebin, "opencode")).st_mode | stat.S_IEXEC)
-        for i in ("D1", "D2", "D3", "D4", "D5", "D6", "D8", "T9"):
+        for i in ("D0", "D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "D9", "D10", "D11", "T9"):
             await boards.delete(f"task.{i}")  # earlier assignments must not wake the runner again
         # a task for homer that is ready to be picked up
         await put("task.T2", {"title": "second", "owner": "developer", "status": "assigned", "assignee": "homer", "branch": "bot/homer/T2", "base": "feature/x", "round": 0, "depends_on": []})
