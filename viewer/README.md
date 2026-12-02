@@ -70,6 +70,17 @@ and inside it every tool call as a collapsible row (shell commands with output, 
 **Changes** lists the files it edited or wrote, with diffs. Rows stay open or closed as you left them.
 Needs the `ACTIVITY` stream (created by the runner).
 
+## Design tab (chat tab, right side)
+
+Opens by itself when the General draws a diagram; `[[diagram:id]]` in a General message is a button that opens it.
+- **Click an element** (state, component, arrow) to comment on it: the comment goes to the General as a chat message that remembers which element it is about.
+- **Source and revisions**: edit the PlantUML text (live preview, errors with line numbers, Save only when valid), or look at older revisions.
+  Your edit is a new revision by you; the General treats it as a decision.
+- **Expand** shows the picture large. **Approve design** unlocks the plan; any later change resets it.
+- The Plan tab has a **List / Graph** toggle; the graph shows task dependencies coloured by status.
+- Pictures are rendered on the server and the SVG is sanitised again in the page (no links, scripts or handlers).
+- Browser test: `test/run-design-test.sh` (throwaway NATS, headless Chrome, no LLM).
+
 ## Plan and READY (chat tab, right side)
 
 Requirements and Plan are two tabs. When the General calls `board ready` the badge turns green

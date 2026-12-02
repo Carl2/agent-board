@@ -61,6 +61,20 @@ never changes at the start and what changes at the end:
 - `ops.project.activate` `{name}`: creates the project's workspace if needed and makes it active. Refuses while an agent is working.
 - `ops.archive_reset`: for the active project; refuses while an agent is working, writes `archive/<project>-<time>/` (one `.jsonl` per stream plus `manifest.json`), then clears that project's streams and buckets. Git is never touched.
 
-Environment overrides for testing: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD_ARCHIVE`.
+- `ops.diagram.render` `{source}`: PlantUML to SVG (or a syntax error with its line). Used by the viewer's Design tab.
+
+Environment overrides for testing: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD_ARCHIVE`, `PLANTUML_JAR`.
+
+## Design diagrams
+
+The General draws 1 to 3 PlantUML diagrams (component, state, sequence) before the plan and the human approves them.
+- `board diagram write <id> --title T --kind component|state|sequence` (text on stdin), `board diagram read <id>`, `board diagram list`.
+  Stored as board keys `diagram.<id>` = `{id,title,kind,source,rev,by,ts}`; the approval is `design.state` = `{approved,revs}`.
+  A new revision (by anyone) resets the approval, and `board ready` is refused while a diagram is unapproved. No diagrams, no gate.
+- `diagrams.py` checks the text with `plantuml -syntax` (kind must match, error line as written) and renders with
+  `PLANTUML_SECURITY_PROFILE=SANDBOX` (set as an environment variable: the `-D` property does not work).
+- A chat message may carry `ref` `{diagram,rev,what,id,label}` (a click on a diagram element); `board history` prints it.
+- Signals: `diagram_edited` (the human edited a diagram) and `design_approved`.
+- Tests: `tests/test_diagrams.py`, `tests/integration_diagrams.py` (own NATS on 4339), `tests/e2e_design.py` (real models, needs a sandbox).
 
 Gotcha: opencode sets `AGENT=1` in every shell it starts, so the board identity uses `BOARD_AGENT`.

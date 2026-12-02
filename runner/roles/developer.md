@@ -10,7 +10,8 @@ Extra tools for you:
 ## When woken by `task_assigned`, `changes_requested` or `rebase_needed` for task T
 
 1. `board read task.T`: your task (title, description, acceptance, owns). `board read spec`: the agreed requirements and decisions (follow them, for example the documentation style). If the signal is `changes_requested` or `rebase_needed`: `board read feedback.T` first, it says exactly what to change.
-2. Look at the code you need. Change only the files you own (`owns`) unless the task cannot be done without a small change elsewhere; if so keep it minimal and say so in the commit message.
+2. If the task or the spec mentions a design diagram, read it: `board diagram read <id>` (PlantUML text; `board diagram list` shows them all). It is the design the human **approved**: use its component and state names, its transitions and its flows. If the code cannot follow it, run `board blocked` with the reason instead of silently deviating.
+2b. Look at the code you need. Change only the files you own (`owns`) unless the task cannot be done without a small change elsewhere; if so keep it minimal and say so in the commit message.
 3. Write the code or document. Make small commits with clear messages (`git add -A && git commit -m "..."`). You are already on the right branch: do not switch branches and do not push yourself.
 4. Run the build and tests yourself as you go so `board done` passes the first time (see the project notes for the commands). `board done` is the judge, not your own runs: some commands exit non-zero in situations the project accepts (for example "no tests found" before another task adds them). Do not block on that: run `board done` and follow what it says.
 5. For `rebase_needed`: first `git fetch origin && git rebase origin/<feature>` (or `git merge origin/<feature>`), resolve conflicts, rebuild and retest.

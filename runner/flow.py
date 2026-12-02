@@ -279,10 +279,10 @@ async def merge(ctx, tid):
         print(f"branch {branch} is not in the General's clone: the bot did not push it", file=sys.stderr)
         return 1
     git(repo, "checkout", "-q", feature, check=True)
-    if tracked_dirty(repo):
-        print("the General's clone has modified tracked files; refusing to merge:\n" + tracked_dirty(repo), file=sys.stderr)
-        return 1
-    git(repo, "clean", "-fdq")  # build by-products from the last gate run; the General never keeps files of its own
+    # The General never keeps files of its own: anything modified here is a by-product of the last gate run
+    # (for example a .pyc a bot committed by mistake, rewritten by the build), so it is discarded.
+    git(repo, "reset", "-q", "--hard", "HEAD", check=True)
+    git(repo, "clean", "-fdq")
     pre = git(repo, "rev-parse", "HEAD").stdout.strip()
     msg = f"Merge {tid}: {task.get('title', '')} (by {task['assignee']})"
     p = git(repo, "merge", "--no-ff", "-m", msg, branch)
