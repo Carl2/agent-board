@@ -230,7 +230,7 @@ async def diagram_cmd(kv, args):
     return 0
 
 
-FLOW_COMMANDS = {"file", "merge-user", "run", "team", "dispatch", "status", "merge", "rework", "deliver", "done", "blocked"}
+FLOW_COMMANDS = {"file", "merge-user", "reassign", "run", "team", "dispatch", "status", "merge", "rework", "deliver", "done", "blocked"}
 
 
 async def file_cmd(ctx, args):
@@ -298,7 +298,9 @@ async def flow_cmd(nc, js, projects, kv, ns, args):
             if args.from_decision:
                 dec = await ctx.get(f"decision.{args.id}")
                 comment = (dec or {}).get("comment") or "The human asked for changes without a comment."
-            return await flow.rework(ctx, args.id, comment)
+            return await flow.rework(ctx, args.id, comment, human=args.human or args.from_decision)
+        if args.cmd == "reassign":
+            return await flow.reassign(ctx, args.id, args.bot)
         if args.cmd == "deliver":
             return await flow.deliver(ctx)
         if args.cmd == "done":
@@ -378,6 +380,10 @@ def parse():
     s.add_argument("id")
     s.add_argument("--comment", default="")
     s.add_argument("--from-decision", action="store_true", help="use the human's comment from decision.<id>")
+    s.add_argument("--human", action="store_true", help="the HUMAN asked for this change: it does not count against the automatic round limit")
+    s = sub.add_parser("reassign", help="General: give a task that is not merged yet to another free bot (it continues on the old bot's commits)")
+    s.add_argument("id")
+    s.add_argument("bot")
     sub.add_parser("deliver", help="General: push the finished feature branch into the real repo (the branch only)")
     s = sub.add_parser("done", help="bot: build, test, push your branch and tell the General the task is done")
     s.add_argument("id")

@@ -258,14 +258,16 @@ function renderTasks(tasks) {
     .map((t) => {
       const max = Number(t.max_rounds) || 0;
       const round = Number(t.round) || 0;
-      const pips = Array.from({ length: max }, (_, i) =>
-        `<span class="inline-block h-1.5 w-5 rounded-full ${i < round ? (t.status === "unresolved" ? "bg-orange-400" : "bg-sky-400") : "bg-slate-700"}"></span>`).join("");
+      // one pill per automatic round, never more than 12 (max_rounds can be set to anything, so it must not decide the size of the page)
+      const used = Number.isFinite(Number(t.auto_rounds)) && t.auto_rounds !== undefined ? Number(t.auto_rounds) : round;
+      const pips = Array.from({ length: Math.min(max, 12) }, (_, i) =>
+        `<span class="inline-block h-1.5 w-5 rounded-full ${i < used ? (t.status === "unresolved" ? "bg-orange-400" : "bg-sky-400") : "bg-slate-700"}"></span>`).join("");
       return `<div class="rounded-md border border-slate-800 bg-slate-950/60 px-3 py-2">
         <div class="flex items-center justify-between">
           <span class="font-semibold text-sm">${esc(t.id)}</span>
           <span class="rounded-full border px-2 py-0.5 text-[11px] ${badge[t.status] ?? "bg-slate-700/40 text-slate-300 border-slate-600"}">${esc(t.status ?? "?")}</span>
         </div>
-        <div class="mt-1.5 flex items-center gap-2 text-[11px] text-slate-400">${pips}<span>round ${round}${max ? " / " + max : ""}</span></div>
+        <div class="mt-1.5 flex items-center gap-2 text-[11px] text-slate-400">${pips}<span>round ${round}${max && max <= 12 ? " (automatic " + used + " / " + max + ")" : ""}</span></div>
       </div>`;
     })
     .join("");
@@ -456,7 +458,7 @@ function renderPlan(tasks) {
             <span class="flex-1 text-sm leading-snug">${esc(t.title ?? "")}</span>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t.status] ?? t.status ?? "planned")}</span>
           </div>
-          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t.owner] ?? "text-slate-300"}">${esc(t.owner ?? "?")}</span>${assignee} &middot; ${deps}${t.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t.branch)}</span>` : ""}${t.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max ? "/" + max : ""}` : ""}</div>
+          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t.owner] ?? "text-slate-300"}">${esc(t.owner ?? "?")}</span>${assignee} &middot; ${deps}${t.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t.branch)}</span>` : ""}${t.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
           ${owns ? `<div class="mt-1.5 flex flex-wrap gap-1">${owns}</div>` : ""}
           ${reviewBtn ? `<div class="mt-2 flex justify-end">${reviewBtn}</div>` : ""}
         </div>`;

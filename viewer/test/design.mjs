@@ -127,6 +127,16 @@ try {
   check("and their dependencies as arrows", (await b.eval(`document.querySelectorAll('#planGraphHost svg g[id^="link_"]').length`)) === 3);
   await b.screenshot(`${SHOTS}/5_plan_graph.png`);
 
+  // ---- a task with an absurd round limit must not blow up the Board tab (it once had 1,000,000 page elements)
+  board(["task", "T4", JSON.stringify({ title: "Huge cap", status: "in_progress", owner: "developer", depends_on: [], assignee: "homer", round: 5, auto_rounds: 3, max_rounds: 1000000 })]);
+  await b.click("#tabBoard");
+  await b.waitFor(`document.getElementById("tasks").textContent.includes("T4")`, 15, "the task on the Board tab");
+  const nodes = await b.eval(`document.getElementById("tasks").getElementsByTagName("*").length`);
+  check("a task allowing a million rounds draws a handful of elements, not a million", nodes < 400, "nodes: " + nodes);
+  check("and its card says which round it is on", await b.eval(`document.getElementById("tasks").textContent.includes("round 5")`));
+  const total = await b.eval(`document.getElementsByTagName("*").length`);
+  check("the whole page stays small", total < 5000, "nodes: " + total);
+
   // ---- the other tabs still work
   for (const [tab, sel] of [["tabBoard", "#graph"], ["tabBranches", "#branchCanvas"], ["tabProject", "#projectList"], ["tabChat", "#chatLog"]]) {
     await b.click("#" + tab);

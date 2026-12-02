@@ -37,6 +37,7 @@ HERE = Path(__file__).resolve().parent
 URL = os.environ.get("NATS_URL", "nats://127.0.0.1:4222")
 MAX_RUN_SECONDS = 20 * 60
 MAX_ATTEMPTS = 3
+MAX_BLOCKED_STREAK = 3  # runs in a row of one bot on one task that end without any result
 HEARTBEAT_SECONDS = 15
 
 
@@ -130,9 +131,10 @@ async def get_project(js, cfg=None, name=None):
 
 # ---------------------------------------------------------------- workspace and prompt
 
-def task_session_id(agent, ns, run_started, task):
-    """opencode accepts our own session ids as long as they start with "ses"; the same id means the same conversation."""
-    raw = f"{agent}_{ns}_{run_started}_{task}"
+def task_session_id(agent, ns, run_started, task, gen=0):
+    """opencode accepts our own session ids as long as they start with "ses"; the same id means the same conversation.
+    `gen` is bumped when a conversation turned out to be useless (the bot answered without doing anything): a new id starts clean."""
+    raw = f"{agent}_{ns}_{run_started}_{task}" + (f"_g{gen}" if gen else "")
     return "ses_agentboard_" + re.sub(r"[^A-Za-z0-9_-]", "_", raw)
 
 
@@ -192,11 +194,24 @@ async def prepare_workspace(js, ns, cfg, project, acfg, agent, signals):
         if task.get("status") in ("assigned", "changes_requested", "needs_rebase"):
             task["status"] = "in_progress"
             await boards.put(f"task.{tid}", json.dumps(task, ensure_ascii=False).encode())
-        return dest, {"BOARD_TASK": tid}, task_session_id(agent, ns, run.get("started", 0), tid)
+        return dest, {"BOARD_TASK": tid}, task_session_id(agent, ns, run.get("started", 0), tid, int(task.get("session_gen", 0)))
 
     wd_other = wd / ns / agent
     wd_other.mkdir(parents=True, exist_ok=True)
     return wd_other, {}, None
+
+
+async def new_session_generation(js, ns, signals):
+    sig = next((x for x in signals if x.get("kind") in ("task_assigned", "changes_requested", "rebase_needed")), None)
+    if not sig:
+        return
+    boards = await js.key_value(names(ns)["boards"])
+    try:
+        task = json.loads((await boards.get(f"task.{sig['task']}")).value)
+        task["session_gen"] = int(task.get("session_gen", 0)) + 1
+        await boards.put(f"task.{sig['task']}", json.dumps(task, ensure_ascii=False).encode())
+    except Exception:
+        pass
 
 
 async def bot_safety_net(js, ns, agent, signals, reason):
@@ -211,9 +226,18 @@ async def bot_safety_net(js, ns, agent, signals, reason):
         return
     if task.get("assignee") != agent or task.get("status") not in ("assigned", "in_progress", "changes_requested", "needs_rebase"):
         return
-    task["status"] = "blocked"
+    streak = int(task.get("blocked_streak", 0)) + 1
+    task["blocked_streak"] = streak
+    task["status"] = "failed" if streak >= MAX_BLOCKED_STREAK else "blocked"
     await boards.put(f"task.{sig['task']}", json.dumps(task, ensure_ascii=False).encode())
-    fb = {"round": task.get("round", 0), "from": agent, "kind": "blocked", "comment": reason, "ts": now_ms()}
+    try:
+        old = json.loads((await boards.get(f"feedback.{sig['task']}")).value)
+    except Exception:
+        old = {}
+    keep = f"\n\nThe instructions it was working on:\n{old['comment']}" if old.get("comment") and old.get("kind") != "blocked" else ""
+    if streak >= MAX_BLOCKED_STREAK:
+        reason += f" That is {streak} times in a row without any progress, so the task is marked failed. Give it to another bot (`board reassign`) or ask the human."
+    fb = {"round": task.get("round", 0), "from": agent, "kind": "blocked", "comment": reason + keep, "ts": now_ms()}
     await boards.put(f"feedback.{sig['task']}", json.dumps(fb).encode())
     await js.publish(f"p.{ns}.board.general.inbox", json.dumps({"task": sig["task"], "from": agent, "kind": "task_blocked", "round": task.get("round", 0)}).encode())
 
@@ -241,13 +265,40 @@ def write_instructions(cfg, ns, agent, role, project):
     return path
 
 
-def build_wake_message(agent, signals):
+def build_wake_message(agent, signals, details="", retry=False):
     lines = "\n".join(f"- {json.dumps(s, ensure_ascii=False)}" for s in signals)
-    return (
+    text = (
         f"# This wake\nYou are `{agent}`. You were woken by these signals (oldest first):\n{lines}\n\n"
         "Follow your Agent Board instructions (your role and the `board` tool are in your system instructions). "
         "Do the work for these signals now, then stop."
     )
+    if details:
+        text += "\n\n" + details
+    if retry:
+        text += ("\n\nIMPORTANT: your previous attempt at this ended without doing anything (no command was run). "
+                 "A one-line acknowledgement is NOT an answer. Do the work now: run the commands, change the code, commit, and finish with `board done`.")
+    return text
+
+
+async def wake_details(js, ns, agent, signals):
+    """For a bot's task wake: the task and the latest instructions, spelled out in the message itself, so there is nothing to overlook."""
+    sig = next((x for x in signals if x.get("kind") in ("task_assigned", "changes_requested", "rebase_needed")), None)
+    if not sig:
+        return ""
+    boards = await js.key_value(names(ns)["boards"])
+
+    async def rec(key):
+        try:
+            return json.loads((await boards.get(key)).value)
+        except Exception:
+            return None
+    tid = sig["task"]
+    task, fb = await rec(f"task.{tid}"), await rec(f"feedback.{tid}")
+    out = [f"## Your task: {tid}" + (f" - {task.get('title')}" if task else ""),
+           f"Start with `board read task.{tid}` and `board read feedback.{tid}`, then work, commit, and run `board done {tid}`."]
+    if fb and fb.get("comment") and sig.get("kind") != "task_assigned":
+        out.append(f"## Latest instructions ({fb.get('kind')}, round {fb.get('round')}, from {fb.get('from')})\n{trim(fb['comment'], 3500)}")
+    return "\n\n".join(out)
 
 
 def seen_key(agent, s):
@@ -333,12 +384,18 @@ async def run_opencode(js, ns, agent, model, cwd, prompt, session, extra_env, pr
         *cmd, cwd=cwd, env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, limit=2**24
     )
 
+    tools = 0
+
     async def pump():
+        nonlocal tools
         with open(logfile, "wb") as out:
             async for raw in proc.stdout:
                 out.write(raw)
                 try:
-                    rec = activity_from_event(agent, session, json.loads(raw))
+                    ev = json.loads(raw)
+                    if isinstance(ev, dict) and ev.get("type") == "tool_use":
+                        tools += 1
+                    rec = activity_from_event(agent, session, ev)
                 except ValueError:
                     text = raw.decode(errors="replace").strip()
                     rec = {"agent": agent, "session": session, "ts": now_ms(), "kind": "log", "text": trim(text, 1000)} if text else None
@@ -353,7 +410,7 @@ async def run_opencode(js, ns, agent, model, cwd, prompt, session, extra_env, pr
         await proc.wait()
         code = -1
     await pump_task
-    return code, logfile
+    return code, logfile, tools
 
 
 # ---------------------------------------------------------------- operations service (project check, archive and reset)
@@ -724,8 +781,16 @@ async def main(agent):
             try:
                 cwd, extra_env, oc_session = await prepare_workspace(js, ns, cfg, project, acfg, agent, signals)
                 instructions = write_instructions(cfg, ns, agent, acfg["role"], project)
-                prompt = build_wake_message(agent, signals)
-                code, logfile = await run_opencode(js, ns, agent, acfg["model"], str(cwd), prompt, session, extra_env, project["name"], workdir(cfg), instructions, oc_session)
+                details = await wake_details(js, ns, agent, signals) if acfg["role"] == "developer" else ""
+                prompt = build_wake_message(agent, signals, details)
+                code, logfile, tools = await run_opencode(js, ns, agent, acfg["model"], str(cwd), prompt, session, extra_env, project["name"], workdir(cfg), instructions, oc_session)
+                if code == 0 and tools == 0 and acfg["role"] == "developer" and oc_session:
+                    # The model answered without running anything (a resumed conversation can do that). Start a fresh conversation once.
+                    log(agent, f"the run did nothing (no tool call, log {logfile.name}); retrying in a fresh conversation")
+                    await new_session_generation(js, ns, signals)
+                    cwd, extra_env, oc_session = await prepare_workspace(js, ns, cfg, project, acfg, agent, signals)
+                    prompt = build_wake_message(agent, signals, details, retry=True)
+                    code, logfile, tools = await run_opencode(js, ns, agent, acfg["model"], str(cwd), prompt, session, extra_env, project["name"], workdir(cfg), instructions, oc_session)
             except SkipWake as e:
                 skipped = True
                 code, logfile = 0, Path(str(e))

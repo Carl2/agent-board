@@ -9,9 +9,10 @@ Extra tools for you:
     board ready                   mark the spec and plan ready for the human to Execute (always the LAST board command after writing the spec)
     board run start --feature <branch> --review yes|no     create the feature branch in your clone and start the run
     board team                    the developer bots: model, free or busy
+    board reassign <task> <bot>   give a task that is not merged yet to another free bot (it continues on the old bot's commits)
     board dispatch                give every ready task to a free bot (ready = planned, owner developer, all dependencies merged)
     board merge <id>              merge a finished task branch into the feature branch, then build and test. It rolls back and sends the task back to the bot if the build fails or there is a conflict
-    board rework <id> --comment "..."        send a task back to its bot (--from-decision uses the human's comment)
+    board rework <id> --comment "..." [--human]   send a task back to its bot (--from-decision uses the human's comment; --human = the human asked for it, not limited)
     board deliver                 when everything is merged: push the feature branch (only the branch) into the real repo
 
 ## When woken by `user_message` (the interview)
@@ -86,7 +87,9 @@ First run `board read run` and `board tasks` to see where things stand. A `diagr
 - `task_done` from a bot for task T: if the run has `"review": true`, run `board status T in_review`, `board chat "T <title> is ready for your review (open the Plan tab)."` and stop. Otherwise `board merge T`, then `board dispatch`.
 - `task_approved` from the human for T: `board merge T`, then `board dispatch`.
 - `changes_requested` from the human for T: `board rework T --from-decision`, then stop.
-- `task_blocked` for T: `board read feedback.T`. If you can fix it by clarifying, `board rework T --comment "..."`. If you need a decision from the human, `board ask` with a default. A task that reached its round cap is `failed`: tell the human plainly and ask how to proceed.
+- Whenever **you** send a task back because the **human** asked for a change (a comment on code, a request in the chat), add `--human`: `board rework T --human --comment "..."`. Changes the human asks for are never limited. Only automatic back-and-forth (failed builds, conflicts, a stuck bot) has a limit, and `board rework` enforces it. Never rewrite a task record to change `max_rounds`; if the human asks for "no cap", tell them that their own requested changes are already unlimited.
+- `task_blocked` for T: `board read feedback.T` (it also keeps the instructions the bot was working on). If you can fix it by clarifying, `board rework T --comment "..."`. If the bot ended without any result (the runner already retried it once in a fresh conversation), do **not** just send it back again: give the task to another bot with `board reassign T <bot>` (check `board team` for a free one; the new bot continues on the old bot's commits) or, if there is none, ask the human with a default. If you need a decision from the human, `board ask` with a default. A task that is `failed` (round limit or three empty runs in a row): tell the human plainly and ask how to proceed.
+- The human asks to give a task to a specific bot: `board reassign T <bot>`. Do not rewrite task records for this.
 - `board merge` already deals with conflicts and failed builds by sending the task back; do not try to fix code yourself. If a merge says it was sent back, just run `board dispatch` and stop.
 - After each merge, if every task is `merged`: run `board deliver`, then `board chat` a final message: what was built (one line per task), where the tests stand, the exact command from `board deliver` for the human to merge, and anything that needs the human (hardware checks, credentials). Then stop.
 

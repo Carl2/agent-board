@@ -146,7 +146,9 @@ class Ctx:
         return rec
 
     async def signal(self, to, kind, task, round_=0, verdict=None, **extra):
-        body = {"task": task, "from": self.agent, "kind": kind, "round": round_, **extra}
+        # "n" makes every send unique: the runner skips signals it has already handled, and a deliberate re-send
+        # (for example the same task assigned again after a reset) must never be mistaken for a duplicate.
+        body = {"task": task, "from": self.agent, "kind": kind, "round": round_, "n": int(time.time() * 1000), **extra}
         if verdict:
             body["verdict"] = verdict
         await self.js.publish(f"p.{self.ns}.board.{to}.inbox", json.dumps(body).encode())
@@ -246,21 +248,63 @@ async def dispatch(ctx):
     return 0
 
 
-async def rework(ctx, tid, comment, kind="changes_requested"):
+AUTO_ROUND_CAP = 10  # whatever max_rounds says: an automatic back-and-forth must end
+
+
+async def rework(ctx, tid, comment, kind="changes_requested", human=False):
+    """Send a task back to its bot. Rounds the human asked for (human=True) are not limited: the cap only stops
+    automatic ping-pong (failed builds, conflicts, a bot that keeps stopping)."""
     task = await ctx.get(f"task.{tid}")
     if not task:
         print(f"no task '{tid}'", file=sys.stderr)
         return 1
     rnd = int(task.get("round", 0)) + 1
-    if rnd > int(task.get("max_rounds", 3)):
+    auto = int(task.get("auto_rounds", 0)) + (0 if human else 1)
+    cap = min(int(task.get("max_rounds", 3)), AUTO_ROUND_CAP)
+    if not human and auto > cap:
         await ctx.update_task(tid, status="failed")
-        print(f"task {tid} hit its round cap ({task.get('max_rounds', 3)}): marked failed. Ask the human how to proceed.")
+        print(f"task {tid} hit its limit of {cap} automatic rounds: marked failed. Ask the human how to proceed (for example give it to another bot with `board reassign`).")
         return 3
-    await ctx.put(f"feedback.{tid}", {"round": rnd, "from": ctx.agent, "kind": kind, "comment": comment, "ts": int(time.time() * 1000)})
+    await ctx.put(f"feedback.{tid}", {"round": rnd, "from": ctx.agent, "kind": kind, "comment": comment, "human": human, "ts": int(time.time() * 1000)})
     status = "needs_rebase" if kind == "rebase_needed" else "changes_requested"
-    await ctx.update_task(tid, status=status, round=rnd)
+    await ctx.update_task(tid, status=status, round=rnd, auto_rounds=auto, blocked_streak=0)
     await ctx.signal(task["assignee"], kind, tid, rnd)
-    print(f"sent {tid} back to {task['assignee']} (round {rnd}/{task.get('max_rounds', 3)}, {kind})")
+    print(f"sent {tid} back to {task['assignee']} (round {rnd}; {auto}/{cap} automatic rounds used, {kind})")
+    return 0
+
+
+async def reassign(ctx, tid, bot):
+    """Give a task that is not merged yet to another bot. The new bot continues on the old bot's commits."""
+    run = await ctx.run_rec()
+    task = await ctx.get(f"task.{tid}")
+    if not task or task.get("owner") != "developer":
+        print(f"no developer task '{tid}'", file=sys.stderr)
+        return 1
+    if task.get("status") == "merged":
+        print(f"{tid} is already merged", file=sys.stderr)
+        return 1
+    bots = {b["name"]: b for b in await ctx.bots()}
+    if bot not in bots:
+        print(f"'{bot}' is not a developer bot. Bots: {', '.join(sorted(bots)) or 'none'}", file=sys.stderr)
+        return 1
+    if task.get("assignee") == bot:
+        print(f"{tid} is already assigned to {bot}", file=sys.stderr)
+        return 1
+    tasks = await ctx.tasks()
+    busy = [t for t, r in tasks.items() if r.get("assignee") == bot and r.get("status") in ACTIVE and t != tid]
+    if busy or not bots[bot]["online"]:
+        print(f"{bot} cannot take it now: {'offline' if not bots[bot]['online'] else 'busy with ' + ', '.join(busy)}", file=sys.stderr)
+        return 1
+    repo = general_repo(ctx.ns)
+    old_branch, new_branch = task.get("branch"), f"bot/{bot}/{tid}"
+    if old_branch and old_branch != new_branch and git(repo, "rev-parse", "--verify", "--quiet", old_branch).returncode == 0:
+        git(repo, "branch", "-f", new_branch, old_branch, check=True)  # the new bot continues from the old bot's commits
+    old = await ctx.get(f"feedback.{tid}") or {}
+    note = f"Reassigned from {task.get('assignee')} to you. Continue on this branch: it already has {task.get('assignee')}'s commits (see `git log`).\nThe latest instructions were:\n{old.get('comment', '(none)')}"
+    await ctx.put(f"feedback.{tid}", {"round": int(task.get("round", 0)), "from": ctx.agent, "kind": "reassigned", "comment": note, "ts": int(time.time() * 1000)})
+    await ctx.update_task(tid, assignee=bot, branch=new_branch, status="assigned", base=run["feature"], blocked_streak=0, session_gen=int(task.get("session_gen", 0)) + 1)
+    await ctx.signal(bot, "task_assigned", tid, int(task.get("round", 0)))
+    print(f"{tid} now belongs to {bot} (branch {new_branch}, continuing from {task.get('assignee')}'s work)")
     return 0
 
 
@@ -443,7 +487,7 @@ async def done(ctx, tid):
         "gate": results, "ts": int(time.time() * 1000),
     }
     await ctx.put(f"review.{tid}", review)
-    await ctx.update_task(tid, status="done")
+    await ctx.update_task(tid, status="done", blocked_streak=0)
     await ctx.signal("general", "task_done", tid, task.get("round", 0))
     print(f"delivered {tid}: {len(log)} commit(s) pushed as {branch}; build and tests OK. The General has been told. Stop now.")
     return 0
@@ -454,7 +498,9 @@ async def blocked(ctx, tid, reason):
     if not task:
         print(f"no task '{tid}'", file=sys.stderr)
         return 1
-    await ctx.put(f"feedback.{tid}", {"round": task.get("round", 0), "from": ctx.agent, "kind": "blocked", "comment": reason, "ts": int(time.time() * 1000)})
+    old = await ctx.get(f"feedback.{tid}") or {}
+    keep = f"\n\nThe instructions it was working on:\n{old['comment']}" if old.get("comment") and old.get("kind") != "blocked" else ""
+    await ctx.put(f"feedback.{tid}", {"round": task.get("round", 0), "from": ctx.agent, "kind": "blocked", "comment": reason + keep, "ts": int(time.time() * 1000)})
     await ctx.update_task(tid, status="blocked")
     await ctx.signal("general", "task_blocked", tid, task.get("round", 0))
     print(f"told the General that {tid} is blocked")

@@ -65,6 +65,14 @@ never changes at the start and what changes at the end:
 
 Environment overrides for testing: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD_ARCHIVE`, `PLANTUML_JAR`.
 
+## Loop protection
+
+- **Round limit:** `board rework` counts only *automatic* rounds (failed builds, conflicts, a bot that stopped); the limit is the task's `max_rounds` but never more than 10. Changes the human asked for (`--human`, or `--from-decision`) are unlimited and do not use up the automatic rounds. The viewer draws at most 12 pills per task, so a huge `max_rounds` cannot slow the page.
+- **Empty runs:** if a bot's run executes no tool call at all (a resumed conversation can answer "Acknowledged." and stop), the runner starts the task's conversation afresh (`session_gen` in the task record) and retries once with a message that insists on doing the work. The wake message itself contains the task and the latest instructions.
+- **Three empty runs in a row** (`blocked_streak`) mark the task `failed`; the General is told to `board reassign <task> <bot>` (the new bot continues on the old bot's commits) or ask the human.
+- **Signals** carry a unique `n`, so a deliberate re-send (the same task assigned again) is never skipped as "already handled".
+- Test: `tests/integration_flow.py` (own NATS on 4343; a fake `opencode` stands in for the model).
+
 ## Files tab operations
 
 - `ops.files.refs|tree|read|find|search|define|history|show` `{project, ref, ...}`: read-only git access (`files.py`). Refs and paths are validated; files over 500 KB and binary files are not returned.
