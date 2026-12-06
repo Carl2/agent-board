@@ -10481,9 +10481,24 @@ var ConfigPanel = class {
   sub = "agents";
   data = null;
   msg = "";
+  drafts = /* @__PURE__ */ new Map();
+  rows = [];
   constructor(deps) {
     this.d = deps;
     this.root = deps.root;
+    this.root.addEventListener("input", (ev) => {
+      if (ev.target.matches(".loc-key, .loc-val")) this.readRows();
+    });
+    this.root.addEventListener("compositionstart", (ev) => {
+      if (ev.target.matches(".loc-key, .loc-val")) this.composing = true;
+    });
+    this.root.addEventListener("compositionend", () => {
+      if (this.composing) {
+        this.composing = false;
+        this.readRows();
+        this.render();
+      }
+    });
     this.root.addEventListener("click", (ev) => {
       const l = ev.target.closest("[data-loc]");
       if (l?.dataset.loc === "restart") return void this.restart();
@@ -10529,29 +10544,44 @@ var ConfigPanel = class {
     } else this.msg = l.error;
     this.render();
   }
-  locLoad(name2) {
+  locLoad(name2, reset = false) {
+    if (this.locSel && (this.locSel !== name2 || reset)) this.drafts.delete(this.locSel);
     this.locSel = name2;
     const x = this.loc?.locales.find((y) => y.name === name2);
-    this.rows = Object.entries(x?.vars ?? {});
+    this.rows = this.drafts.get(name2) ?? Object.entries(x?.vars ?? {});
   }
   readRows() {
     const out = [];
     this.root.querySelectorAll(".loc-row").forEach((r) => {
-      out.push([r.querySelector(".loc-key").value.trim(), r.querySelector(".loc-val").value]);
+      out.push([r.querySelector(".loc-key").value, r.querySelector(".loc-val").value]);
     });
-    if (out.length || this.root.querySelector("#locRows")) this.rows = out;
+    if (out.length || this.root.querySelector("#locRows")) {
+      this.rows = out;
+      this.drafts.set(this.locSel, this.rows);
+    }
   }
   async locAction(act, name2, idx) {
     this.readRows();
     let r = { ok: true };
     if (act === "pick") this.locLoad(name2);
-    else if (act === "addrow") this.rows.push(["", ""]);
-    else if (act === "delrow") this.rows.splice(Number(idx), 1);
-    else if (act === "save") {
+    else if (act === "cancel") this.locLoad(this.locSel, true);
+    else if (act === "addrow") {
+      this.rows.push(["", ""]);
+      this.drafts.set(this.locSel, this.rows);
+    } else if (act === "delrow") {
+      this.rows.splice(Number(idx), 1);
+      this.drafts.set(this.locSel, this.rows);
+    } else if (act === "save") {
       const vars = {};
-      for (const [k, v] of this.rows) if (k) vars[k] = v;
+      for (const [k, v] of this.rows) if (k.trim()) vars[k.trim()] = v;
       r = await this.lcall("save", { name: this.locSel, vars });
       this.msg = r.ok ? `Saved ${this.locSel}.` : r.error;
+      if (r.ok) {
+        this.drafts.delete(this.locSel);
+        const x = this.loc?.locales.find((y) => y.name === this.locSel);
+        if (x) x.vars = vars;
+        this.rows = Object.entries(vars);
+      }
     } else if (act === "select") {
       r = await this.lcall("select", { name: this.locSel });
       this.msg = r.ok ? "" : r.error;
@@ -10560,20 +10590,25 @@ var ConfigPanel = class {
       if (!n) return;
       r = act === "new" ? await this.lcall("save", { name: n, vars: { WORKDIR: "" } }) : await this.lcall("copy", { src: this.locSel, dst: n });
       this.msg = r.ok ? "" : r.error;
-      if (r.ok) this.locSel = n;
+      if (r.ok) {
+        this.drafts.delete(this.locSel);
+        this.locSel = n;
+      }
     } else if (act === "delete") {
       if (!window.confirm(`Delete locale ${this.locSel}?`)) return;
       r = await this.lcall("delete", { name: this.locSel });
       this.msg = r.ok ? "" : r.error;
-      if (r.ok) this.locSel = null;
+      if (r.ok) {
+        this.drafts.delete(this.locSel);
+        this.locSel = null;
+      }
     }
     if (["save", "select", "new", "copy", "delete"].includes(act)) {
       const keep = this.locSel;
       const l = await this.lcall("list");
       if (l.ok) {
         this.loc = l;
-        if (act === "select" || !keep || !l.locales.some((x) => x.name === keep)) this.locLoad(keep && l.locales.some((x) => x.name === keep) ? keep : l.active);
-        else this.locLoad(keep);
+        this.locLoad(keep && l.locales.some((x) => x.name === keep) ? keep : l.active);
       }
     }
     this.render();
@@ -10592,6 +10627,11 @@ var ConfigPanel = class {
     return [.../* @__PURE__ */ new Set([...this.data?.busy ?? [], ...this.d.busy()])];
   }
   render() {
+    if (this.composing && this.sub === "locales" && this.renderedLocale === this.locSel) return;
+    const active = this.root.ownerDocument.activeElement;
+    const row = active?.closest(".loc-row");
+    const rows = [...this.root.querySelectorAll(".loc-row")];
+    const focus = this.sub === "locales" && this.renderedLocale === this.locSel && row && rows.includes(row) && active.matches(".loc-key, .loc-val") ? { index: rows.indexOf(row), key: active.matches(".loc-key"), start: active.selectionStart, end: active.selectionEnd, direction: active.selectionDirection } : null;
     const busy = this.busy();
     const dis = busy.length ? "disabled" : "";
     const why = busy.length ? `${busy.join(", ")} is working right now` : "";
@@ -10609,7 +10649,7 @@ var ConfigPanel = class {
           <div class="mb-3 flex flex-wrap gap-2"><button data-loc="new" class="${b}">New</button><button data-loc="copy" class="${b}">Copy</button>
             <button data-loc="select" ${dis} ${isAct ? "disabled" : ""} title="${esc(why)}" class="${b}">Select</button><button data-loc="delete" ${isAct ? "disabled" : ""} class="${b}">Delete</button></div>
           <div id="locRows" class="flex flex-col gap-1">${this.rows.map(([k, v], i2) => `<div class="loc-row flex gap-2"><input class="loc-key w-48 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono" value="${esc(k)}" placeholder="KEY"><input class="loc-val flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono" value="${esc(v)}" placeholder="value"><button data-loc="delrow" data-idx="${i2}" class="${b}">Remove</button></div>`).join("")}</div>
-          <div class="mt-2 flex gap-2"><button data-loc="addrow" class="${b}">Add variable</button><button data-loc="save" class="rounded-md bg-emerald-600 px-3 py-1 text-white hover:bg-emerald-500">Save</button></div>`;
+          <div class="mt-2 flex gap-2"><button data-loc="addrow" class="${b}">Add variable</button><button data-loc="save" class="rounded-md bg-emerald-600 px-3 py-1 text-white hover:bg-emerald-500">Save</button><button data-loc="cancel" class="${b}">Cancel</button></div>`;
       }
     } else if (this.sub === "agents") {
       const dd = this.data;
@@ -10628,6 +10668,14 @@ var ConfigPanel = class {
     }
     this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab3("agents", "Agent configuration")}${tab3("locales", "Locales")}${tab3("system", "System")}</div>
       ${body}${this.msg ? `<div id="cfgMsg" class="mt-3 text-xs text-slate-300">${esc(this.msg)}</div>` : ""}</div>`;
+    this.renderedLocale = this.sub === "locales" ? this.locSel : null;
+    if (focus) {
+      const input = this.root.querySelectorAll(".loc-row")[focus.index]?.querySelector(focus.key ? ".loc-key" : ".loc-val");
+      if (input) {
+        input.focus();
+        input.setSelectionRange(focus.start, focus.end, focus.direction);
+      }
+    }
   }
 };
 
