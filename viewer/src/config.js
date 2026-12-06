@@ -10,6 +10,12 @@ export class ConfigPanel {
     this.d = deps; // request(subject, payload, timeoutMs) or null, root element
     this.root = deps.root;
     this.root.addEventListener("click", (ev) => {
+      const l = ev.target.closest("[data-loc]");
+      if (l?.dataset.loc === "restart") return void this.restart();
+      if (l) {
+        if (!l.disabled) this.locAction(l.dataset.loc, l.dataset.name, l.dataset.idx);
+        return;
+      }
       const t = ev.target.closest("[data-sub],[data-cfg],[data-restart]");
       if (!t || t.disabled) return;
       if (t.dataset.sub) {
@@ -30,10 +36,77 @@ export class ConfigPanel {
     }
   }
 
+  async lcall(op, payload) {
+    const conn = this.d.conn();
+    if (!conn) return { ok: false, error: "Not connected." };
+    try {
+      return await conn.request(`ops.locale.${op}`, payload ?? {}, 20000);
+    } catch (e) {
+      return { ok: false, error: String(e.message ?? e) };
+    }
+  }
+
   async show() {
     const r = await this.call("list");
     if (r.ok) this.data = r;
     else this.msg = r.error;
+    const l = await this.lcall("list");
+    if (l.ok) {
+      this.loc = l;
+      if (!this.locSel || !l.locales.some((x) => x.name === this.locSel)) this.locLoad(l.active);
+    } else this.msg = l.error;
+    this.render();
+  }
+
+  locLoad(name) {
+    this.locSel = name;
+    const x = this.loc?.locales.find((y) => y.name === name);
+    this.rows = Object.entries(x?.vars ?? {});
+  }
+
+  readRows() {
+    const out = [];
+    this.root.querySelectorAll(".loc-row").forEach((r) => {
+      out.push([r.querySelector(".loc-key").value.trim(), r.querySelector(".loc-val").value]);
+    });
+    if (out.length || this.root.querySelector("#locRows")) this.rows = out;
+  }
+
+  async locAction(act, name, idx) {
+    this.readRows();
+    let r = { ok: true };
+    if (act === "pick") this.locLoad(name);
+    else if (act === "addrow") this.rows.push(["", ""]);
+    else if (act === "delrow") this.rows.splice(Number(idx), 1);
+    else if (act === "save") {
+      const vars = {};
+      for (const [k, v] of this.rows) if (k) vars[k] = v;
+      r = await this.lcall("save", { name: this.locSel, vars });
+      this.msg = r.ok ? `Saved ${this.locSel}.` : r.error;
+    } else if (act === "select") {
+      r = await this.lcall("select", { name: this.locSel });
+      this.msg = r.ok ? "" : r.error;
+    } else if (act === "new" || act === "copy") {
+      const n = (window.prompt(act === "new" ? "Name of the new locale" : `Name of the copy of ${this.locSel}`) ?? "").trim();
+      if (!n) return;
+      r = act === "new" ? await this.lcall("save", { name: n, vars: { WORKDIR: "" } }) : await this.lcall("copy", { src: this.locSel, dst: n });
+      this.msg = r.ok ? "" : r.error;
+      if (r.ok) this.locSel = n;
+    } else if (act === "delete") {
+      if (!window.confirm(`Delete locale ${this.locSel}?`)) return;
+      r = await this.lcall("delete", { name: this.locSel });
+      this.msg = r.ok ? "" : r.error;
+      if (r.ok) this.locSel = null;
+    }
+    if (["save", "select", "new", "copy", "delete"].includes(act)) {
+      const keep = this.locSel;
+      const l = await this.lcall("list");
+      if (l.ok) {
+        this.loc = l;
+        if (act === "select" || !keep || !l.locales.some((x) => x.name === keep)) this.locLoad(keep && l.locales.some((x) => x.name === keep) ? keep : l.active);
+        else this.locLoad(keep);
+      }
+    }
     this.render();
   }
 
@@ -60,7 +133,25 @@ export class ConfigPanel {
     const tab = (id, label) =>
       `<button data-sub="${id}" class="rounded-md px-3 py-1 font-medium ${this.sub === id ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800"}">${label}</button>`;
     let body = "";
-    if (this.sub === "agents") {
+    if (this.sub === "locales") {
+      const L = this.loc;
+      if (!L) body = '<div class="text-slate-500">Loading...</div>';
+      else {
+        const sel = this.locSel;
+        const isAct = sel === L.active;
+        const b = "rounded-md border border-slate-600 px-3 py-1 hover:bg-slate-800 disabled:opacity-40";
+        body = `${L.restart_needed ? `<div id="locRestartNeeded" class="mb-3 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-200">Restart needed: the runner still uses locale <b>${esc(L.loaded)}</b>. Open System and press Restart to use <b>${esc(L.active)}</b>. <button data-loc="restart" class="ml-2 rounded bg-rose-600 px-2 py-0.5 text-white hover:bg-rose-500">Restart</button></div>` : ""}
+          <div class="mb-3 flex flex-wrap gap-2">${L.locales
+            .map((x) => `<button data-loc="pick" data-name="${esc(x.name)}" class="loc-entry rounded-lg border px-3 py-1.5 ${x.active ? "loc-active border-emerald-500 bg-emerald-500/15 text-emerald-300" : "border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"} ${x.name === sel ? "ring-2 ring-sky-500" : ""}">${esc(x.name)}${x.active ? " (active)" : ""}</button>`)
+            .join("")}</div>
+          <div class="mb-3 flex flex-wrap gap-2"><button data-loc="new" class="${b}">New</button><button data-loc="copy" class="${b}">Copy</button>
+            <button data-loc="select" ${dis} ${isAct ? "disabled" : ""} title="${esc(why)}" class="${b}">Select</button><button data-loc="delete" ${isAct ? "disabled" : ""} class="${b}">Delete</button></div>
+          <div id="locRows" class="flex flex-col gap-1">${this.rows
+            .map(([k, v], i) => `<div class="loc-row flex gap-2"><input class="loc-key w-48 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono" value="${esc(k)}" placeholder="KEY"><input class="loc-val flex-1 rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono" value="${esc(v)}" placeholder="value"><button data-loc="delrow" data-idx="${i}" class="${b}">Remove</button></div>`)
+            .join("")}</div>
+          <div class="mt-2 flex gap-2"><button data-loc="addrow" class="${b}">Add variable</button><button data-loc="save" class="rounded-md bg-emerald-600 px-3 py-1 text-white hover:bg-emerald-500">Save</button></div>`;
+      }
+    } else if (this.sub === "agents") {
       const dd = this.data;
       body = dd
         ? `${dd.restart_needed ? `<div id="cfgRestartNeeded" class="mb-3 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-200">Restart needed: the runner still uses <b>${esc(dd.loaded)}</b>. Open System and press Restart to use <b>${esc(dd.active)}</b>.</div>` : ""}
@@ -79,7 +170,7 @@ export class ConfigPanel {
       body = `<button data-restart="1" ${dis} title="${esc(why)}" id="cfgRestart" class="rounded-md bg-rose-600 px-4 py-1.5 font-medium text-white hover:bg-rose-500 disabled:opacity-40">Restart</button>
         <div class="mt-2 text-xs text-slate-400">Restarts the runner and the bots. ${esc(why)}</div>`;
     }
-    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab("agents", "Agent configuration")}${tab("system", "System")}</div>
+    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab("agents", "Agent configuration")}${tab("locales", "Locales")}${tab("system", "System")}</div>
       ${body}${this.msg ? `<div id="cfgMsg" class="mt-3 text-xs text-slate-300">${esc(this.msg)}</div>` : ""}</div>`;
   }
 }

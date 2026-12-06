@@ -1405,6 +1405,9 @@
   .ring-emerald-300 {
     --tw-ring-color: var(--color-emerald-300);
   }
+  .ring-sky-500 {
+    --tw-ring-color: var(--color-sky-500);
+  }
   .outline {
     outline-style: var(--tw-outline-style);
     outline-width: 1px;
