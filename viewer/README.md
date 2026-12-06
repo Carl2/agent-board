@@ -81,6 +81,12 @@ Opens by itself when the General draws a diagram; `[[diagram:id]]` in a General 
 - Pictures are rendered on the server and the SVG is sanitised again in the page (no links, scripts or handlers).
 - Browser test: `test/run-design-test.sh` (throwaway NATS, headless Chrome, no LLM).
 
+## Sprocket menu (settings)
+
+The sprocket button next to the tabs opens two entries:
+- **Agent configuration** lists the configs in `runner/agents/` (via `ops.config.list`), each with its bots: name, model, tier, enabled. Click one to make it active (`ops.config.select`); the active one is green. A "Restart needed" notice shows while the runner still runs another config. Selecting is greyed out while any bot is working.
+- **System** has a **Restart** button (`ops.config.restart`), also greyed out while any bot is working.
+
 ## Files tab
 
 Browse the code of any branch (this run's feature branch and the bots' branches first, then the real repo's branches). Nothing here
