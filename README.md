@@ -55,6 +55,19 @@ Once the requirements below are installed (and, the first time, `npm install && 
 Open http://127.0.0.1:8090/. Closing the terminal or your editor does not stop it; logs and pids are in `.run/` and `runner/logs/`.
 The steps below are what `start.sh` does, one by one.
 
+### Locales
+
+Locales hold project- or machine-specific environment variables such as `WORKDIR` and tool paths. Use **Settings → Locales** to
+select, create, copy, edit or delete one. Selecting or editing a locale requires **System → Restart** to apply it; restart is
+available when no agents are working. `start.sh` reads `runner/locale.active` (default: `default`) and exports variables from
+`runner/locales/<name>.env` to the runner and its agents. It does not change the active selection.
+
+For manual setup, copy `runner/locales/default.env.example` to `runner/locales/default.env` and edit the `KEY=VALUE` lines.
+The locale files and active selection are not tracked by git. If `default.env` is missing, an existing `local.env` is copied
+there once without replacing it. Variables already set in the shell take precedence; `WORKDIR` supplies `AGENTBOARD_WORKDIR`
+unless that variable is already set. The locale workspace overrides the agent configuration's `workdir`.
+`IDF_SRC` is the ESP-IDF path used by `idf-env.sh` (which also supports its legacy `local.env` fallback when used directly).
+
 ```sh
 # 1. NATS (edit store_dir in nats.conf first; it also opens a WebSocket on 8081 for the viewer)
 nats-server -c nats.conf
