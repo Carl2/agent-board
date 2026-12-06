@@ -1,6 +1,7 @@
 """Agents configs: runner/agents/<name>.json, the active name in runner/agents.active (default `default`).
 .venv/bin/python -m unittest tests.test_agentcfg"""
 import json
+import os
 import re
 from pathlib import Path
 
@@ -32,8 +33,10 @@ def load(here, name=None):
 def check(cfg):
     if not isinstance(cfg, dict) or not isinstance(cfg.get("agents"), dict) or not cfg["agents"]:
         raise ValueError("no agents")
-    if not isinstance(cfg.get("workdir"), str) or not isinstance(cfg.get("providers"), dict):
-        raise ValueError("workdir or providers missing")
+    if "workdir" in cfg and not isinstance(cfg["workdir"], str):
+        raise ValueError("workdir must be text")
+    if not isinstance(cfg.get("providers"), dict):
+        raise ValueError("providers missing")
     for n, a in cfg["agents"].items():
         if not isinstance(a, dict) or "role" not in a or "model" not in a:
             raise ValueError(f"agent '{n}' needs role and model")
@@ -42,7 +45,7 @@ def check(cfg):
 def summary(name, cfg):
     return {
         "name": name,
-        "workdir": cfg["workdir"],
+        "workdir": os.environ.get("AGENTBOARD_WORKDIR") or cfg.get("workdir", ""),
         "providers": {k: v.get("label", k) for k, v in cfg["providers"].items()},
         "bots": [{"name": n, "model": a["model"], "tier": a.get("tier"), "enabled": a.get("enabled", True), "role": a["role"]}
                  for n, a in cfg["agents"].items()],

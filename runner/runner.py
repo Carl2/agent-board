@@ -30,6 +30,7 @@ import agentcfg
 import diagrams
 import files
 import flow
+import locales
 import userwork
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js.errors import BucketNotFoundError, NotFoundError
@@ -50,11 +51,12 @@ def now_ms():
     return int(time.time() * 1000)
 
 
-LOADED = {"name": None}
+LOADED = {"name": None, "locale": None}
 
 
 def load_config():
     LOADED["name"] = agentcfg.active_name(HERE)
+    LOADED["locale"] = locales.active_name(HERE)
     return agentcfg.load(HERE, LOADED["name"])
 
 
@@ -66,13 +68,35 @@ async def config_op(js, op, req):
     if op == "select":
         return agentcfg.select(HERE, loaded, busy, req.get("name"))
     if op == "restart":
-        if busy:
-            return {"ok": False, "error": f"{', '.join(busy)} is working right now. Wait until it is idle."}
-        team = HERE / "team.sh"
-        subprocess.Popen(["bash", "-c", f'sleep 1; "{team}" stop; "{team}" start'], start_new_session=True,
-                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        return {"ok": True, "restarting": True}
+        return restart_team(busy)
     return {"ok": False, "error": f"unknown operation config.{op}"}
+
+
+async def locale_op(js, op, req):
+    busy = await working_agents(js)
+    loaded = LOADED["locale"] or locales.active_name(HERE)
+    if op == "list":
+        return locales.listing(HERE, loaded, busy)
+    if op == "select":
+        return locales.select(HERE, loaded, busy, req.get("name"))
+    if op == "save":
+        return locales.save(HERE, req.get("name"), req.get("vars"))
+    if op == "copy":
+        return locales.copy(HERE, req.get("src"), req.get("dst"))
+    if op == "delete":
+        return locales.delete(HERE, req.get("name"))
+    if op == "restart":
+        return restart_team(busy)
+    return {"ok": False, "error": f"unknown operation locale.{op}"}
+
+
+def restart_team(busy):
+    if busy:
+        return {"ok": False, "error": f"{', '.join(busy)} is working right now. Wait until it is idle."}
+    team = HERE / "team.sh"
+    subprocess.Popen(["bash", "-c", f'sleep 1; "{team}" stop; "{team}" start'], start_new_session=True,
+                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    return {"ok": True, "restarting": True}
 
 
 # ---------------------------------------------------------------- infrastructure
@@ -166,7 +190,7 @@ class SkipWake(Exception):
 
 
 def workdir(cfg):
-    return Path(os.environ.get("AGENTBOARD_WORKDIR", cfg["workdir"]))
+    return Path(os.environ.get("AGENTBOARD_WORKDIR") or cfg.get("workdir") or ".")
 
 
 def run_git(repo, *args):
@@ -589,6 +613,8 @@ async def serve_ops(nc, js, cfg):
                 res = await archive_and_reset(js, cfg)
             elif msg.subject.startswith("ops.config."):
                 res = await config_op(js, msg.subject.split(".", 2)[2], req)
+            elif msg.subject.startswith("ops.locale."):
+                res = await locale_op(js, msg.subject.split(".", 2)[2], req)
             elif msg.subject.startswith("ops.user."):
                 res = await user_op(js, cfg, msg.subject.split(".", 2)[2], req)
             elif msg.subject.startswith("ops.files."):
