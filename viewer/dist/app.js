@@ -9465,7 +9465,7 @@ var Store = class {
 function isTaskKey(key) {
   return key.startsWith(TASK_PREFIX);
 }
-var RESERVED = ["task.", "spec", "review.", "decision.", "feedback.", "git.", "diagram.", "design.", "userwork"];
+var RESERVED = ["task.", "spec", "review.", "gate.", "decision.", "feedback.", "git.", "diagram.", "design.", "userwork"];
 function isAgentBoard(key) {
   return key !== "run" && !RESERVED.some((r) => key === r || key.startsWith(r.endsWith(".") ? r : r + "."));
 }
@@ -9481,7 +9481,7 @@ function agentsOf(events, extra = []) {
       set.add(ev.key);
     }
   }
-  const list = [...set];
+  const list = [...set].filter((name2) => !name2.startsWith("gate."));
   for (const name2 of ["general", "user"]) {
     const i2 = list.indexOf(name2);
     if (i2 > 0) list.unshift(...list.splice(i2, 1));
@@ -42073,6 +42073,46 @@ function pendingDecision(task) {
 function reviewCount(tasks) {
   return [...tasks.values()].filter((t2) => t2.status === "in_review" && !pendingDecision(t2)).length;
 }
+function gateFailures(tasks) {
+  const out = [];
+  for (const t2 of tasks.values()) {
+    if (t2.status === "merged") continue;
+    const g = latestBoard("gate." + t2.id);
+    if (g && !g.ok) out.push({ task: t2, gate: g });
+  }
+  return out;
+}
+function gateDetails(g) {
+  return (g.results ?? []).map((r) => `<details ${r.ok ? "" : "open"} class="mb-1 rounded border border-slate-800 bg-slate-950/60"><summary class="cursor-pointer px-2 py-1.5 ${r.ok ? "text-emerald-300" : "text-rose-300"}">${r.ok ? "&#10003;" : "&#10007;"} ${esc(r.step)} <span class="font-mono text-slate-500">${esc(r.cmd)}</span></summary><pre class="max-h-48 overflow-auto whitespace-pre-wrap px-2 pb-2 font-mono text-[11px] text-slate-400">${esc(r.tail)}</pre></details>`).join("");
+}
+var GATE_HINT = "Either the code is broken, or the command is wrong for this project (wrong folder, a tool that is not on PATH, a missing environment setup). Commands run from the root of the developer's clone. Fix the build command and the test command in the Project tab if they are wrong; the developer then delivers again.";
+var gateSeenKey = "agentboard.viewer.gateSeen";
+function gateSeen() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(gateSeenKey) ?? "[]"));
+  } catch {
+    return /* @__PURE__ */ new Set();
+  }
+}
+function showGatePopup(tasks) {
+  const fails = gateFailures(tasks);
+  const seen = gateSeen();
+  const fresh = fails.filter(({ task, gate }) => !seen.has(`${activeProject}:${task.id}:${gate.ts}`));
+  if (!fresh.length || !$("gateModal").classList.contains("hidden")) return;
+  $("gmTitle").textContent = "\u26A0 Build or tests failed: nothing to review yet";
+  $("gmProject").classList.remove("hidden");
+  $("gmBody").innerHTML = `<p class="mb-3 text-slate-300">${GATE_HINT}</p>` + fresh.map(({ task, gate }) => `<div class="mb-3"><div class="mb-1 font-semibold text-slate-200">${esc(task.id)} &middot; ${esc(task.title ?? "")} <span class="font-normal text-slate-500">(${esc(gate.bot)}, ${fmtTime(gate.ts).slice(0, 8)})</span></div>${gateDetails(gate)}</div>`).join("");
+  for (const { task, gate } of fresh) seen.add(`${activeProject}:${task.id}:${gate.ts}`);
+  localStorage.setItem(gateSeenKey, JSON.stringify([...seen].slice(-200)));
+  $("gateModal").classList.remove("hidden");
+}
+function showTaskGate(task) {
+  const gate = latestBoard("gate." + task.id);
+  $("gmTitle").textContent = `${task.id} \xB7 ${task.title ?? ""} \u2014 ${!gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed"}`;
+  $("gmBody").innerHTML = gate ? gateDetails(gate) || '<p class="text-slate-400">No output was recorded.</p>' : '<p class="text-slate-400">No gate result yet.</p>';
+  $("gmProject").classList.toggle("hidden", !gate || !!gate.ok);
+  $("gateModal").classList.remove("hidden");
+}
 function diagramsFromEvents() {
   const map = /* @__PURE__ */ new Map();
   let state = null;
@@ -42186,12 +42226,18 @@ function renderPlan(tasks) {
         <div class="text-slate-300">Feature branch <span class="font-mono text-slate-100">${esc(run.feature)}</span> &middot; review each task: <b>${run.review ? "yes" : "no"}</b> &middot; ${esc(run.status)}</div>
         ${run.status === "delivered" ? `<div class="mt-1 text-emerald-200">Delivered into your repo. Your working tree was not touched. To merge it yourself:</div><pre class="mt-1 rounded bg-slate-950 px-2 py-1 font-mono text-slate-200">cd ${esc(proj?.repo ?? "<repo>")} &amp;&amp; git merge ${esc(run.feature)}</pre>` : ""}
       </div>` : "";
+  const gateBox = gateFailures(tasks).map(({ task, gate }) => `<div class="mb-2 rounded-md border border-rose-500/50 bg-rose-500/10 p-2.5 text-[11px]">
+        <div class="font-semibold text-rose-300">&#9888; ${esc(task.id)}: build or tests failed, so it cannot be reviewed yet</div>
+        <div class="mt-1 text-slate-300">${GATE_HINT}</div>
+        <div class="mt-2">${gateDetails(gate)}</div>
+        <button data-gate-project class="mt-1 rounded bg-sky-600 px-2.5 py-1 font-semibold text-white hover:bg-sky-500">Open the Project tab</button>
+      </div>`).join("");
   if (planMode === "graph") {
-    box.innerHTML = runBox + toggle + '<div id="planGraphHost" class="rounded-md bg-white p-2 text-xs text-slate-500">drawing\u2026</div>';
+    box.innerHTML = runBox + gateBox + toggle + '<div id="planGraphHost" class="rounded-md bg-white p-2 text-xs text-slate-500">drawing\u2026</div>';
     drawPlanGraph(list);
     return;
   }
-  box.innerHTML = runBox + toggle + list.map((t2) => {
+  box.innerHTML = runBox + gateBox + toggle + list.map((t2) => {
     const deps = Array.isArray(t2.depends_on) && t2.depends_on.length ? `after ${t2.depends_on.map(esc).join(", ")}` : "can start right away";
     const owns = Array.isArray(t2.owns) && t2.owns.length ? t2.owns.map((o) => `<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">${esc(o)}</span>`).join(" ") : "";
     const bot = t2.assignee ? info.get(t2.assignee) : null;
@@ -42199,6 +42245,9 @@ function renderPlan(tasks) {
     const max = Number(t2.max_rounds) || 0;
     const round = Number(t2.round) || 0;
     const hasReview = !!latestBoard("review." + t2.id);
+    const gate = latestBoard("gate." + t2.id);
+    const gateLabel = !gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed";
+    const gateColor = !gate ? "bg-slate-500" : gate.ok ? "bg-emerald-500" : "bg-rose-500";
     const pending = pendingDecision(t2);
     const stale = pending && Date.now() - pending.ts > 6e4;
     const reviewBtn = pending && !stale ? `<span class="text-[11px] text-slate-400">${pending.decision === "approved" ? "Approved: the General is merging\u2026" : "Changes requested: sent to the developer\u2026"}</span>` : t2.status === "in_review" ? `<button data-review="${esc(t2.id)}" class="rounded bg-fuchsia-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-fuchsia-500">${stale ? "Send decision again" : "Review"}</button>` : hasReview ? `<button data-review="${esc(t2.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">View diff</button>` : "";
@@ -42206,6 +42255,7 @@ function renderPlan(tasks) {
           <div class="flex items-start gap-2">
             <span class="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-semibold">${esc(t2.id)}</span>
             <span class="flex-1 text-sm leading-snug">${esc(t2.title ?? "")}</span>
+            <button type="button" data-gate="${esc(t2.id)}" title="${gateLabel}" aria-label="${esc(t2.id)}: ${gateLabel}" class="mt-1 size-4 shrink-0 rounded-sm ${gateColor} hover:ring-2 hover:ring-white focus-visible:ring-2 focus-visible:ring-white"></button>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t2.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t2.status] ?? t2.status ?? "planned")}</span>
           </div>
           <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t2.owner] ?? "text-slate-300"}">${esc(t2.owner ?? "?")}</span>${diffChip(t2)}${assignee} &middot; ${deps}${t2.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t2.branch)}</span>` : ""}${t2.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t2.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
@@ -42269,7 +42319,7 @@ function renderLog() {
         } catch {
           return "";
         }
-      })())}</span>` : ev.key === "design.state" ? `<span class="font-medium">&#9670; design</span> <span class="text-slate-400">${ev.value.includes('"approved": true') || ev.value.includes('"approved":true') ? "approved" : "needs a look"}</span>` : ev.key.startsWith("review.") || ev.key.startsWith("feedback.") || ev.key.startsWith("decision.") ? `<span class="font-medium">&#9670; ${esc(ev.key.split(".")[0])}</span> <span class="text-slate-400">${esc(ev.key.split(".")[1])}</span>` : ev.key === "spec.state" ? `<span class="font-medium">&#9670; spec</span> <span class="text-slate-400">${ev.value.includes('"ready": true') || ev.value.includes('"ready":true') ? "marked ready" : "back to draft"}</span>` : `<span class="font-medium">&#9670; ${esc(ev.key)}</span> <span class="text-slate-500">rev ${ev.rev}</span> <span class="text-slate-400">${esc(ev.value.replaceAll("\n", " ").slice(0, 48))}</span>`;
+      })())}</span>` : ev.key === "design.state" ? `<span class="font-medium">&#9670; design</span> <span class="text-slate-400">${ev.value.includes('"approved": true') || ev.value.includes('"approved":true') ? "approved" : "needs a look"}</span>` : ev.key.startsWith("review.") || ev.key.startsWith("gate.") || ev.key.startsWith("feedback.") || ev.key.startsWith("decision.") ? `<span class="font-medium">&#9670; ${esc(ev.key.split(".")[0])}</span> <span class="text-slate-400">${esc(ev.key.split(".")[1])}</span>` : ev.key === "spec.state" ? `<span class="font-medium">&#9670; spec</span> <span class="text-slate-400">${ev.value.includes('"ready": true') || ev.value.includes('"ready":true') ? "marked ready" : "back to draft"}</span>` : `<span class="font-medium">&#9670; ${esc(ev.key)}</span> <span class="text-slate-500">rev ${ev.rev}</span> <span class="text-slate-400">${esc(ev.value.replaceAll("\n", " ").slice(0, 48))}</span>`;
       return `<div data-jump="${i2}" data-row="${i2}" class="flex cursor-pointer items-baseline gap-2 truncate rounded px-2 py-1 hover:bg-slate-800">
           <span class="text-slate-500 tabular-nums">${fmtTime(ev.t).slice(0, 8)}</span>${text}</div>`;
     }).join("");
@@ -42297,7 +42347,9 @@ function refresh() {
   graph.update({ agents, edges: edgesOf(events), boards: cardBoards, selected: selAgent, info });
   seq.update({ events, agents, pos, info });
   renderTasks(state.tasks);
-  renderPlan(stateAt(events, events.length).tasks);
+  const planTasks = stateAt(events, events.length).tasks;
+  renderPlan(planTasks);
+  showGatePopup(planTasks);
   renderProjects();
   renderBranches();
   const dg = diagramsFromEvents();
@@ -42619,7 +42671,22 @@ function openReview(id2) {
   const tasks = stateAt(store.events, store.events.length).tasks;
   const task = tasks.get("task." + id2) ?? [...tasks.values()].find((t2) => t2.id === id2);
   const rv = latestBoard("review." + id2);
-  if (!task || !rv) return;
+  if (!task) return;
+  if (!rv) {
+    reviewing = null;
+    const fb = latestBoard("feedback." + id2);
+    const gt = latestBoard("gate." + id2);
+    $("revTitle").textContent = `${id2} \xB7 ${task.title ?? ""}`;
+    $("revMeta").textContent = `status: ${task.status ?? "?"}`;
+    $("revBody").innerHTML = `<div class="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">The developer has not delivered this task yet, so there is no diff to review here. Delivery pushes the branch only after the build and tests pass; if they fail, the work stays committed in the developer's own clone.</div>${gt && !gt.ok ? `<div class="mb-1 mt-3 font-semibold text-rose-300">Build or tests failed</div><div class="mb-2 text-slate-400">${GATE_HINT}</div>${gateDetails(gt)}` : ""}${fb ? `<div class="mb-1 mt-3 font-semibold text-slate-300">Last message from ${esc(fb.from ?? "the bot")} (${esc(fb.kind ?? "feedback")})</div><pre class="whitespace-pre-wrap rounded border border-slate-800 bg-slate-950/60 p-2 font-mono text-[11px] text-slate-300">${esc(fb.comment ?? "")}</pre>` : ""}`;
+    $("revApprove").disabled = true;
+    $("revChanges").disabled = true;
+    $("revComment").disabled = true;
+    $("revComment").value = "";
+    $("revMsg").textContent = "Ask the General in the chat to get this task delivered again.";
+    $("reviewModal").classList.remove("hidden");
+    return;
+  }
   reviewing = { id: id2, task };
   const meta2 = infoMap().get(rv.bot);
   $("revTitle").textContent = `${id2} \xB7 ${task.title ?? ""}`;
@@ -42830,10 +42897,23 @@ function initControls() {
   $("chatExecute").addEventListener("click", executeChat);
   $("execCancel").addEventListener("click", () => $("execModal").classList.add("hidden"));
   $("execGo").addEventListener("click", confirmExecute);
+  const closeGate = () => $("gateModal").classList.add("hidden");
+  $("gmClose").addEventListener("click", closeGate);
+  $("gmClose2").addEventListener("click", closeGate);
+  $("gmProject").addEventListener("click", () => {
+    closeGate();
+    setTab("project");
+  });
   $("revClose").addEventListener("click", () => $("reviewModal").classList.add("hidden"));
   $("revApprove").addEventListener("click", () => decide("approved"));
   $("revChanges").addEventListener("click", () => decide("changes_requested"));
   $("planBox").addEventListener("click", (e) => {
+    if (e.target.closest("[data-gate-project]")) setTab("project");
+    const gate = e.target.closest("[data-gate]");
+    if (gate) {
+      const task = stateAt(store.events, store.events.length).tasks.get("task." + gate.dataset.gate);
+      if (task) showTaskGate(task);
+    }
     const b = e.target.closest("[data-review]");
     if (b) openReview(b.dataset.review);
   });
@@ -42841,6 +42921,7 @@ function initControls() {
     if (e.key === "Escape") {
       $("execModal").classList.add("hidden");
       $("reviewModal").classList.add("hidden");
+      $("gateModal").classList.add("hidden");
     }
   });
   $("conn").addEventListener("submit", (e) => {
