@@ -12,6 +12,7 @@ nats-data/
 
 # settings for this machine (copy local.env.example)
 local.env
+runner/locale.active
 
 # editor leftovers
 \#*#
