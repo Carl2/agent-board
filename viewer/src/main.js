@@ -4,6 +4,7 @@ import { Graph } from "./graph.js";
 import { Sequence } from "./sequence.js";
 import { renderActivity, shortModel } from "./activity.js";
 import { BranchGraph, describeCommit } from "./branches.js";
+import { ConfigPanel } from "./config.js";
 import { FilesPanel } from "./files.js";
 import { DesignPanel, planToPlantUml, renderPlantUml, showSvg } from "./design.js";
 
@@ -76,6 +77,7 @@ function softRefresh() {
 
 function onRegistry(entry) {
   registry.set(entry.name, entry);
+  if (tab === "config") configPanel.render();
   softRefresh();
 }
 
@@ -358,6 +360,12 @@ const designPanel = new DesignPanel({
   onComment: (text, ref) => sendText(text, ref),
   onSave: (rec) => conn.saveDiagram(rec).catch((e) => { notice = "could not save the diagram: " + e.message; renderChat(); }),
   onApprove: (revs) => conn.approveDesign({ revs }).catch((e) => { notice = "could not approve: " + e.message; renderChat(); }),
+});
+
+const configPanel = new ConfigPanel({
+  root: document.getElementById("viewConfig"),
+  conn: () => conn,
+  busy: () => [...registry.values()].filter((e) => entryOnline(e) && e.status && e.status !== "idle").map((e) => e.name),
 });
 
 const filesPanel = new FilesPanel({
@@ -727,6 +735,7 @@ function setTab(next) {
   $("viewProject").classList.toggle("hidden", tab !== "project");
   $("viewBranches").classList.toggle("hidden", tab !== "branches");
   $("viewFiles").classList.toggle("hidden", tab !== "files");
+  $("viewConfig").classList.toggle("hidden", tab !== "config");
   const on = "rounded-md bg-slate-700 px-3 py-1 font-medium text-white";
   const off = "rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800";
   $("tabBoard").className = tab === "board" ? on : off;
@@ -734,6 +743,8 @@ function setTab(next) {
   $("tabProject").className = tab === "project" ? on : off;
   $("tabBranches").className = tab === "branches" ? on : off;
   $("tabFiles").className = tab === "files" ? on : off;
+  $("tabConfig").className = tab === "config" ? on : off;
+  if (tab === "config") configPanel.show();
   if (tab === "files") filesPanel.show();
   if (tab === "chat") {
     unread = 0;
@@ -1094,6 +1105,7 @@ function initControls() {
   $("tabProject").addEventListener("click", () => setTab("project"));
   $("tabBranches").addEventListener("click", () => setTab("branches"));
   $("tabFiles").addEventListener("click", () => setTab("files"));
+  $("tabConfig").addEventListener("click", () => setTab("config"));
   setupSplitter();
   $("rtReq").addEventListener("click", () => {
     rightTab = "req";
