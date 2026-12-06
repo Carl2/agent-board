@@ -483,6 +483,7 @@ async def done(ctx, tid):
         print("DOCUMENT CHECK FAILED. Fix this, commit, and run `board done` again:\n- " + "\n- ".join(problems), file=sys.stderr)
         return 1
     ok, results = gate(ctx.project, repo)
+    await ctx.put(f"gate.{tid}", {"task": tid, "bot": ctx.agent, "round": task.get("round", 0), "ok": ok, "results": results, "ts": int(time.time() * 1000)})
     if not ok:
         print("BUILD/TEST GATE FAILED. Fix it, commit, and run `board done` again.\n" + gate_text(results), file=sys.stderr)
         return 1

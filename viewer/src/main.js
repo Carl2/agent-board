@@ -313,6 +313,49 @@ function reviewCount(tasks) {
   return [...tasks.values()].filter((t) => t.status === "in_review" && !pendingDecision(t)).length;
 }
 
+// The latest delivery attempt of each unmerged task whose build or tests failed.
+function gateFailures(tasks) {
+  const out = [];
+  for (const t of tasks.values()) {
+    if (t.status === "merged") continue;
+    const g = latestBoard("gate." + t.id);
+    if (g && !g.ok) out.push({ task: t, gate: g });
+  }
+  return out;
+}
+
+function gateDetails(g) {
+  return (g.results ?? [])
+    .map((r) => `<details ${r.ok ? "" : "open"} class="mb-1 rounded border border-slate-800 bg-slate-950/60"><summary class="cursor-pointer px-2 py-1.5 ${r.ok ? "text-emerald-300" : "text-rose-300"}">${r.ok ? "&#10003;" : "&#10007;"} ${esc(r.step)} <span class="font-mono text-slate-500">${esc(r.cmd)}</span></summary><pre class="max-h-48 overflow-auto whitespace-pre-wrap px-2 pb-2 font-mono text-[11px] text-slate-400">${esc(r.tail)}</pre></details>`)
+    .join("");
+}
+
+const GATE_HINT = "Either the code is broken, or the command is wrong for this project (wrong folder, a tool that is not on PATH, a missing environment setup). Commands run from the root of the developer's clone. Fix the build command and the test command in the Project tab if they are wrong; the developer then delivers again.";
+
+const gateSeenKey = "agentboard.viewer.gateSeen";
+function gateSeen() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(gateSeenKey) ?? "[]"));
+  } catch {
+    return new Set();
+  }
+}
+
+function showGatePopup(tasks) {
+  const fails = gateFailures(tasks);
+  const seen = gateSeen();
+  const fresh = fails.filter(({ task, gate }) => !seen.has(`${activeProject}:${task.id}:${gate.ts}`));
+  if (!fresh.length || !$("gateModal").classList.contains("hidden")) return;
+  $("gmBody").innerHTML =
+    `<p class="mb-3 text-slate-300">${GATE_HINT}</p>` +
+    fresh
+      .map(({ task, gate }) => `<div class="mb-3"><div class="mb-1 font-semibold text-slate-200">${esc(task.id)} &middot; ${esc(task.title ?? "")} <span class="font-normal text-slate-500">(${esc(gate.bot)}, ${fmtTime(gate.ts).slice(0, 8)})</span></div>${gateDetails(gate)}</div>`)
+      .join("");
+  for (const { task, gate } of fresh) seen.add(`${activeProject}:${task.id}:${gate.ts}`);
+  localStorage.setItem(gateSeenKey, JSON.stringify([...seen].slice(-200)));
+  $("gateModal").classList.remove("hidden");
+}
+
 
 // ---- design diagrams
 
@@ -434,13 +477,22 @@ function renderPlan(tasks) {
         ${run.status === "delivered" ? `<div class="mt-1 text-emerald-200">Delivered into your repo. Your working tree was not touched. To merge it yourself:</div><pre class="mt-1 rounded bg-slate-950 px-2 py-1 font-mono text-slate-200">cd ${esc(proj?.repo ?? "<repo>")} &amp;&amp; git merge ${esc(run.feature)}</pre>` : ""}
       </div>`
     : "";
+  const gateBox = gateFailures(tasks)
+    .map(({ task, gate }) => `<div class="mb-2 rounded-md border border-rose-500/50 bg-rose-500/10 p-2.5 text-[11px]">
+        <div class="font-semibold text-rose-300">&#9888; ${esc(task.id)}: build or tests failed, so it cannot be reviewed yet</div>
+        <div class="mt-1 text-slate-300">${GATE_HINT}</div>
+        <div class="mt-2">${gateDetails(gate)}</div>
+        <button data-gate-project class="mt-1 rounded bg-sky-600 px-2.5 py-1 font-semibold text-white hover:bg-sky-500">Open the Project tab</button>
+      </div>`)
+    .join("");
   if (planMode === "graph") {
-    box.innerHTML = runBox + toggle + '<div id="planGraphHost" class="rounded-md bg-white p-2 text-xs text-slate-500">drawing…</div>';
+    box.innerHTML = runBox + gateBox + toggle + '<div id="planGraphHost" class="rounded-md bg-white p-2 text-xs text-slate-500">drawing…</div>';
     drawPlanGraph(list);
     return;
   }
   box.innerHTML =
     runBox +
+    gateBox +
     toggle +
     list
       .map((t) => {
@@ -530,7 +582,7 @@ function renderLog() {
             ? `<span class="font-medium">&#9670; diagram</span> <span class="text-slate-400">${esc(ev.key.slice(8))} ${esc((() => { try { const r = JSON.parse(ev.value); return `rev ${r.rev} by ${r.by === "user" ? "you" : r.by}`; } catch { return ""; } })())}</span>`
             : ev.key === "design.state"
             ? `<span class="font-medium">&#9670; design</span> <span class="text-slate-400">${ev.value.includes('"approved": true') || ev.value.includes('"approved":true') ? "approved" : "needs a look"}</span>`
-            : ev.key.startsWith("review.") || ev.key.startsWith("feedback.") || ev.key.startsWith("decision.")
+            : ev.key.startsWith("review.") || ev.key.startsWith("gate.") || ev.key.startsWith("feedback.") || ev.key.startsWith("decision.")
             ? `<span class="font-medium">&#9670; ${esc(ev.key.split(".")[0])}</span> <span class="text-slate-400">${esc(ev.key.split(".")[1])}</span>`
             : ev.key === "spec.state"
             ? `<span class="font-medium">&#9670; spec</span> <span class="text-slate-400">${ev.value.includes('"ready": true') || ev.value.includes('"ready":true') ? "marked ready" : "back to draft"}</span>`
@@ -565,7 +617,9 @@ function refresh() {
   graph.update({ agents, edges: edgesOf(events), boards: cardBoards, selected: selAgent, info });
   seq.update({ events, agents, pos, info });
   renderTasks(state.tasks);
-  renderPlan(stateAt(events, events.length).tasks);
+  const planTasks = stateAt(events, events.length).tasks;
+  renderPlan(planTasks);
+  showGatePopup(planTasks);
   renderProjects();
   renderBranches();
   const dg = diagramsFromEvents();
@@ -923,7 +977,22 @@ function openReview(id) {
   const tasks = stateAt(store.events, store.events.length).tasks;
   const task = tasks.get("task." + id) ?? [...tasks.values()].find((t) => t.id === id);
   const rv = latestBoard("review." + id);
-  if (!task || !rv) return;
+  if (!task) return;
+  if (!rv) {
+    reviewing = null;
+    const fb = latestBoard("feedback." + id);
+    const gt = latestBoard("gate." + id);
+    $("revTitle").textContent = `${id} · ${task.title ?? ""}`;
+    $("revMeta").textContent = `status: ${task.status ?? "?"}`;
+    $("revBody").innerHTML = `<div class="rounded border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-200">The developer has not delivered this task yet, so there is no diff to review here. Delivery pushes the branch only after the build and tests pass; if they fail, the work stays committed in the developer\'s own clone.</div>${gt && !gt.ok ? `<div class="mb-1 mt-3 font-semibold text-rose-300">Build or tests failed</div><div class="mb-2 text-slate-400">${GATE_HINT}</div>${gateDetails(gt)}` : ""}${fb ? `<div class="mb-1 mt-3 font-semibold text-slate-300">Last message from ${esc(fb.from ?? "the bot")} (${esc(fb.kind ?? "feedback")})</div><pre class="whitespace-pre-wrap rounded border border-slate-800 bg-slate-950/60 p-2 font-mono text-[11px] text-slate-300">${esc(fb.comment ?? "")}</pre>` : ""}`;
+    $("revApprove").disabled = true;
+    $("revChanges").disabled = true;
+    $("revComment").disabled = true;
+    $("revComment").value = "";
+    $("revMsg").textContent = "Ask the General in the chat to get this task delivered again.";
+    $("reviewModal").classList.remove("hidden");
+    return;
+  }
   reviewing = { id, task };
   const meta = infoMap().get(rv.bot);
   $("revTitle").textContent = `${id} · ${task.title ?? ""}`;
@@ -1156,10 +1225,18 @@ function initControls() {
   $("chatExecute").addEventListener("click", executeChat);
   $("execCancel").addEventListener("click", () => $("execModal").classList.add("hidden"));
   $("execGo").addEventListener("click", confirmExecute);
+  const closeGate = () => $("gateModal").classList.add("hidden");
+  $("gmClose").addEventListener("click", closeGate);
+  $("gmClose2").addEventListener("click", closeGate);
+  $("gmProject").addEventListener("click", () => {
+    closeGate();
+    setTab("project");
+  });
   $("revClose").addEventListener("click", () => $("reviewModal").classList.add("hidden"));
   $("revApprove").addEventListener("click", () => decide("approved"));
   $("revChanges").addEventListener("click", () => decide("changes_requested"));
   $("planBox").addEventListener("click", (e) => {
+    if (e.target.closest("[data-gate-project]")) setTab("project");
     const b = e.target.closest("[data-review]");
     if (b) openReview(b.dataset.review);
   });
@@ -1167,6 +1244,7 @@ function initControls() {
     if (e.key === "Escape") {
       $("execModal").classList.add("hidden");
       $("reviewModal").classList.add("hidden");
+      $("gateModal").classList.add("hidden");
     }
   });
   $("conn").addEventListener("submit", (e) => {
