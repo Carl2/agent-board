@@ -16,9 +16,18 @@ The runner needs the same `HOME` as your opencode setup (providers and the Mac S
 ## Files
 
 - `agents/<name>.json`: configs (the active one is named in `agents.active`, git-ignored, default `default`; ops `config.list`, `config.select`, `config.restart`), each with agents (role, model, workspace) and provider labels shown in the viewer ("GitHub Copilot, cloud" / "Mac Studio, local llama.cpp").
+- `locales/<name>.env`: named project/machine environment settings; `locale.active` selects the name, defaulting to `default`.
+  Both are local, git-ignored settings. Copy `locales/default.env.example` to `locales/default.env` for manual setup.
 - `roles/common.md` and `roles/<role>.md`: the prompts. `common.md` is filled in from the active project (repo, base branch, notes).
 - `board.py` (`bin/board`): the tool the agents call. `board project add|use|list` manages projects from the shell.
 - `logs/`: raw `opencode run --format json` output per wake. `archive/`: runs saved by "Archive and reset".
+
+`../start.sh` reads the active locale at startup and exports its `KEY=VALUE` settings to the runner and agents; it never changes
+the selection. Shell environment variables win over locale values. `WORKDIR` maps to `AGENTBOARD_WORKDIR` if that variable is
+unset, overriding any `workdir` in the agent configuration. The first launch copies a legacy `../local.env` to
+`locales/default.env` if the latter does not exist. Use the viewer's **Locales** settings to select, edit, add, copy or delete
+locales, then **System → Restart** when agents are idle to apply changes. Direct invocations of `runner.py` or `team.sh` do not
+load a locale themselves; export the desired variables first or use `../start.sh`.
 
 ## One workspace per project
 

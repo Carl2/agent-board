@@ -4,7 +4,22 @@
 # (closing the terminal or the editor does not stop them). Logs and pids are in .run/.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$here/localenv.sh"
-load_local_env "$here/local.env"   # machine-specific settings (see local.env.example); the runners inherit them
+# Migrate the old settings once without replacing an existing default locale.
+locales="$here/runner/locales"
+if [ -f "$here/local.env" ] && [ ! -e "$locales/default.env" ]; then
+  mkdir -p "$locales"
+  cp -n "$here/local.env" "$locales/default.env"
+fi
+locale_name="$(cat "$here/runner/locale.active" 2>/dev/null)"
+locale_name="${locale_name:-default}"
+# Do not allow an active name to escape the locales directory.
+case "$locale_name" in
+  *[!A-Za-z0-9_-]*) echo "Invalid locale name; using default" >&2; locale_name=default ;;
+esac
+load_local_env "$locales/$locale_name.env"
+if [ -z "${AGENTBOARD_WORKDIR+x}" ] && [ -n "${WORKDIR+x}" ]; then
+  export AGENTBOARD_WORKDIR="$WORKDIR"
+fi
 run="$here/.run"
 mkdir -p "$run"
 
