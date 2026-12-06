@@ -114,6 +114,13 @@ checks the repo when you save. Activating one switches the whole view and the ag
 workspace (chat, spec, plan, tool calls); each project keeps its own history. It is refused while an agent is working. **Archive and reset** saves
 the whole run to `runner/archive/` and clears NATS (git is not touched).
 
+## Task prompt popup
+
+In the Plan tab, click a task's title to open its popup: editable description and acceptance, and a read-only preview of the
+prompt the bot gets (as built by `wake_details()` in `runner/runner.py`, plus the latest feedback on a rework). The bot reads
+description and acceptance from the task record. Save rewrites `task.<id>` with all other fields kept. Editing is only possible
+while the task is planned or sent back for changes; otherwise the popup is read-only.
+
 ## Build (only after changing `src/`)
 
 ```sh

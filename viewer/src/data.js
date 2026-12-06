@@ -182,6 +182,14 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text, ts: now() }));
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task, from: "user", kind: decision === "approved" ? "task_approved" : "changes_requested", round, n: now() }));
     },
+    // The human edits a task's description and acceptance: the same task record, every other field kept.
+    saveTask: async (id, fields) => {
+      const kv = await kvm.open(`boards_${current()}`);
+      const e = await kv.get(`task.${id}`);
+      if (!e || !e.value || !e.value.length) throw new Error(`task.${id} not found`);
+      const rec = { ...JSON.parse(new TextDecoder().decode(e.value)), ...fields };
+      await kv.put(`task.${id}`, JSON.stringify(rec));
+    },
     // The human edits a diagram: a new revision (by "user"), the approval resets, the General is woken.
     saveDiagram: async ({ id, title, kind, source, baseRev }) => {
       const ns = current();

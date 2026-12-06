@@ -165,3 +165,22 @@ export function fmtTime(t) {
 export function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 }
+
+// Tasks whose description and acceptance the human may still edit: not yet started, or sent back for rework.
+export const TASK_EDITABLE = ["planned", "changes_requested"];
+export function taskEditable(task) {
+  return TASK_EDITABLE.includes(task.status ?? "planned");
+}
+
+// The prompt a bot gets for a task: mirrors wake_details() in runner/runner.py.
+export function taskPrompt(task, fb) {
+  const tid = task.id;
+  const out = [
+    `## Your task: ${tid}${task.title ? ` - ${task.title}` : ""}`,
+    `Start with \`board read task.${tid}\` and \`board read feedback.${tid}\`, then work, commit, and run \`board done ${tid}\`.`,
+  ];
+  if (fb && fb.comment && task.status && task.status !== "planned") {
+    out.push(`## Latest instructions (${fb.kind}, round ${fb.round}, from ${fb.from})\n${fb.comment.length > 3500 ? fb.comment.slice(0, 3500) + "…" : fb.comment}`);
+  }
+  return out.join("\n\n");
+}

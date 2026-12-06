@@ -9390,6 +9390,14 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text, ts: now() }));
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task, from: "user", kind: decision === "approved" ? "task_approved" : "changes_requested", round, n: now() }));
     },
+    // The human edits a task's description and acceptance: the same task record, every other field kept.
+    saveTask: async (id2, fields) => {
+      const kv = await kvm.open(`boards_${current()}`);
+      const e = await kv.get(`task.${id2}`);
+      if (!e || !e.value || !e.value.length) throw new Error(`task.${id2} not found`);
+      const rec = { ...JSON.parse(new TextDecoder().decode(e.value)), ...fields };
+      await kv.put(`task.${id2}`, JSON.stringify(rec));
+    },
     // The human edits a diagram: a new revision (by "user"), the approval resets, the General is woken.
     saveDiagram: async ({ id: id2, title, kind, source, baseRev }) => {
       const ns = current();
@@ -9569,6 +9577,22 @@ function fmtTime(t2) {
 }
 function esc(s) {
   return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+}
+var TASK_EDITABLE = ["planned", "changes_requested"];
+function taskEditable(task) {
+  return TASK_EDITABLE.includes(task.status ?? "planned");
+}
+function taskPrompt(task, fb) {
+  const tid = task.id;
+  const out = [
+    `## Your task: ${tid}${task.title ? ` - ${task.title}` : ""}`,
+    `Start with \`board read task.${tid}\` and \`board read feedback.${tid}\`, then work, commit, and run \`board done ${tid}\`.`
+  ];
+  if (fb && fb.comment && task.status && task.status !== "planned") {
+    out.push(`## Latest instructions (${fb.kind}, round ${fb.round}, from ${fb.from})
+${fb.comment.length > 3500 ? fb.comment.slice(0, 3500) + "\u2026" : fb.comment}`);
+  }
+  return out.join("\n\n");
 }
 
 // src/graph.js
@@ -42106,6 +42130,32 @@ function showGatePopup(tasks) {
   localStorage.setItem(gateSeenKey, JSON.stringify([...seen].slice(-200)));
   $("gateModal").classList.remove("hidden");
 }
+var editingTask = null;
+function openTask(task) {
+  editingTask = task.id;
+  const ok = taskEditable(task);
+  $("tmTitle").textContent = `${task.id} \xB7 ${task.title ?? ""}`;
+  $("tmDesc").value = task.description ?? "";
+  $("tmAcc").value = task.acceptance ?? "";
+  for (const id2 of ["tmDesc", "tmAcc", "tmSave"]) $(id2).disabled = !ok;
+  $("tmLock").classList.toggle("hidden", ok);
+  $("tmLock").textContent = `Read-only: the task is "${TASK_LABEL[task.status] ?? task.status}". Editing is only possible while it is planned or sent back for changes.`;
+  $("tmPrompt").textContent = taskPrompt(task, latestBoard("feedback." + task.id));
+  $("tmErr").classList.add("hidden");
+  $("taskModal").classList.remove("hidden");
+}
+async function saveTask() {
+  const task = [...stateAt(store.events, store.events.length).tasks.values()].find((t2) => t2.id === editingTask);
+  if (!task || !taskEditable(task)) return;
+  try {
+    await conn.saveTask(task.id, { description: $("tmDesc").value, acceptance: $("tmAcc").value });
+    $("taskModal").classList.add("hidden");
+    editingTask = null;
+  } catch (e) {
+    $("tmErr").textContent = "Could not save: " + (e.message ?? e);
+    $("tmErr").classList.remove("hidden");
+  }
+}
 function showTaskGate(task) {
   const gate = latestBoard("gate." + task.id);
   $("gmTitle").textContent = `${task.id} \xB7 ${task.title ?? ""} \u2014 ${!gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed"}`;
@@ -42254,7 +42304,7 @@ function renderPlan(tasks) {
     return `<div class="mb-2 rounded-md border ${t2.status === "in_review" && !pending ? "border-fuchsia-500/60" : "border-slate-800"} bg-slate-950/60 p-2.5">
           <div class="flex items-start gap-2">
             <span class="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-semibold">${esc(t2.id)}</span>
-            <span class="flex-1 text-sm leading-snug">${esc(t2.title ?? "")}</span>
+            <button type="button" data-task="${esc(t2.id)}" class="flex-1 text-left text-sm leading-snug hover:underline">${esc(t2.title ?? "")}</button>
             <button type="button" data-gate="${esc(t2.id)}" title="${gateLabel}" aria-label="${esc(t2.id)}: ${gateLabel}" class="mt-1 size-4 shrink-0 rounded-sm ${gateColor} hover:ring-2 hover:ring-white focus-visible:ring-2 focus-visible:ring-white"></button>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t2.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t2.status] ?? t2.status ?? "planned")}</span>
           </div>
@@ -42904,6 +42954,9 @@ function initControls() {
     closeGate();
     setTab("project");
   });
+  $("tmClose").addEventListener("click", () => $("taskModal").classList.add("hidden"));
+  $("tmCancel").addEventListener("click", () => $("taskModal").classList.add("hidden"));
+  $("tmSave").addEventListener("click", saveTask);
   $("revClose").addEventListener("click", () => $("reviewModal").classList.add("hidden"));
   $("revApprove").addEventListener("click", () => decide("approved"));
   $("revChanges").addEventListener("click", () => decide("changes_requested"));
@@ -42914,6 +42967,11 @@ function initControls() {
       const task = stateAt(store.events, store.events.length).tasks.get("task." + gate.dataset.gate);
       if (task) showTaskGate(task);
     }
+    const tk = e.target.closest("[data-task]");
+    if (tk) {
+      const task = stateAt(store.events, store.events.length).tasks.get("task." + tk.dataset.task);
+      if (task) openTask(task);
+    }
     const b = e.target.closest("[data-review]");
     if (b) openReview(b.dataset.review);
   });
@@ -42922,6 +42980,7 @@ function initControls() {
       $("execModal").classList.add("hidden");
       $("reviewModal").classList.add("hidden");
       $("gateModal").classList.add("hidden");
+      $("taskModal").classList.add("hidden");
     }
   });
   $("conn").addEventListener("submit", (e) => {

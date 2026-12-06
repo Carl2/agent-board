@@ -1,5 +1,5 @@
 import { connect, nsOf } from "./data.js";
-import { Store, agentColor, agentsOf, edgesOf, esc, fmtTime, isTaskKey, kindColor, signalLabel, stateAt } from "./model.js";
+import { Store, agentColor, agentsOf, edgesOf, esc, fmtTime, isTaskKey, kindColor, signalLabel, stateAt, taskEditable, taskPrompt } from "./model.js";
 import { Graph } from "./graph.js";
 import { Sequence } from "./sequence.js";
 import { renderActivity, shortModel } from "./activity.js";
@@ -360,6 +360,34 @@ function showGatePopup(tasks) {
   $("gateModal").classList.remove("hidden");
 }
 
+let editingTask = null;
+function openTask(task) {
+  editingTask = task.id;
+  const ok = taskEditable(task);
+  $("tmTitle").textContent = `${task.id} · ${task.title ?? ""}`;
+  $("tmDesc").value = task.description ?? "";
+  $("tmAcc").value = task.acceptance ?? "";
+  for (const id of ["tmDesc", "tmAcc", "tmSave"]) $(id).disabled = !ok;
+  $("tmLock").classList.toggle("hidden", ok);
+  $("tmLock").textContent = `Read-only: the task is "${TASK_LABEL[task.status] ?? task.status}". Editing is only possible while it is planned or sent back for changes.`;
+  $("tmPrompt").textContent = taskPrompt(task, latestBoard("feedback." + task.id));
+  $("tmErr").classList.add("hidden");
+  $("taskModal").classList.remove("hidden");
+}
+
+async function saveTask() {
+  const task = [...stateAt(store.events, store.events.length).tasks.values()].find((t) => t.id === editingTask);
+  if (!task || !taskEditable(task)) return;
+  try {
+    await conn.saveTask(task.id, { description: $("tmDesc").value, acceptance: $("tmAcc").value });
+    $("taskModal").classList.add("hidden");
+    editingTask = null;
+  } catch (e) {
+    $("tmErr").textContent = "Could not save: " + (e.message ?? e);
+    $("tmErr").classList.remove("hidden");
+  }
+}
+
 function showTaskGate(task) {
   const gate = latestBoard("gate." + task.id);
   $("gmTitle").textContent = `${task.id} · ${task.title ?? ""} — ${!gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed"}`;
@@ -536,7 +564,7 @@ function renderPlan(tasks) {
         return `<div class="mb-2 rounded-md border ${t.status === "in_review" && !pending ? "border-fuchsia-500/60" : "border-slate-800"} bg-slate-950/60 p-2.5">
           <div class="flex items-start gap-2">
             <span class="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-semibold">${esc(t.id)}</span>
-            <span class="flex-1 text-sm leading-snug">${esc(t.title ?? "")}</span>
+            <button type="button" data-task="${esc(t.id)}" class="flex-1 text-left text-sm leading-snug hover:underline">${esc(t.title ?? "")}</button>
             <button type="button" data-gate="${esc(t.id)}" title="${gateLabel}" aria-label="${esc(t.id)}: ${gateLabel}" class="mt-1 size-4 shrink-0 rounded-sm ${gateColor} hover:ring-2 hover:ring-white focus-visible:ring-2 focus-visible:ring-white"></button>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t.status] ?? t.status ?? "planned")}</span>
           </div>
@@ -1258,6 +1286,9 @@ function initControls() {
     closeGate();
     setTab("project");
   });
+  $("tmClose").addEventListener("click", () => $("taskModal").classList.add("hidden"));
+  $("tmCancel").addEventListener("click", () => $("taskModal").classList.add("hidden"));
+  $("tmSave").addEventListener("click", saveTask);
   $("revClose").addEventListener("click", () => $("reviewModal").classList.add("hidden"));
   $("revApprove").addEventListener("click", () => decide("approved"));
   $("revChanges").addEventListener("click", () => decide("changes_requested"));
@@ -1268,6 +1299,11 @@ function initControls() {
       const task = stateAt(store.events, store.events.length).tasks.get("task." + gate.dataset.gate);
       if (task) showTaskGate(task);
     }
+    const tk = e.target.closest("[data-task]");
+    if (tk) {
+      const task = stateAt(store.events, store.events.length).tasks.get("task." + tk.dataset.task);
+      if (task) openTask(task);
+    }
     const b = e.target.closest("[data-review]");
     if (b) openReview(b.dataset.review);
   });
@@ -1276,6 +1312,7 @@ function initControls() {
       $("execModal").classList.add("hidden");
       $("reviewModal").classList.add("hidden");
       $("gateModal").classList.add("hidden");
+      $("taskModal").classList.add("hidden");
     }
   });
   $("conn").addEventListener("submit", (e) => {
