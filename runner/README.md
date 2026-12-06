@@ -15,7 +15,7 @@ The runner needs the same `HOME` as your opencode setup (providers and the Mac S
 
 ## Files
 
-- `agents.json`: agents (role, model, workspace) and provider labels shown in the viewer ("GitHub Copilot, cloud" / "Mac Studio, local llama.cpp").
+- `agents/<name>.json`: configs (the active one is named in `agents.active`, git-ignored, default `default`; ops `config.list`, `config.select`, `config.restart`), each with agents (role, model, workspace) and provider labels shown in the viewer ("GitHub Copilot, cloud" / "Mac Studio, local llama.cpp").
 - `roles/common.md` and `roles/<role>.md`: the prompts. `common.md` is filled in from the active project (repo, base branch, notes).
 - `board.py` (`bin/board`): the tool the agents call. `board project add|use|list` manages projects from the shell.
 - `logs/`: raw `opencode run --format json` output per wake. `archive/`: runs saved by "Archive and reset".
@@ -67,7 +67,7 @@ Environment overrides for testing: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD
 
 ## Models and difficulty
 
-`agents.json` gives each developer a `model` and a `tier`: `trivial` (maggie, MAI Code 2 Flash), `easy` (homer, GPT-6.1 Terra) or `hard` (lisa, Claude Sonnet 5.5; also the default). The General gives every task a `difficulty` (`trivial`, `easy`, `hard`; missing counts as hard). `board dispatch` gives a task to the lowest tier that is good enough and never to a bot below the task's difficulty; a stronger bot helps out when the cheaper ones are busy. A small benchmark (12 runs: a rename, a state machine, a thread-safe rate limiter, all with hidden tests) had all four models pass; it did not test rework rounds or large codebases.
+`agents/default.json` gives each developer a `model` and a `tier`: `trivial` (maggie, MAI Code 2 Flash), `easy` (homer, GPT-6.1 Terra) or `hard` (lisa, Claude Sonnet 5.5; also the default). The General gives every task a `difficulty` (`trivial`, `easy`, `hard`; missing counts as hard). `board dispatch` gives a task to the lowest tier that is good enough and never to a bot below the task's difficulty; a stronger bot helps out when the cheaper ones are busy. A small benchmark (12 runs: a rename, a state machine, a thread-safe rate limiter, all with hidden tests) had all four models pass; it did not test rework rounds or large codebases.
 
 ## Loop protection
 
