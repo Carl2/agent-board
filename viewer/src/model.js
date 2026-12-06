@@ -47,7 +47,6 @@ export function isTaskKey(key) {
   return key.startsWith(TASK_PREFIX);
 }
 
-// Keys in the boards bucket that are not an agent's own board.
 // Board keys that are not an agent's own board.
 const RESERVED = ["task.", "spec", "review.", "gate.", "decision.", "feedback.", "git.", "diagram.", "design.", "userwork"];
 
@@ -67,7 +66,8 @@ export function agentsOf(events, extra = []) {
       set.add(ev.key);
     }
   }
-  const list = [...set];
+  // Gate records are build results, not agents, even if they appear in other events.
+  const list = [...set].filter((name) => !name.startsWith("gate."));
   for (const name of ["general", "user"]) {
     const i = list.indexOf(name);
     if (i > 0) list.unshift(...list.splice(i, 1));

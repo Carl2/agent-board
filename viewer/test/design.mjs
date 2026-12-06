@@ -149,6 +149,23 @@ try {
   check("and their dependencies as arrows", (await b.eval(`document.querySelectorAll('#planGraphHost svg g[id^="link_"]').length`)) === 3);
   await b.screenshot(`${SHOTS}/5_plan_graph.png`);
 
+  // ---- gate badges use the latest result and open the task's output
+  board(["write", "gate.T1"], JSON.stringify({ ok: true, results: [{ ok: true, step: "build", cmd: "make", tail: "old output" }] }));
+  board(["write", "gate.T1"], JSON.stringify({ ok: false, results: [{ ok: false, step: "test", cmd: "make test", tail: "failed output <unsafe>" }] }));
+  board(["write", "gate.T2"], JSON.stringify({ ok: true, results: [{ ok: true, step: "build", cmd: "make", tail: "passed output" }] }));
+  await b.click('#planBox [data-planmode="list"]');
+  await b.waitFor(`document.querySelector('[data-gate="T1"]')?.classList.contains('bg-rose-500') && document.querySelector('[data-gate="T2"]')?.classList.contains('bg-emerald-500')`, 10, "the latest gate badges");
+  check("gate badges show failed, passed, and no result", await b.eval(`document.querySelector('[data-gate="T3"]').classList.contains('bg-slate-500')`));
+  await b.click('[data-gate="T1"]');
+  check("failed badge opens the latest escaped output", await b.eval(`!document.getElementById('gateModal').classList.contains('hidden') && document.getElementById('gmTitle').textContent.includes('T1') && document.getElementById('gmBody').textContent.includes('failed output <unsafe>') && !document.getElementById('gmBody').textContent.includes('old output') && !document.querySelector('#gmBody unsafe')`));
+  await b.click('#gmClose');
+  await b.click('[data-gate="T2"]');
+  check("passed badge opens its output without a failure heading", await b.eval(`document.getElementById('gmTitle').textContent.includes('passed') && document.getElementById('gmBody').textContent.includes('passed output') && document.getElementById('gmProject').classList.contains('hidden')`));
+  await b.click('#gmClose');
+  await b.click('[data-gate="T3"]');
+  check("grey badge explains there is no result", await b.eval(`document.getElementById('gmBody').textContent.includes('No gate result yet')`));
+  await b.click('#gmClose');
+
   // ---- a task with an absurd round limit must not blow up the Board tab (it once had 1,000,000 page elements)
   board(["task", "T4", JSON.stringify({ title: "Huge cap", status: "in_progress", owner: "developer", depends_on: [], assignee: "homer", round: 5, auto_rounds: 3, max_rounds: 1000000 })]);
   await b.click("#tabBoard");
