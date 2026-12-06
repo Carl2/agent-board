@@ -9481,7 +9481,7 @@ function agentsOf(events, extra = []) {
       set.add(ev.key);
     }
   }
-  const list = [...set];
+  const list = [...set].filter((name2) => !name2.startsWith("gate."));
   for (const name2 of ["general", "user"]) {
     const i2 = list.indexOf(name2);
     if (i2 > 0) list.unshift(...list.splice(i2, 1));
@@ -42026,9 +42026,18 @@ function showGatePopup(tasks) {
   const seen = gateSeen();
   const fresh = fails.filter(({ task, gate }) => !seen.has(`${activeProject}:${task.id}:${gate.ts}`));
   if (!fresh.length || !$("gateModal").classList.contains("hidden")) return;
+  $("gmTitle").textContent = "\u26A0 Build or tests failed: nothing to review yet";
+  $("gmProject").classList.remove("hidden");
   $("gmBody").innerHTML = `<p class="mb-3 text-slate-300">${GATE_HINT}</p>` + fresh.map(({ task, gate }) => `<div class="mb-3"><div class="mb-1 font-semibold text-slate-200">${esc(task.id)} &middot; ${esc(task.title ?? "")} <span class="font-normal text-slate-500">(${esc(gate.bot)}, ${fmtTime(gate.ts).slice(0, 8)})</span></div>${gateDetails(gate)}</div>`).join("");
   for (const { task, gate } of fresh) seen.add(`${activeProject}:${task.id}:${gate.ts}`);
   localStorage.setItem(gateSeenKey, JSON.stringify([...seen].slice(-200)));
+  $("gateModal").classList.remove("hidden");
+}
+function showTaskGate(task) {
+  const gate = latestBoard("gate." + task.id);
+  $("gmTitle").textContent = `${task.id} \xB7 ${task.title ?? ""} \u2014 ${!gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed"}`;
+  $("gmBody").innerHTML = gate ? gateDetails(gate) || '<p class="text-slate-400">No output was recorded.</p>' : '<p class="text-slate-400">No gate result yet.</p>';
+  $("gmProject").classList.toggle("hidden", !gate || !!gate.ok);
   $("gateModal").classList.remove("hidden");
 }
 function diagramsFromEvents() {
@@ -42158,6 +42167,9 @@ function renderPlan(tasks) {
     const max = Number(t2.max_rounds) || 0;
     const round = Number(t2.round) || 0;
     const hasReview = !!latestBoard("review." + t2.id);
+    const gate = latestBoard("gate." + t2.id);
+    const gateLabel = !gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed";
+    const gateColor = !gate ? "bg-slate-500" : gate.ok ? "bg-emerald-500" : "bg-rose-500";
     const pending = pendingDecision(t2);
     const stale = pending && Date.now() - pending.ts > 6e4;
     const reviewBtn = pending && !stale ? `<span class="text-[11px] text-slate-400">${pending.decision === "approved" ? "Approved: the General is merging\u2026" : "Changes requested: sent to the developer\u2026"}</span>` : t2.status === "in_review" ? `<button data-review="${esc(t2.id)}" class="rounded bg-fuchsia-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-fuchsia-500">${stale ? "Send decision again" : "Review"}</button>` : hasReview ? `<button data-review="${esc(t2.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">View diff</button>` : "";
@@ -42165,6 +42177,7 @@ function renderPlan(tasks) {
           <div class="flex items-start gap-2">
             <span class="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-semibold">${esc(t2.id)}</span>
             <span class="flex-1 text-sm leading-snug">${esc(t2.title ?? "")}</span>
+            <button type="button" data-gate="${esc(t2.id)}" title="${gateLabel}" aria-label="${esc(t2.id)}: ${gateLabel}" class="mt-1 size-4 shrink-0 rounded-sm ${gateColor} hover:ring-2 hover:ring-white focus-visible:ring-2 focus-visible:ring-white"></button>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t2.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t2.status] ?? t2.status ?? "planned")}</span>
           </div>
           <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t2.owner] ?? "text-slate-300"}">${esc(t2.owner ?? "?")}</span>${diffChip(t2)}${assignee} &middot; ${deps}${t2.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t2.branch)}</span>` : ""}${t2.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t2.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
@@ -42814,6 +42827,11 @@ function initControls() {
   $("revChanges").addEventListener("click", () => decide("changes_requested"));
   $("planBox").addEventListener("click", (e) => {
     if (e.target.closest("[data-gate-project]")) setTab("project");
+    const gate = e.target.closest("[data-gate]");
+    if (gate) {
+      const task = stateAt(store.events, store.events.length).tasks.get("task." + gate.dataset.gate);
+      if (task) showTaskGate(task);
+    }
     const b = e.target.closest("[data-review]");
     if (b) openReview(b.dataset.review);
   });

@@ -346,6 +346,8 @@ function showGatePopup(tasks) {
   const seen = gateSeen();
   const fresh = fails.filter(({ task, gate }) => !seen.has(`${activeProject}:${task.id}:${gate.ts}`));
   if (!fresh.length || !$("gateModal").classList.contains("hidden")) return;
+  $("gmTitle").textContent = "⚠ Build or tests failed: nothing to review yet";
+  $("gmProject").classList.remove("hidden");
   $("gmBody").innerHTML =
     `<p class="mb-3 text-slate-300">${GATE_HINT}</p>` +
     fresh
@@ -353,6 +355,14 @@ function showGatePopup(tasks) {
       .join("");
   for (const { task, gate } of fresh) seen.add(`${activeProject}:${task.id}:${gate.ts}`);
   localStorage.setItem(gateSeenKey, JSON.stringify([...seen].slice(-200)));
+  $("gateModal").classList.remove("hidden");
+}
+
+function showTaskGate(task) {
+  const gate = latestBoard("gate." + task.id);
+  $("gmTitle").textContent = `${task.id} · ${task.title ?? ""} — ${!gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed"}`;
+  $("gmBody").innerHTML = gate ? gateDetails(gate) || '<p class="text-slate-400">No output was recorded.</p>' : '<p class="text-slate-400">No gate result yet.</p>';
+  $("gmProject").classList.toggle("hidden", !gate || !!gate.ok);
   $("gateModal").classList.remove("hidden");
 }
 
@@ -503,6 +513,9 @@ function renderPlan(tasks) {
         const max = Number(t.max_rounds) || 0;
         const round = Number(t.round) || 0;
         const hasReview = !!latestBoard("review." + t.id);
+        const gate = latestBoard("gate." + t.id);
+        const gateLabel = !gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed";
+        const gateColor = !gate ? "bg-slate-500" : gate.ok ? "bg-emerald-500" : "bg-rose-500";
         const pending = pendingDecision(t);
         const stale = pending && Date.now() - pending.ts > 60000;
         const reviewBtn = pending && !stale
@@ -516,6 +529,7 @@ function renderPlan(tasks) {
           <div class="flex items-start gap-2">
             <span class="rounded bg-slate-800 px-1.5 py-0.5 text-xs font-semibold">${esc(t.id)}</span>
             <span class="flex-1 text-sm leading-snug">${esc(t.title ?? "")}</span>
+            <button type="button" data-gate="${esc(t.id)}" title="${gateLabel}" aria-label="${esc(t.id)}: ${gateLabel}" class="mt-1 size-4 shrink-0 rounded-sm ${gateColor} hover:ring-2 hover:ring-white focus-visible:ring-2 focus-visible:ring-white"></button>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t.status] ?? t.status ?? "planned")}</span>
           </div>
           <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t.owner] ?? "text-slate-300"}">${esc(t.owner ?? "?")}</span>${diffChip(t)}${assignee} &middot; ${deps}${t.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t.branch)}</span>` : ""}${t.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
@@ -1237,6 +1251,11 @@ function initControls() {
   $("revChanges").addEventListener("click", () => decide("changes_requested"));
   $("planBox").addEventListener("click", (e) => {
     if (e.target.closest("[data-gate-project]")) setTab("project");
+    const gate = e.target.closest("[data-gate]");
+    if (gate) {
+      const task = stateAt(store.events, store.events.length).tasks.get("task." + gate.dataset.gate);
+      if (task) showTaskGate(task);
+    }
     const b = e.target.closest("[data-review]");
     if (b) openReview(b.dataset.review);
   });
