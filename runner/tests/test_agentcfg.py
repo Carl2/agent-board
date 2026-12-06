@@ -4,6 +4,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -14,6 +15,23 @@ import agentcfg  # noqa: E402
 def cfg(**bots):
     return {"workdir": "/w", "providers": {"p": {"label": "P"}},
             "agents": {n: {"role": "developer", "model": "p/m", **o} for n, o in bots.items()}}
+
+
+class NoWorkdir(unittest.TestCase):
+    def test_optional_workdir(self):
+        c = cfg(a={})
+        del c["workdir"]
+        agentcfg.check(c)
+        with mock.patch.dict("os.environ", {"AGENTBOARD_WORKDIR": ""}):
+            self.assertEqual(agentcfg.summary("x", c)["workdir"], "")
+        with mock.patch.dict("os.environ", {"AGENTBOARD_WORKDIR": "/loc"}):
+            self.assertEqual(agentcfg.summary("x", c)["workdir"], "/loc")
+
+    def test_bad_workdir_type(self):
+        c = cfg(a={})
+        c["workdir"] = 3
+        with self.assertRaises(ValueError):
+            agentcfg.check(c)
 
 
 class AgentCfg(unittest.TestCase):
