@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Start, stop or show the agent runners.   team.sh start [agent ...]   team.sh stop   team.sh status
-# With no agent names, "start" runs every agent in agents.json that is not marked "enabled": false.
+# With no agent names, "start" runs every agent in the active agents config (agents/<name>.json) that is not marked "enabled": false.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 pids="$here/.pids"
 mkdir -p "$pids" "$here/logs"
 agents() { "$here/.venv/bin/python" -c "
 import json
-c = json.load(open('$here/agents.json'))
+c = json.load(open('$here/agents/$(cat "$here/agents.active" 2>/dev/null || echo default).json'))
 print(' '.join(n for n, a in c['agents'].items() if a.get('enabled', True) and a['role'] in ('general', 'developer')))"; }
 case "${1:-status}" in
   start)

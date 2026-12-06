@@ -26,6 +26,7 @@ import time
 from pathlib import Path
 
 import nats
+import agentcfg
 import diagrams
 import files
 import flow
@@ -49,8 +50,29 @@ def now_ms():
     return int(time.time() * 1000)
 
 
+LOADED = {"name": None}
+
+
 def load_config():
-    return json.loads((HERE / "agents.json").read_text())
+    LOADED["name"] = agentcfg.active_name(HERE)
+    return agentcfg.load(HERE, LOADED["name"])
+
+
+async def config_op(js, op, req):
+    busy = await working_agents(js)
+    loaded = LOADED["name"] or agentcfg.active_name(HERE)
+    if op == "list":
+        return agentcfg.listing(HERE, loaded, busy)
+    if op == "select":
+        return agentcfg.select(HERE, loaded, busy, req.get("name"))
+    if op == "restart":
+        if busy:
+            return {"ok": False, "error": f"{', '.join(busy)} is working right now. Wait until it is idle."}
+        team = HERE / "team.sh"
+        subprocess.Popen(["bash", "-c", f'sleep 1; "{team}" stop; "{team}" start'], start_new_session=True,
+                         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        return {"ok": True, "restarting": True}
+    return {"ok": False, "error": f"unknown operation config.{op}"}
 
 
 # ---------------------------------------------------------------- infrastructure
@@ -565,6 +587,8 @@ async def serve_ops(nc, js, cfg):
                 res = await diagrams.arender(req.get("source", ""))
             elif msg.subject == "ops.archive_reset":
                 res = await archive_and_reset(js, cfg)
+            elif msg.subject.startswith("ops.config."):
+                res = await config_op(js, msg.subject.split(".", 2)[2], req)
             elif msg.subject.startswith("ops.user."):
                 res = await user_op(js, cfg, msg.subject.split(".", 2)[2], req)
             elif msg.subject.startswith("ops.files."):

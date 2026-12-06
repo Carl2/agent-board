@@ -62,7 +62,7 @@ nats-server -c nats.conf
 # 2. Runner
 cd runner
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
-#    pick your models in agents.json (role "general" or "developer"; "enabled": false switches an agent off)
+#    pick your models in runner/agents/default.json (role "general" or "developer"; "enabled": false switches an agent off)
 .venv/bin/python runner.py --register          # shows the agents in the viewer
 ./team.sh start                                # General + all enabled developers (or: .venv/bin/python -u runner.py general)
 
@@ -87,7 +87,7 @@ More detail: [`runner/README.md`](runner/README.md) (agents, streams, operations
 
 | Path | What |
 |---|---|
-| `runner/` | the agent runner, the `board` tool, role prompts (`roles/`), git workflow (`flow.py`), `agents.json` |
+| `runner/` | the agent runner, the `board` tool, role prompts (`roles/`), git workflow (`flow.py`), `agents/` |
 | `viewer/` | the web page: plain JS modules + Tailwind, bundled with esbuild into `dist/`, talks to NATS over WebSocket |
 | `nats.conf` | NATS server config (JetStream + WebSocket) |
 | `idf-env.sh` | example build environment for an ESP-IDF project (the first test project) |
