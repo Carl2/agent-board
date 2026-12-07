@@ -128,7 +128,7 @@ async def handle(js, wd, ns, project, op, req):
         state, run = await get(kv, "userwork"), await get(kv, "run")
         try:
             fn = {"status": op_status, "save": op_save, "update": op_update, "conflicts": op_conflicts, "resolve": op_resolve,
-                  "finish": op_finish, "abort": op_abort, "discard": op_discard, "merge": op_merge}.get(op)
+                  "finish": op_finish, "abort": op_abort, "discard": op_discard, "merge": op_merge, "bots": op_bots, "pin": op_pin}.get(op)
             if not fn:
                 return {"ok": False, "error": f"unknown operation user.{op}"}
             return await fn(Env(js, kv, wd, ns, project, state, run), req)
@@ -338,6 +338,25 @@ async def op_discard(env, req):
             pass
     await env.kv.delete("userwork")
     return {"ok": True}
+
+
+async def _ctx(env):
+    return flow.Ctx(env.js, None, env.ns, "user", env.project, env.kv, await env.js.key_value("registry"))
+
+
+async def op_bots(env, req):
+    return {"ok": True, "bots": await flow.bot_list(await _ctx(env))}
+
+
+async def op_pin(env, req):
+    import contextlib
+    import io
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        code = await flow.pin(await _ctx(env), req.get("task"), req.get("bot"))
+    if code != 0:
+        return {"ok": False, "error": err.getvalue().strip() or out.getvalue().strip()}
+    return {"ok": True, "message": out.getvalue().strip(), "warning": err.getvalue().strip() or None}
 
 
 async def op_merge(env, req):
