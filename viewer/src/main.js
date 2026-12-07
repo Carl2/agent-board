@@ -1,4 +1,5 @@
 import { connect, nsOf } from "./data.js";
+import { botRows, canConfigure, pinBot } from "./configure.js";
 import { Store, agentColor, agentsOf, edgesOf, esc, fmtTime, isTaskKey, kindColor, signalLabel, stateAt, taskEditable, taskPrompt } from "./model.js";
 import { Graph } from "./graph.js";
 import { Sequence } from "./sequence.js";
@@ -388,6 +389,42 @@ async function saveTask() {
   }
 }
 
+let cfgState = null;
+const currentTask = (id) => stateAt(store.events, store.events.length).tasks.get("task." + id);
+
+function cfgMsg(text, kind) {
+  const el = $("cfgMsg");
+  el.textContent = text;
+  el.className = "mt-2 rounded border p-2 text-xs " + (kind === "ok" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : kind === "warn" ? "border-amber-500/40 bg-amber-500/10 text-amber-200" : "border-rose-500/40 bg-rose-500/10 text-rose-200");
+}
+
+async function openConfigure(id) {
+  const task = currentTask(id);
+  if (!task || !canConfigure(task)) return;
+  cfgState = { id, bots: [] };
+  $("cfgTitle").textContent = `Configure ${id} · ${task.title ?? ""}`;
+  $("cfgBots").innerHTML = '<div class="text-xs text-slate-500">Loading bots…</div>';
+  $("cfgMsg").className = "hidden";
+  $("cfgModal").classList.remove("hidden");
+  try {
+    const res = await conn.request("ops.user.bots", { project: activeProject }, 10000);
+    if (!res.ok) throw new Error(res.error ?? "refused");
+    cfgState.bots = res.bots;
+    $("cfgBots").innerHTML = botRows(task, res.bots);
+  } catch (e) {
+    $("cfgBots").innerHTML = "";
+    cfgMsg(`Could not load the bots: ${e.message ?? e}`, "err");
+  }
+}
+
+async function choosePinBot(name) {
+  const task = cfgState && currentTask(cfgState.id);
+  if (!task) return;
+  cfgMsg("Sending…", "warn");
+  const r = await pinBot(conn, activeProject, task, cfgState.bots, name);
+  cfgMsg(r.text + (r.warning ? "\n" + r.warning : ""), r.ok ? (r.warning ? "warn" : "ok") : "err");
+}
+
 function showTaskGate(task) {
   const gate = latestBoard("gate." + task.id);
   $("gmTitle").textContent = `${task.id} · ${task.title ?? ""} — ${!gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed"}`;
@@ -570,7 +607,7 @@ function renderPlan(tasks) {
           </div>
           <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t.owner] ?? "text-slate-300"}">${esc(t.owner ?? "?")}</span>${diffChip(t)}${assignee} &middot; ${deps}${t.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t.branch)}</span>` : ""}${t.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
           ${owns ? `<div class="mt-1.5 flex flex-wrap gap-1">${owns}</div>` : ""}
-          ${reviewBtn ? `<div class="mt-2 flex justify-end">${reviewBtn}</div>` : ""}
+          ${reviewBtn || canConfigure(t) ? `<div class="mt-2 flex justify-end gap-2">${canConfigure(t) ? `<button type="button" data-configure="${esc(t.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">Configure</button>` : ""}${reviewBtn}</div>` : ""}
         </div>`;
       })
       .join("");
@@ -1233,6 +1270,8 @@ function initControls() {
     if (f) openFileRef(JSON.parse(f.dataset.openFile));
   });
   $("planBox").addEventListener("click", (e) => {
+    const cfg = e.target.closest("[data-configure]");
+    if (cfg) openConfigure(cfg.dataset.configure);
     const b = e.target.closest("[data-planmode]");
     if (!b) return;
     planMode = b.dataset.planmode;
@@ -1289,6 +1328,11 @@ function initControls() {
   $("tmClose").addEventListener("click", () => $("taskModal").classList.add("hidden"));
   $("tmCancel").addEventListener("click", () => $("taskModal").classList.add("hidden"));
   $("tmSave").addEventListener("click", saveTask);
+  $("cfgClose").addEventListener("click", () => $("cfgModal").classList.add("hidden"));
+  $("cfgBots").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-bot]");
+    if (b) choosePinBot(b.dataset.bot);
+  });
   $("revClose").addEventListener("click", () => $("reviewModal").classList.add("hidden"));
   $("revApprove").addEventListener("click", () => decide("approved"));
   $("revChanges").addEventListener("click", () => decide("changes_requested"));
