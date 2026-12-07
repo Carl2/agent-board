@@ -10274,6 +10274,59 @@ function renderActivity(recs, openState2) {
   return changes + wakes;
 }
 
+// src/stats.js
+var TASK_WAKE = /* @__PURE__ */ new Set(["task_assigned", "changes_requested", "rebase_needed"]);
+var zero = () => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, cost: 0 });
+var number = (n) => typeof n === "number" && Number.isFinite(n) ? n : 0;
+function addStep(totals, step) {
+  totals.input += number(step.tokens?.input);
+  totals.output += number(step.tokens?.output);
+  totals.cacheRead += number(step.tokens?.cache?.read);
+  totals.cacheWrite += number(step.tokens?.cache?.write);
+  totals.reasoning += number(step.tokens?.reasoning);
+  totals.cost += number(step.cost);
+}
+function wakeSeries(activityByAgent) {
+  const entries = typeof activityByAgent?.entries === "function" ? activityByAgent.entries() : Object.entries(activityByAgent ?? {});
+  const result = [];
+  for (const [agent, records] of entries) {
+    let current = null;
+    for (const record of records) {
+      if (record.kind === "wake") {
+        const signal = (record.signals ?? []).find((s) => TASK_WAKE.has(s.kind) && s.task);
+        current = { t: record.ts, agent, task: signal?.task ?? null, ...zero() };
+        result.push(current);
+      } else if (record.kind === "end") {
+        current = null;
+      } else if (record.kind === "step" && current) {
+        addStep(current, record);
+      }
+    }
+  }
+  return result.sort((a2, b) => number(a2.t) - number(b.t));
+}
+function taskStartTimes(events) {
+  const starts = /* @__PURE__ */ new Map();
+  for (const event of events) {
+    if (event.type !== "board" || !event.key.startsWith("task.")) continue;
+    const id2 = event.key.slice(5);
+    if (event.op !== "PUT") starts.delete(id2);
+    else if (!starts.has(id2)) starts.set(id2, event.t);
+  }
+  return starts;
+}
+function taskStats(tasks, activityByAgent, starts = /* @__PURE__ */ new Map()) {
+  const result = /* @__PURE__ */ Object.create(null);
+  for (const task of tasks) result[task.id] = { ...zero(), series: [] };
+  for (const point of wakeSeries(activityByAgent)) {
+    const stats = result[point.task];
+    if (!stats || !Number.isFinite(point.t) || point.t < (starts.get(point.task) ?? 0)) continue;
+    stats.series.push(point);
+    for (const key of ["input", "output", "cacheRead", "cacheWrite", "reasoning", "cost"]) stats[key] += point[key];
+  }
+  return result;
+}
+
 // src/branches.js
 var FONT3 = "ui-sans-serif, system-ui, sans-serif";
 var LABEL_W2 = 178;
@@ -11319,10 +11372,10 @@ var Line = class {
   /**
   @internal
   */
-  constructor(from, to, number2, text) {
+  constructor(from, to, number3, text) {
     this.from = from;
     this.to = to;
-    this.number = number2;
+    this.number = number3;
     this.text = text;
   }
   /**
@@ -24128,9 +24181,9 @@ var lineNumberConfig = /* @__PURE__ */ Facet.define({
   }
 });
 var NumberMarker = class extends GutterMarker {
-  constructor(number2) {
+  constructor(number3) {
     super();
-    this.number = number2;
+    this.number = number3;
   }
   eq(other) {
     return this.number == other.number;
@@ -24139,8 +24192,8 @@ var NumberMarker = class extends GutterMarker {
     return document.createTextNode(this.number);
   }
 };
-function formatNumber(view, number2) {
-  return view.state.facet(lineNumberConfig).formatNumber(number2, view.state);
+function formatNumber(view, number3) {
+  return view.state.facet(lineNumberConfig).formatNumber(number3, view.state);
 }
 var lineNumberGutter = /* @__PURE__ */ activeGutters.compute([lineNumberConfig], (state) => ({
   class: "cm-lineNumbers",
@@ -26596,7 +26649,7 @@ var typeName = t(name);
 var propertyName = t(name);
 var literal = t();
 var string = t(literal);
-var number = t(literal);
+var number2 = t(literal);
 var content = t();
 var heading = t(content);
 var keyword = t();
@@ -26684,15 +26737,15 @@ var tags = {
   /**
   A number [literal](#highlight.tags.literal).
   */
-  number,
+  number: number2,
   /**
   An integer [number](#highlight.tags.number) literal.
   */
-  integer: t(number),
+  integer: t(number2),
   /**
   A floating-point [number](#highlight.tags.number) literal.
   */
-  float: t(number),
+  float: t(number2),
   /**
   A boolean [literal](#highlight.tags.literal).
   */
@@ -39524,8 +39577,8 @@ var Context2 = class {
     }
   }
   marker(doc2, add2) {
-    let number2 = this.node.name == "OrderedList" ? String(+itemNumber(this.item, doc2)[2] + add2) : "";
-    return this.spaceBefore + number2 + this.type + this.spaceAfter;
+    let number3 = this.node.name == "OrderedList" ? String(+itemNumber(this.item, doc2)[2] + add2) : "";
+    return this.spaceBefore + number3 + this.type + this.spaceAfter;
   }
 };
 function getContext(node, doc2) {
@@ -39569,13 +39622,13 @@ function renumberList(after, doc2, changes, offset = 0) {
   for (let prev = -1, node = after; ; ) {
     if (node.name == "ListItem") {
       let m = itemNumber(node, doc2);
-      let number2 = +m[2];
+      let number3 = +m[2];
       if (prev >= 0) {
-        if (number2 != prev + 1)
+        if (number3 != prev + 1)
           return;
         changes.push({ from: node.from + m[1].length, to: node.from + m[0].length, insert: String(prev + 2 + offset) });
       }
-      prev = number2;
+      prev = number3;
     }
     let next = node.nextSibling;
     if (!next)
@@ -42464,6 +42517,15 @@ function renderPlan(tasks) {
   }
   const info = infoMap();
   const run = latestBoard("run");
+  const activityByAgent = /* @__PURE__ */ new Map();
+  for (const rec of activity) {
+    if (!activityByAgent.has(rec.agent)) activityByAgent.set(rec.agent, []);
+    activityByAgent.get(rec.agent).push(rec);
+  }
+  const stats = taskStats(list, activityByAgent, taskStartTimes(store.events));
+  for (const details of box.querySelectorAll("details[data-task-stats]")) {
+    openState.set("task-stats:" + details.dataset.taskStats, details.open);
+  }
   const toggle = `<div class="mb-2 flex gap-1 text-[11px]"><button data-planmode="list" class="rounded px-2 py-1 ${planMode === "list" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800"}">List</button><button data-planmode="graph" class="rounded px-2 py-1 ${planMode === "graph" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800"}">Graph</button></div>`;
   const proj = projects.get(activeProject);
   const ownerColor = { developer: "text-sky-300", reviewer: "text-rose-300", general: "text-amber-300" };
@@ -42496,6 +42558,9 @@ function renderPlan(tasks) {
     const gateLabel = !gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed";
     const gateColor = !gate ? "bg-slate-500" : gate.ok ? "bg-emerald-500" : "bg-rose-500";
     const pending = pendingDecision(t2);
+    const tokens = stats[t2.id];
+    const fmt = (n) => n.toLocaleString("en-US");
+    const cost = "$" + tokens.cost.toFixed(4);
     const stale = pending && Date.now() - pending.ts > 6e4;
     const reviewBtn = pending && !stale ? `<span class="text-[11px] text-slate-400">${pending.decision === "approved" ? "Approved: the General is merging\u2026" : "Changes requested: sent to the developer\u2026"}</span>` : t2.status === "in_review" ? `<button data-review="${esc(t2.id)}" class="rounded bg-fuchsia-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-fuchsia-500">${stale ? "Send decision again" : "Review"}</button>` : hasReview ? `<button data-review="${esc(t2.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">View diff</button>` : "";
     return `<div class="mb-2 rounded-md border ${t2.status === "in_review" && !pending ? "border-fuchsia-500/60" : "border-slate-800"} bg-slate-950/60 p-2.5">
@@ -42506,6 +42571,10 @@ function renderPlan(tasks) {
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t2.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t2.status] ?? t2.status ?? "planned")}</span>
           </div>
           <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t2.owner] ?? "text-slate-300"}">${esc(t2.owner ?? "?")}</span>${diffChip(t2)}${assignee} &middot; ${deps}${pin}${t2.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t2.branch)}</span>` : ""}${t2.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t2.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
+          <details data-task-stats="${esc(t2.id)}"${openState.get("task-stats:" + t2.id) ? " open" : ""} class="mt-1 text-[11px] text-slate-400">
+            <summary class="cursor-pointer">${fmt(tokens.input)} in / ${fmt(tokens.output)} out / ${fmt(tokens.cacheRead + tokens.cacheWrite)} cache &middot; ${cost}</summary>
+            <div class="mt-1 text-slate-500">Input: ${fmt(tokens.input)} &middot; Output: ${fmt(tokens.output)} &middot; Cache read: ${fmt(tokens.cacheRead)} &middot; Cache write: ${fmt(tokens.cacheWrite)} &middot; Reasoning: ${fmt(tokens.reasoning)} &middot; Cost: ${cost}</div>
+          </details>
           ${owns ? `<div class="mt-1.5 flex flex-wrap gap-1">${owns}</div>` : ""}
           ${reviewBtn || canConfigure(t2) ? `<div class="mt-2 flex justify-end gap-2">${canConfigure(t2) ? `<button type="button" data-configure="${esc(t2.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">Configure</button>` : ""}${reviewBtn}</div>` : ""}
         </div>`;

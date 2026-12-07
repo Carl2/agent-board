@@ -4,6 +4,7 @@ import { Store, agentColor, agentsOf, edgesOf, esc, fmtTime, isTaskKey, kindColo
 import { Graph } from "./graph.js";
 import { Sequence } from "./sequence.js";
 import { renderActivity, shortModel } from "./activity.js";
+import { taskStartTimes, taskStats } from "./stats.js";
 import { BranchGraph, describeCommit } from "./branches.js";
 import { ConfigPanel } from "./config.js";
 import { FilesPanel } from "./files.js";
@@ -551,6 +552,16 @@ function renderPlan(tasks) {
   }
   const info = infoMap();
   const run = latestBoard("run");
+  const activityByAgent = new Map();
+  for (const rec of activity) {
+    if (!activityByAgent.has(rec.agent)) activityByAgent.set(rec.agent, []);
+    activityByAgent.get(rec.agent).push(rec);
+  }
+  const stats = taskStats(list, activityByAgent, taskStartTimes(store.events));
+  // The plan is redrawn on streamed activity; preserve expanded breakdowns.
+  for (const details of box.querySelectorAll("details[data-task-stats]")) {
+    openState.set("task-stats:" + details.dataset.taskStats, details.open);
+  }
   const toggle = `<div class="mb-2 flex gap-1 text-[11px]"><button data-planmode="list" class="rounded px-2 py-1 ${planMode === "list" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800"}">List</button><button data-planmode="graph" class="rounded px-2 py-1 ${planMode === "graph" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800"}">Graph</button></div>`;
   const proj = projects.get(activeProject);
   const ownerColor = { developer: "text-sky-300", reviewer: "text-rose-300", general: "text-amber-300" };
@@ -592,6 +603,9 @@ function renderPlan(tasks) {
         const gateLabel = !gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed";
         const gateColor = !gate ? "bg-slate-500" : gate.ok ? "bg-emerald-500" : "bg-rose-500";
         const pending = pendingDecision(t);
+        const tokens = stats[t.id];
+        const fmt = (n) => n.toLocaleString("en-US");
+        const cost = "$" + tokens.cost.toFixed(4);
         const stale = pending && Date.now() - pending.ts > 60000;
         const reviewBtn = pending && !stale
           ? `<span class="text-[11px] text-slate-400">${pending.decision === "approved" ? "Approved: the General is merging…" : "Changes requested: sent to the developer…"}</span>`
@@ -608,6 +622,10 @@ function renderPlan(tasks) {
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t.status] ?? t.status ?? "planned")}</span>
           </div>
           <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t.owner] ?? "text-slate-300"}">${esc(t.owner ?? "?")}</span>${diffChip(t)}${assignee} &middot; ${deps}${pin}${t.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t.branch)}</span>` : ""}${t.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
+          <details data-task-stats="${esc(t.id)}"${openState.get("task-stats:" + t.id) ? " open" : ""} class="mt-1 text-[11px] text-slate-400">
+            <summary class="cursor-pointer">${fmt(tokens.input)} in / ${fmt(tokens.output)} out / ${fmt(tokens.cacheRead + tokens.cacheWrite)} cache &middot; ${cost}</summary>
+            <div class="mt-1 text-slate-500">Input: ${fmt(tokens.input)} &middot; Output: ${fmt(tokens.output)} &middot; Cache read: ${fmt(tokens.cacheRead)} &middot; Cache write: ${fmt(tokens.cacheWrite)} &middot; Reasoning: ${fmt(tokens.reasoning)} &middot; Cost: ${cost}</div>
+          </details>
           ${owns ? `<div class="mt-1.5 flex flex-wrap gap-1">${owns}</div>` : ""}
           ${reviewBtn || canConfigure(t) ? `<div class="mt-2 flex justify-end gap-2">${canConfigure(t) ? `<button type="button" data-configure="${esc(t.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">Configure</button>` : ""}${reviewBtn}</div>` : ""}
         </div>`;
