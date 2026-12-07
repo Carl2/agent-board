@@ -3,11 +3,11 @@ var Empty = new Uint8Array(0);
 var TE = new TextEncoder();
 var TD = new TextDecoder();
 function concat(...bufs) {
-  let max = 0;
+  let max2 = 0;
   for (let i2 = 0; i2 < bufs.length; i2++) {
-    max += bufs[i2].length;
+    max2 += bufs[i2].length;
   }
-  const out = new Uint8Array(max);
+  const out = new Uint8Array(max2);
   let index = 0;
   for (let i2 = 0; i2 < bufs.length; i2++) {
     out.set(bufs[i2], index);
@@ -72,8 +72,8 @@ var UserAuthenticationExpiredError = class _UserAuthenticationExpiredError exten
     this.name = "UserAuthenticationExpiredError";
   }
   static parse(s) {
-    const ss = s.toLowerCase();
-    if (ss.indexOf("user authentication expired") !== -1) {
+    const ss2 = s.toLowerCase();
+    if (ss2.indexOf("user authentication expired") !== -1) {
       return new _UserAuthenticationExpiredError(s);
     }
     return null;
@@ -90,9 +90,9 @@ var AuthorizationError = class _AuthorizationError extends Error {
       "account authentication expired",
       "authentication timeout"
     ];
-    const ss = s.toLowerCase();
+    const ss2 = s.toLowerCase();
     for (let i2 = 0; i2 < messages.length; i2++) {
-      if (ss.indexOf(messages[i2]) !== -1) {
+      if (ss2.indexOf(messages[i2]) !== -1) {
         return new _AuthorizationError(s);
       }
     }
@@ -247,11 +247,11 @@ function debugFrame(opts, direction, frame, err) {
     return;
   }
   try {
-    const copy2 = new Uint8Array(frame);
+    const copy3 = new Uint8Array(frame);
     if (err !== void 0 && !(err instanceof Error)) {
       err = new Error(String(err));
     }
-    fn(direction, copy2, err);
+    fn(direction, copy3, err);
   } catch (e) {
     opts.debug = false;
     console.error(new Error("the debug function threw - debug is now off", { cause: e }));
@@ -318,10 +318,10 @@ function backoff(policy = [0, 250, 250, 500, 500, 3e3, 5e3]) {
   if (!Array.isArray(policy)) {
     policy = [0, 250, 250, 500, 500, 3e3, 5e3];
   }
-  const max = policy.length - 1;
+  const max2 = policy.length - 1;
   return {
     backoff(attempt) {
-      return jitter(attempt > max ? policy[max] : policy[attempt]);
+      return jitter(attempt > max2 ? policy[max2] : policy[attempt]);
     }
   };
 }
@@ -529,11 +529,11 @@ var DataBuffer = class {
     this.byteLength = 0;
   }
   static concat(...bufs) {
-    let max = 0;
+    let max2 = 0;
     for (let i2 = 0; i2 < bufs.length; i2++) {
-      max += bufs[i2].length;
+      max2 += bufs[i2].length;
     }
-    const out = new Uint8Array(max);
+    const out = new Uint8Array(max2);
     let index = 0;
     for (let i2 = 0; i2 < bufs.length; i2++) {
       out.set(bufs[i2], index);
@@ -581,15 +581,15 @@ var DataBuffer = class {
       this.pack();
       const v = this.buffers.pop();
       if (v) {
-        const max = this.byteLength;
-        if (n === void 0 || n > max) {
-          n = max;
+        const max2 = this.byteLength;
+        if (n === void 0 || n > max2) {
+          n = max2;
         }
         const d = v.subarray(0, n);
-        if (max > n) {
+        if (max2 > n) {
           this.buffers.push(v.subarray(n));
         }
-        this.byteLength = max - n;
+        this.byteLength = max2 - n;
         return d;
       }
     }
@@ -940,9 +940,9 @@ var ServerImpl = class _ServerImpl {
         const proto = this.port === 80 ? "https" : "http";
         const url = new URL(`${proto}://${isIPV6(ip) ? "[" + ip + "]" : ip}`);
         url.port = `${this.port}`;
-        const ss = new _ServerImpl(url.host, false);
-        ss.tlsName = this.hostname;
-        buf.push(ss);
+        const ss2 = new _ServerImpl(url.host, false);
+        ss2.tlsName = this.hostname;
+        buf.push(ss2);
       }
     }
     if (opts.randomize) {
@@ -1205,7 +1205,7 @@ var QueuedIteratorImpl = class {
         const cb = v;
         try {
           cb();
-        } catch (_) {
+        } catch (_2) {
         }
       }
       return;
@@ -1348,9 +1348,9 @@ var MsgHdrsImpl = class _MsgHdrsImpl {
           return false;
         }
         const vv = [...v].sort();
-        const aa = [...a2].sort();
+        const aa2 = [...a2].sort();
         for (let i2 = 0; i2 < vv.length; i2++) {
-          if (vv[i2] !== aa[i2]) {
+          if (vv[i2] !== aa2[i2]) {
             return false;
           }
         }
@@ -1683,12 +1683,12 @@ function assert(cond, msg = "Assertion failed.") {
 }
 var MIN_READ = 32 * 1024;
 var MAX_SIZE = 2 ** 32 - 2;
-function copy(src, dst, off = 0) {
-  const r = dst.byteLength - off;
+function copy(src, dst, off2 = 0) {
+  const r = dst.byteLength - off2;
   if (src.byteLength > r) {
     src = src.subarray(0, r);
   }
-  dst.set(src, off);
+  dst.set(src, off2);
   return src.byteLength;
 }
 var DenoBuffer = class {
@@ -2392,7 +2392,7 @@ var Parser = class {
       throw this.fail(arg, "processHeaderMsgArgs Bad or Missing Size Error");
     }
   }
-  protoParseInt(a2, max) {
+  protoParseInt(a2, max2) {
     if (a2.length === 0 || a2.length > 15) {
       return -1;
     }
@@ -2403,7 +2403,7 @@ var Parser = class {
       }
       n = n * 10 + (a2[i2] - ASCII_0);
     }
-    return max !== void 0 && n > max ? -1 : n;
+    return max2 !== void 0 && n > max2 ? -1 : n;
   }
 };
 var State = {
@@ -2878,10 +2878,10 @@ function requestManyStrategy(opts) {
   }
   switch (strategy) {
     case "count": {
-      let max = typeof opts.maxMessages === "number" && opts.maxMessages > 0 ? opts.maxMessages : -1;
+      let max2 = typeof opts.maxMessages === "number" && opts.maxMessages > 0 ? opts.maxMessages : -1;
       return () => {
-        max--;
-        return max !== 0;
+        max2--;
+        return max2 !== 0;
       };
     }
     case "sentinel":
@@ -3242,8 +3242,8 @@ var SubscriptionImpl = class extends QueuedIteratorImpl {
       }
     }
   }
-  unsubscribe(max) {
-    this.protocol.unsubscribe(this, max);
+  unsubscribe(max2) {
+    this.protocol.unsubscribe(this, max2);
   }
   cancelTimeout() {
     if (this.timer) {
@@ -3341,14 +3341,14 @@ var Subscriptions = class {
     }
   }
   handleError(err) {
-    const subs = this.all();
+    const subs2 = this.all();
     let sub;
     if (err.operation === "subscription") {
-      sub = subs.find((s) => {
+      sub = subs2.find((s) => {
         return s.subject === err.subject && s.queue === err.queue;
       });
     } else if (err.operation === "publish") {
-      sub = subs.find((s) => {
+      sub = subs2.find((s) => {
         return s.requestSubject === err.subject;
       });
     }
@@ -4132,24 +4132,24 @@ var ProtocolHandler = class _ProtocolHandler {
     }
     return s;
   }
-  unsubscribe(s, max) {
-    this.unsub(s, max);
+  unsubscribe(s, max2) {
+    this.unsub(s, max2);
     if (s.max === void 0 || s.received >= s.max) {
       this.subscriptions.cancel(s);
     }
   }
-  unsub(s, max) {
+  unsub(s, max2) {
     if (!s || this.isClosed()) {
       return;
     }
-    if (max) {
-      this.sendCommand(`UNSUB ${s.sid} ${max}\r
+    if (max2) {
+      this.sendCommand(`UNSUB ${s.sid} ${max2}\r
 `);
     } else {
       this.sendCommand(`UNSUB ${s.sid}\r
 `);
     }
-    s.max = max;
+    s.max = max2;
   }
   resub(s, subject) {
     if (!s || this.isClosed()) {
@@ -4249,9 +4249,9 @@ var ProtocolHandler = class _ProtocolHandler {
   }
   async drain() {
     this._draining = true;
-    const subs = this.subscriptions.all();
+    const subs2 = this.subscriptions.all();
     const promises = [];
-    subs.forEach((sub) => {
+    subs2.forEach((sub) => {
       promises.push(sub.drain());
     });
     try {
@@ -4378,12 +4378,12 @@ var NatsConnectionImpl = class _NatsConnectionImpl {
     this.protocol.subscribe(sub);
     return sub;
   }
-  _resub(s, subject, max) {
+  _resub(s, subject, max2) {
     this._check(subject, true, false);
     const si = s;
-    si.max = max;
-    if (max) {
-      si.max = max + si.received;
+    si.max = max2;
+    if (max2) {
+      si.max = max2 + si.received;
     }
     this.protocol.resub(si, subject);
   }
@@ -4720,7 +4720,7 @@ var CloseListeners = class {
       if (typeof l.connectionClosedCallback === "function") {
         try {
           l.connectionClosedCallback(err);
-        } catch (_) {
+        } catch (_2) {
         }
       }
     });
@@ -4874,7 +4874,7 @@ var WsTransport = class {
       this.closeError = err;
       try {
         this.socket.close();
-      } catch (_) {
+      } catch (_2) {
       }
       this._cleanup();
       throw err;
@@ -4958,7 +4958,7 @@ var WsTransport = class {
     if (this.done) {
       try {
         this.socket.close();
-      } catch (_) {
+      } catch (_2) {
       }
       if (this.stale) {
         this._cleanup();
@@ -4976,7 +4976,7 @@ var WsTransport = class {
     this.done = true;
     try {
       this.socket.close();
-    } catch (_) {
+    } catch (_2) {
     }
     if (this.stale) {
       this._cleanup();
@@ -5754,9 +5754,9 @@ var ConsumerAPIImpl = class extends BaseApiClientImpl {
       throw InvalidArgumentError.format(["idle_heartbeat", "deliver_group"], "are mutually exclusive");
     }
     if (isPriorityGroup(cfg)) {
-      const { min: min2, ok } = this.nc.features.get(Feature.JS_PRIORITY_GROUPS);
+      const { min: min3, ok } = this.nc.features.get(Feature.JS_PRIORITY_GROUPS);
       if (!ok) {
-        throw new Error(`priority_groups require server ${min2}`);
+        throw new Error(`priority_groups require server ${min3}`);
       }
       if (cfg.deliver_subject) {
         throw InvalidArgumentError.format("deliver_subject", "cannot be set when using priority groups");
@@ -5772,10 +5772,10 @@ var ConsumerAPIImpl = class extends BaseApiClientImpl {
       validateDurableName(cr.config.durable_name);
     }
     const nci = this.nc;
-    let { min, ok: newAPI } = nci.features.get(Feature.JS_NEW_CONSUMER_CREATE_API);
+    let { min: min2, ok: newAPI } = nci.features.get(Feature.JS_NEW_CONSUMER_CREATE_API);
     const name2 = cfg.name === "" ? void 0 : cfg.name;
     if (name2 && !newAPI) {
-      throw InvalidArgumentError.format("name", `requires server ${min}`);
+      throw InvalidArgumentError.format("name", `requires server ${min2}`);
     }
     if (name2) {
       try {
@@ -5792,16 +5792,16 @@ var ConsumerAPIImpl = class extends BaseApiClientImpl {
     let subj;
     let consumerName = "";
     if (Array.isArray(cfg.filter_subjects)) {
-      const { min: min2, ok } = nci.features.get(Feature.JS_MULTIPLE_CONSUMER_FILTER);
+      const { min: min3, ok } = nci.features.get(Feature.JS_MULTIPLE_CONSUMER_FILTER);
       if (!ok) {
-        throw InvalidArgumentError.format("filter_subjects", `requires server ${min2}`);
+        throw InvalidArgumentError.format("filter_subjects", `requires server ${min3}`);
       }
       newAPI = false;
     }
     if (cfg.metadata) {
-      const { min: min2, ok } = nci.features.get(Feature.JS_STREAM_CONSUMER_METADATA);
+      const { min: min3, ok } = nci.features.get(Feature.JS_STREAM_CONSUMER_METADATA);
       if (!ok) {
-        throw InvalidArgumentError.format("metadata", `requires server ${min2}`);
+        throw InvalidArgumentError.format("metadata", `requires server ${min3}`);
       }
     }
     if (newAPI) {
@@ -5911,9 +5911,9 @@ var ConsumerAPIImpl = class extends BaseApiClientImpl {
     validateStreamName(stream2);
     validateDurableName(name2);
     const nci = this.nc;
-    const { min, ok } = nci.features.get(Feature.JS_CONSUMER_RESET);
+    const { min: min2, ok } = nci.features.get(Feature.JS_CONSUMER_RESET);
     if (!ok) {
-      throw new Error(`consumer reset requires server ${min}`);
+      throw new Error(`consumer reset requires server ${min2}`);
     }
     if (typeof seq2 === "number" && (!Number.isInteger(seq2) || seq2 < 0)) {
       throw InvalidArgumentError.format("seq", "must be a non-negative integer");
@@ -6430,7 +6430,7 @@ var PullConsumerMessagesImpl = class extends QueuedIteratorImpl {
         if (!this.done) {
           this.reset();
         }
-      }).catch((_) => {
+      }).catch((_2) => {
       });
       this.cancelables.push(c);
     });
@@ -6647,9 +6647,9 @@ var PullConsumerMessagesImpl = class extends QueuedIteratorImpl {
       args.threshold_bytes = args.threshold_bytes || minBytes;
     }
     if (isOverflowOptions(opts)) {
-      const { min, ok } = this.consumer.api.nc.features.get(Feature.JS_PRIORITY_GROUPS);
+      const { min: min2, ok } = this.consumer.api.nc.features.get(Feature.JS_PRIORITY_GROUPS);
       if (!ok) {
-        throw new Error(`priority_groups require server ${min}`);
+        throw new Error(`priority_groups require server ${min2}`);
       }
       validateOverflowPullOptions(opts);
       if (opts.group) {
@@ -7286,16 +7286,16 @@ function convertStreamSourceDomain(s) {
   if (domain === void 0) {
     return s;
   }
-  const copy2 = Object.assign({}, s);
-  delete copy2.domain;
+  const copy3 = Object.assign({}, s);
+  delete copy3.domain;
   if (domain === "") {
-    return copy2;
+    return copy3;
   }
-  if (copy2.external) {
+  if (copy3.external) {
     throw InvalidArgumentError.format(["domain", "external"], "are mutually exclusive");
   }
-  copy2.external = { api: `$JS.${domain}.API` };
-  return copy2;
+  copy3.external = { api: `$JS.${domain}.API` };
+  return copy3;
 }
 var ConsumersImpl = class {
   api;
@@ -7490,8 +7490,8 @@ var StreamImpl = class _StreamImpl {
   getPushConsumer(name2) {
     return new ConsumersImpl(new ConsumerAPIImpl(this.api.nc, this.api.opts)).getPushConsumer(this.name, name2);
   }
-  getMessage(query) {
-    return this.api.getMessage(this.name, query);
+  getMessage(query2) {
+    return this.api.getMessage(this.name, query2);
   }
   deleteMessage(seq2, erase = true) {
     return this.api.deleteMessage(this.name, seq2, erase);
@@ -7507,41 +7507,41 @@ var StreamAPIImpl = class extends BaseApiClientImpl {
   checkStreamConfigVersions(cfg) {
     const nci = this.nc;
     if (cfg.metadata) {
-      const { min, ok } = nci.features.get(Feature.JS_STREAM_CONSUMER_METADATA);
+      const { min: min2, ok } = nci.features.get(Feature.JS_STREAM_CONSUMER_METADATA);
       if (!ok) {
-        throw new Error(`stream 'metadata' requires server ${min}`);
+        throw new Error(`stream 'metadata' requires server ${min2}`);
       }
     }
     if (cfg.first_seq) {
-      const { min, ok } = nci.features.get(Feature.JS_STREAM_FIRST_SEQ);
+      const { min: min2, ok } = nci.features.get(Feature.JS_STREAM_FIRST_SEQ);
       if (!ok) {
-        throw new Error(`stream 'first_seq' requires server ${min}`);
+        throw new Error(`stream 'first_seq' requires server ${min2}`);
       }
     }
     if (cfg.subject_transform) {
-      const { min, ok } = nci.features.get(Feature.JS_STREAM_SUBJECT_TRANSFORM);
+      const { min: min2, ok } = nci.features.get(Feature.JS_STREAM_SUBJECT_TRANSFORM);
       if (!ok) {
-        throw new Error(`stream 'subject_transform' requires server ${min}`);
+        throw new Error(`stream 'subject_transform' requires server ${min2}`);
       }
     }
     if (cfg.compression) {
-      const { min, ok } = nci.features.get(Feature.JS_STREAM_COMPRESSION);
+      const { min: min2, ok } = nci.features.get(Feature.JS_STREAM_COMPRESSION);
       if (!ok) {
-        throw new Error(`stream 'compression' requires server ${min}`);
+        throw new Error(`stream 'compression' requires server ${min2}`);
       }
     }
     if (cfg.consumer_limits) {
-      const { min, ok } = nci.features.get(Feature.JS_DEFAULT_CONSUMER_LIMITS);
+      const { min: min2, ok } = nci.features.get(Feature.JS_DEFAULT_CONSUMER_LIMITS);
       if (!ok) {
-        throw new Error(`stream 'consumer_limits' requires server ${min}`);
+        throw new Error(`stream 'consumer_limits' requires server ${min2}`);
       }
     }
     function validateStreamSource(context, src) {
       const count2 = src?.subject_transforms?.length || 0;
       if (count2 > 0) {
-        const { min, ok } = nci.features.get(Feature.JS_STREAM_SOURCE_SUBJECT_TRANSFORM);
+        const { min: min2, ok } = nci.features.get(Feature.JS_STREAM_SOURCE_SUBJECT_TRANSFORM);
         if (!ok) {
-          throw new Error(`${context} 'subject_transforms' requires server ${min}`);
+          throw new Error(`${context} 'subject_transforms' requires server ${min2}`);
         }
       }
     }
@@ -7683,10 +7683,10 @@ var StreamAPIImpl = class extends BaseApiClientImpl {
     const cr = r;
     return cr.success;
   }
-  async getMessage(stream2, query) {
+  async getMessage(stream2, query2) {
     validateStreamName(stream2);
     try {
-      const r = await this._request(`${this.prefix}.STREAM.MSG.GET.${stream2}`, query);
+      const r = await this._request(`${this.prefix}.STREAM.MSG.GET.${stream2}`, query2);
       const sm = r;
       return new StoredMsgImpl(sm);
     } catch (err) {
@@ -7785,22 +7785,22 @@ var DirectStreamAPIImpl = class extends BaseApiClientImpl {
   constructor(nc, opts) {
     super(nc, opts);
   }
-  async getMessage(stream2, query) {
+  async getMessage(stream2, query2) {
     validateStreamName(stream2);
-    if ("start_time" in query) {
-      const { min, ok } = this.nc.features.get(Feature.JS_BATCH_DIRECT_GET);
+    if ("start_time" in query2) {
+      const { min: min2, ok } = this.nc.features.get(Feature.JS_BATCH_DIRECT_GET);
       if (!ok) {
-        throw new Error(`start_time direct option require server ${min}`);
+        throw new Error(`start_time direct option require server ${min2}`);
       }
     }
-    let qq = query;
+    let qq = query2;
     const { last_by_subj } = qq;
     if (last_by_subj) {
       qq = null;
     }
     const payload = qq ? JSON.stringify(qq) : Empty;
-    const pre = this.opts.apiPrefix || "$JS.API";
-    const subj = last_by_subj ? `${pre}.DIRECT.GET.${stream2}.${last_by_subj}` : `${pre}.DIRECT.GET.${stream2}`;
+    const pre2 = this.opts.apiPrefix || "$JS.API";
+    const subj = last_by_subj ? `${pre2}.DIRECT.GET.${stream2}.${last_by_subj}` : `${pre2}.DIRECT.GET.${stream2}`;
     const r = await this.nc.request(subj, payload, { timeout: this.timeout });
     if (r.headers?.code !== 0) {
       const status2 = new JetStreamStatus(r);
@@ -7821,9 +7821,9 @@ var DirectStreamAPIImpl = class extends BaseApiClientImpl {
   }
   get(stream2, opts) {
     const { timeout: timeout2, callback: cb, ...req } = opts;
-    const { min, ok } = this.nc.features.get(Feature.JS_BATCH_DIRECT_GET);
+    const { min: min2, ok } = this.nc.features.get(Feature.JS_BATCH_DIRECT_GET);
     if (!ok) {
-      return Promise.reject(new Error(`batch direct require server ${min}`));
+      return Promise.reject(new Error(`batch direct require server ${min2}`));
     }
     validateStreamName(stream2);
     const callback = typeof cb === "function" ? cb : null;
@@ -7875,8 +7875,8 @@ var DirectStreamAPIImpl = class extends BaseApiClientImpl {
       }
       return true;
     };
-    const pre = this.opts.apiPrefix || "$JS.API";
-    const subj = `${pre}.DIRECT.GET.${stream2}`;
+    const pre2 = this.opts.apiPrefix || "$JS.API";
+    const subj = `${pre2}.DIRECT.GET.${stream2}`;
     const payload = JSON.stringify(req, (key, value) => {
       if ((key === "up_to_time" || key === "start_time") && value instanceof Date) {
         return value.toISOString();
@@ -8399,9 +8399,9 @@ var Kvm = class {
     return this.#maybeCreate(name2, opts);
   }
   #maybeCreate(name2, opts = {}) {
-    const { ok, min } = this.js.nc.features.get(Feature.JS_KV);
+    const { ok, min: min2 } = this.js.nc.features.get(Feature.JS_KV);
     if (!ok) {
-      return Promise.reject(new Error(`kv is only supported on servers ${min} or better`));
+      return Promise.reject(new Error(`kv is only supported on servers ${min2} or better`));
     }
     const js = !opts.timeout ? this.js : jetstream(this.js.nc, {
       ...this.js.getOptions(),
@@ -8548,10 +8548,10 @@ var Bucket = class _Bucket {
     const have = nci.getServerVersion();
     const discardNew = have ? compare(have, parseSemVer("2.7.2")) >= 0 : false;
     sc.discard = discardNew ? DiscardPolicy.New : DiscardPolicy.Old;
-    const { ok: direct, min } = nci.features.get(Feature.JS_ALLOW_DIRECT);
+    const { ok: direct, min: min2 } = nci.features.get(Feature.JS_ALLOW_DIRECT);
     if (!direct && opts.allow_direct === true) {
       const v = have ? `${have.major}.${have.minor}.${have.micro}` : "unknown";
-      return Promise.reject(new Error(`allow_direct is not available on server version ${v} - requires ${min}`));
+      return Promise.reject(new Error(`allow_direct is not available on server version ${v} - requires ${min2}`));
     }
     opts.allow_direct = typeof opts.allow_direct === "boolean" ? opts.allow_direct : direct;
     sc.allow_direct = opts.allow_direct;
@@ -8786,10 +8786,10 @@ var Bucket = class _Bucket {
       }
     })().then();
     i2.stop();
-    const min = Date.now() - olderMillis;
+    const min2 = Date.now() - olderMillis;
     const proms = buf.map((e) => {
       const subj = this.subjectForKey(e.key);
-      if (e.created.getTime() >= min) {
+      if (e.created.getTime() >= min2) {
         return this.jsm.streams.purge(this.stream, { filter: subj, keep: 1 });
       } else {
         return this.jsm.streams.purge(this.stream, { filter: subj, keep: 0 });
@@ -9371,24 +9371,24 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
       });
     },
     // Content goes to the chat stream first, then a content-free signal wakes the General.
-    sendMessage: async ({ text, session, round, ref }) => {
+    sendMessage: async ({ text, session, round: round2, ref }) => {
       const ns = current();
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "message", text, session, ref, ts: now() }));
-      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: session, from: "user", kind: "user_message", round }));
+      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: session, from: "user", kind: "user_message", round: round2 }));
     },
-    execute: async ({ session, specRev, review, round = 0 }) => {
+    execute: async ({ session, specRev, review, round: round2 = 0 }) => {
       const ns = current();
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "execute", text: review ? "Execute (review each task)" : "Execute", session, ts: now() }));
-      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: session, from: "user", kind: "execute", round, spec_rev: specRev ?? null, review: !!review }));
+      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: session, from: "user", kind: "execute", round: round2, spec_rev: specRev ?? null, review: !!review }));
     },
     // The human's review of a task: the decision and comment go to a board, a note goes to the chat, then the General is woken.
-    decide: async ({ task, decision, comment: comment2, round }) => {
+    decide: async ({ task, decision, comment: comment2, round: round2 }) => {
       const ns = current();
       const kv = await kvm.open(`boards_${ns}`);
-      await kv.put(`decision.${task}`, JSON.stringify({ task, decision, comment: comment2, round, by: "user", ts: now() }));
+      await kv.put(`decision.${task}`, JSON.stringify({ task, decision, comment: comment2, round: round2, by: "user", ts: now() }));
       const text = decision === "approved" ? `Approved ${task}` : `Changes requested on ${task}: ${comment2 || "(no comment)"}`;
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text, ts: now() }));
-      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task, from: "user", kind: decision === "approved" ? "task_approved" : "changes_requested", round, n: now() }));
+      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task, from: "user", kind: decision === "approved" ? "task_approved" : "changes_requested", round: round2, n: now() }));
     },
     // The human edits a task's description and acceptance: the same task record, every other field kept.
     saveTask: async (id2, fields) => {
@@ -10179,8 +10179,8 @@ function summarize(a2) {
   }
 }
 function diffHtml(oldS, newS) {
-  const del = String(oldS ?? "").split("\n").filter((_, k, arr) => !(k === arr.length - 1 && arr[k] === ""));
-  const add2 = String(newS ?? "").split("\n").filter((_, k, arr) => !(k === arr.length - 1 && arr[k] === ""));
+  const del = String(oldS ?? "").split("\n").filter((_2, k, arr) => !(k === arr.length - 1 && arr[k] === ""));
+  const add2 = String(newS ?? "").split("\n").filter((_2, k, arr) => !(k === arr.length - 1 && arr[k] === ""));
   return del.map((l) => `<div class="bg-rose-500/10 text-rose-300">&minus; ${esc(l)}</div>`).join("") + add2.map((l) => `<div class="bg-emerald-500/10 text-emerald-300">+ ${esc(l)}</div>`).join("");
 }
 function toolBody(a2) {
@@ -10274,6 +10274,4311 @@ function renderActivity(recs, openState2) {
   return changes + wakes;
 }
 
+// node_modules/uplot/dist/uPlot.esm.js
+var FEAT_TIME = true;
+var pre = "u-";
+var UPLOT = "uplot";
+var ORI_HZ = pre + "hz";
+var ORI_VT = pre + "vt";
+var TITLE = pre + "title";
+var WRAP = pre + "wrap";
+var UNDER = pre + "under";
+var OVER = pre + "over";
+var AXIS = pre + "axis";
+var OFF = pre + "off";
+var SELECT = pre + "select";
+var CURSOR_X = pre + "cursor-x";
+var CURSOR_Y = pre + "cursor-y";
+var CURSOR_PT = pre + "cursor-pt";
+var LEGEND = pre + "legend";
+var LEGEND_LIVE = pre + "live";
+var LEGEND_INLINE = pre + "inline";
+var LEGEND_SERIES = pre + "series";
+var LEGEND_MARKER = pre + "marker";
+var LEGEND_LABEL = pre + "label";
+var LEGEND_VALUE = pre + "value";
+var WIDTH = "width";
+var HEIGHT = "height";
+var TOP = "top";
+var BOTTOM = "bottom";
+var LEFT = "left";
+var RIGHT = "right";
+var hexBlack = "#000";
+var transparent = hexBlack + "0";
+var mousemove = "mousemove";
+var mousedown = "mousedown";
+var mouseup = "mouseup";
+var mouseenter = "mouseenter";
+var mouseleave = "mouseleave";
+var dblclick = "dblclick";
+var resize = "resize";
+var scroll = "scroll";
+var change = "change";
+var dppxchange = "dppxchange";
+var LEGEND_DISP = "--";
+var domEnv = typeof window != "undefined";
+var doc = domEnv ? document : null;
+var win = domEnv ? window : null;
+var nav = domEnv ? navigator : null;
+var pxRatio;
+var query;
+function setPxRatio() {
+  let _pxRatio = devicePixelRatio;
+  if (pxRatio != _pxRatio) {
+    pxRatio = _pxRatio;
+    query && off(change, query, setPxRatio);
+    query = matchMedia(`(min-resolution: ${pxRatio - 1e-3}dppx) and (max-resolution: ${pxRatio + 1e-3}dppx)`);
+    on(change, query, setPxRatio);
+    win.dispatchEvent(new CustomEvent(dppxchange));
+  }
+}
+function addClass(el, c) {
+  if (c != null) {
+    let cl = el.classList;
+    !cl.contains(c) && cl.add(c);
+  }
+}
+function remClass(el, c) {
+  let cl = el.classList;
+  cl.contains(c) && cl.remove(c);
+}
+function setStylePx(el, name2, value) {
+  el.style[name2] = value + "px";
+}
+function placeTag(tag, cls, targ, refEl) {
+  let el = doc.createElement(tag);
+  if (cls != null)
+    addClass(el, cls);
+  if (targ != null)
+    targ.insertBefore(el, refEl);
+  return el;
+}
+function placeDiv(cls, targ) {
+  return placeTag("div", cls, targ);
+}
+var xformCache = /* @__PURE__ */ new WeakMap();
+function elTrans(el, xPos, yPos, xMax, yMax) {
+  let xform = "translate(" + xPos + "px," + yPos + "px)";
+  let xformOld = xformCache.get(el);
+  if (xform != xformOld) {
+    el.style.transform = xform;
+    xformCache.set(el, xform);
+    if (xPos < 0 || yPos < 0 || xPos > xMax || yPos > yMax)
+      addClass(el, OFF);
+    else
+      remClass(el, OFF);
+  }
+}
+var colorCache = /* @__PURE__ */ new WeakMap();
+function elColor(el, background2, borderColor) {
+  let newColor = background2 + borderColor;
+  let oldColor = colorCache.get(el);
+  if (newColor != oldColor) {
+    colorCache.set(el, newColor);
+    el.style.background = background2;
+    el.style.borderColor = borderColor;
+  }
+}
+var sizeCache = /* @__PURE__ */ new WeakMap();
+function elSize(el, newWid, newHgt, centered) {
+  let newSize = newWid + "" + newHgt;
+  let oldSize = sizeCache.get(el);
+  if (newSize != oldSize) {
+    sizeCache.set(el, newSize);
+    el.style.height = newHgt + "px";
+    el.style.width = newWid + "px";
+    el.style.marginLeft = centered ? -newWid / 2 + "px" : 0;
+    el.style.marginTop = centered ? -newHgt / 2 + "px" : 0;
+  }
+}
+var evOpts = { passive: true };
+var evOpts2 = { ...evOpts, capture: true };
+function on(ev, el, cb, capt) {
+  el.addEventListener(ev, cb, capt ? evOpts2 : evOpts);
+}
+function off(ev, el, cb, capt) {
+  el.removeEventListener(ev, cb, evOpts);
+}
+domEnv && setPxRatio();
+function closestIdx(num, arr, lo, hi) {
+  let mid;
+  lo = lo || 0;
+  hi = hi || arr.length - 1;
+  let bitwise = hi <= 2147483647;
+  while (hi - lo > 1) {
+    mid = bitwise ? lo + hi >> 1 : floor((lo + hi) / 2);
+    if (arr[mid] < num)
+      lo = mid;
+    else
+      hi = mid;
+  }
+  if (num - arr[lo] <= arr[hi] - num)
+    return lo;
+  return hi;
+}
+function makeIndexOfs(predicate) {
+  let indexOfs = (data2, _i0, _i1) => {
+    let i0 = -1;
+    let i1 = -1;
+    for (let i2 = _i0; i2 <= _i1; i2++) {
+      if (predicate(data2[i2])) {
+        i0 = i2;
+        break;
+      }
+    }
+    for (let i2 = _i1; i2 >= _i0; i2--) {
+      if (predicate(data2[i2])) {
+        i1 = i2;
+        break;
+      }
+    }
+    return [i0, i1];
+  };
+  return indexOfs;
+}
+var notNullish = (v) => v != null;
+var isPositive = (v) => v != null && v > 0;
+var nonNullIdxs = makeIndexOfs(notNullish);
+var positiveIdxs = makeIndexOfs(isPositive);
+function getMinMax(data2, _i0, _i1, sorted = 0, log = false) {
+  let getEdgeIdxs = log ? positiveIdxs : nonNullIdxs;
+  let predicate = log ? isPositive : notNullish;
+  [_i0, _i1] = getEdgeIdxs(data2, _i0, _i1);
+  let _min = data2[_i0];
+  let _max = data2[_i0];
+  if (_i0 > -1) {
+    if (sorted == 1) {
+      _min = data2[_i0];
+      _max = data2[_i1];
+    } else if (sorted == -1) {
+      _min = data2[_i1];
+      _max = data2[_i0];
+    } else {
+      for (let i2 = _i0; i2 <= _i1; i2++) {
+        let v = data2[i2];
+        if (predicate(v)) {
+          if (v < _min)
+            _min = v;
+          else if (v > _max)
+            _max = v;
+        }
+      }
+    }
+  }
+  return [_min ?? inf, _max ?? -inf];
+}
+function rangeLog(min2, max2, base3, fullMags) {
+  let minSign = sign(min2);
+  let maxSign = sign(max2);
+  if (min2 == max2) {
+    if (minSign == -1) {
+      min2 *= base3;
+      max2 /= base3;
+    } else {
+      min2 /= base3;
+      max2 *= base3;
+    }
+  }
+  let logFn = base3 == 10 ? log10 : log2;
+  let growMinAbs = minSign == 1 ? floor : ceil;
+  let growMaxAbs = maxSign == 1 ? ceil : floor;
+  let minExp = growMinAbs(logFn(abs(min2)));
+  let maxExp = growMaxAbs(logFn(abs(max2)));
+  let minIncr = pow(base3, minExp);
+  let maxIncr = pow(base3, maxExp);
+  if (base3 == 10) {
+    if (minExp < 0)
+      minIncr = roundDec(minIncr, -minExp);
+    if (maxExp < 0)
+      maxIncr = roundDec(maxIncr, -maxExp);
+  }
+  if (fullMags || base3 == 2) {
+    min2 = minIncr * minSign;
+    max2 = maxIncr * maxSign;
+  } else {
+    min2 = incrRoundDn(min2, minIncr);
+    max2 = incrRoundUp(max2, maxIncr);
+  }
+  return [min2, max2];
+}
+function rangeAsinh(min2, max2, base3, fullMags) {
+  let minMax = rangeLog(min2, max2, base3, fullMags);
+  if (min2 == 0)
+    minMax[0] = 0;
+  if (max2 == 0)
+    minMax[1] = 0;
+  return minMax;
+}
+var rangePad = 0.1;
+var autoRangePart = {
+  mode: 3,
+  pad: rangePad
+};
+var _eqRangePart = {
+  pad: 0,
+  soft: null,
+  mode: 0
+};
+var _eqRange = {
+  min: _eqRangePart,
+  max: _eqRangePart
+};
+function rangeNum(_min, _max, mult, extra) {
+  if (isObj(mult))
+    return _rangeNum(_min, _max, mult);
+  _eqRangePart.pad = mult;
+  _eqRangePart.soft = extra ? 0 : null;
+  _eqRangePart.mode = extra ? 3 : 0;
+  return _rangeNum(_min, _max, _eqRange);
+}
+function ifNull(lh, rh) {
+  return lh == null ? rh : lh;
+}
+function hasData(data2, idx0, idx1) {
+  idx0 = ifNull(idx0, 0);
+  idx1 = ifNull(idx1, data2.length - 1);
+  while (idx0 <= idx1) {
+    if (data2[idx0] != null)
+      return true;
+    idx0++;
+  }
+  return false;
+}
+function _rangeNum(_min, _max, cfg) {
+  let cmin = cfg.min;
+  let cmax = cfg.max;
+  let padMin = ifNull(cmin.pad, 0);
+  let padMax = ifNull(cmax.pad, 0);
+  let hardMin = ifNull(cmin.hard, -inf);
+  let hardMax = ifNull(cmax.hard, inf);
+  let softMin = ifNull(cmin.soft, inf);
+  let softMax = ifNull(cmax.soft, -inf);
+  let softMinMode = ifNull(cmin.mode, 0);
+  let softMaxMode = ifNull(cmax.mode, 0);
+  let delta = _max - _min;
+  let deltaMag = log10(delta);
+  let scalarMax = max(abs(_min), abs(_max));
+  let scalarMag = log10(scalarMax);
+  let scalarMagDelta = abs(scalarMag - deltaMag);
+  if (delta < 1e-24 || scalarMagDelta > 10) {
+    delta = 0;
+    if (_min == 0 || _max == 0) {
+      delta = 1e-24;
+      if (softMinMode == 2 && softMin != inf)
+        padMin = 0;
+      if (softMaxMode == 2 && softMax != -inf)
+        padMax = 0;
+    }
+  }
+  let nonZeroDelta = delta || scalarMax || 1e3;
+  let mag = log10(nonZeroDelta);
+  let base3 = pow(10, floor(mag));
+  let _padMin = nonZeroDelta * (delta == 0 ? _min == 0 ? 0.1 : 1 : padMin);
+  let _newMin = roundDec(incrRoundDn(_min - _padMin, base3 / 10), 24);
+  let _softMin = _min >= softMin && (softMinMode == 1 || softMinMode == 3 && _newMin <= softMin || softMinMode == 2 && _newMin >= softMin) ? softMin : inf;
+  let minLim = max(hardMin, _newMin < _softMin && _min >= _softMin ? _softMin : min(_softMin, _newMin));
+  let _padMax = nonZeroDelta * (delta == 0 ? _max == 0 ? 0.1 : 1 : padMax);
+  let _newMax = roundDec(incrRoundUp(_max + _padMax, base3 / 10), 24);
+  let _softMax = _max <= softMax && (softMaxMode == 1 || softMaxMode == 3 && _newMax >= softMax || softMaxMode == 2 && _newMax <= softMax) ? softMax : -inf;
+  let maxLim = min(hardMax, _newMax > _softMax && _max <= _softMax ? _softMax : max(_softMax, _newMax));
+  if (minLim == maxLim && minLim == 0)
+    maxLim = 100;
+  return [minLim, maxLim];
+}
+var numFormatter = new Intl.NumberFormat(domEnv ? nav.language : "en-US");
+var fmtNum = (val) => numFormatter.format(val);
+var M = Math;
+var PI = M.PI;
+var abs = M.abs;
+var floor = M.floor;
+var round = M.round;
+var ceil = M.ceil;
+var min = M.min;
+var max = M.max;
+var pow = M.pow;
+var sign = M.sign;
+var log10 = M.log10;
+var log2 = M.log2;
+var sinh = (v, linthresh = 1) => M.sinh(v) * linthresh;
+var asinh = (v, linthresh = 1) => M.asinh(v / linthresh);
+var inf = Infinity;
+function numIntDigits(x) {
+  return (log10((x ^ x >> 31) - (x >> 31)) | 0) + 1;
+}
+function clamp(num, _min, _max) {
+  return min(max(num, _min), _max);
+}
+function isFn(v) {
+  return typeof v == "function";
+}
+function fnOrSelf(v) {
+  return isFn(v) ? v : () => v;
+}
+var noop = () => {
+};
+var retArg0 = (_0) => _0;
+var retArg1 = (_0, _1) => _1;
+var retNull = (_2) => null;
+var retTrue = (_2) => true;
+var retEq = (a2, b) => a2 == b;
+var regex6 = /\.\d*?(?=9{6,}|0{6,})/gm;
+var fixFloat = (val) => {
+  if (isInt(val) || fixedDec.has(val))
+    return val;
+  const str = `${val}`;
+  const match = str.match(regex6);
+  if (match == null)
+    return val;
+  let len = match[0].length - 1;
+  if (str.indexOf("e-") != -1) {
+    let [num, exp] = str.split("e");
+    return +`${fixFloat(num)}e${exp}`;
+  }
+  return roundDec(val, len);
+};
+function incrRound(num, incr) {
+  return fixFloat(roundDec(fixFloat(num / incr)) * incr);
+}
+function incrRoundUp(num, incr) {
+  return fixFloat(ceil(fixFloat(num / incr)) * incr);
+}
+function incrRoundDn(num, incr) {
+  return fixFloat(floor(fixFloat(num / incr)) * incr);
+}
+function roundDec(val, dec2 = 0) {
+  if (isInt(val))
+    return val;
+  let p = 10 ** dec2;
+  let n = val * p * (1 + Number.EPSILON);
+  return round(n) / p;
+}
+var fixedDec = /* @__PURE__ */ new Map();
+function guessDec(num) {
+  return (("" + num).split(".")[1] || "").length;
+}
+function genIncrs(base3, minExp, maxExp, mults) {
+  let incrs = [];
+  let multDec = mults.map(guessDec);
+  for (let exp = minExp; exp < maxExp; exp++) {
+    let expa = abs(exp);
+    let mag = roundDec(pow(base3, exp), expa);
+    for (let i2 = 0; i2 < mults.length; i2++) {
+      let _incr = base3 == 10 ? +`${mults[i2]}e${exp}` : mults[i2] * mag;
+      let dec2 = (exp >= 0 ? 0 : expa) + (exp >= multDec[i2] ? 0 : multDec[i2]);
+      let incr = base3 == 10 ? _incr : roundDec(_incr, dec2);
+      incrs.push(incr);
+      fixedDec.set(incr, dec2);
+    }
+  }
+  return incrs;
+}
+var EMPTY_OBJ = {};
+var EMPTY_ARR = [];
+var nullNullTuple = [null, null];
+var isArr = Array.isArray;
+var isInt = Number.isInteger;
+var isUndef = (v) => v === void 0;
+function isStr(v) {
+  return typeof v == "string";
+}
+function isObj(v) {
+  let is = false;
+  if (v != null) {
+    let c = v.constructor;
+    is = c == null || c == Object;
+  }
+  return is;
+}
+function fastIsObj(v) {
+  return v != null && typeof v == "object";
+}
+var TypedArray = Object.getPrototypeOf(Uint8Array);
+var __proto__ = "__proto__";
+function copy2(o, _isObj = isObj) {
+  let out;
+  if (isArr(o)) {
+    let val = o.find((v) => v != null);
+    if (isArr(val) || _isObj(val)) {
+      out = Array(o.length);
+      for (let i2 = 0; i2 < o.length; i2++)
+        out[i2] = copy2(o[i2], _isObj);
+    } else
+      out = o.slice();
+  } else if (o instanceof TypedArray)
+    out = o.slice();
+  else if (_isObj(o)) {
+    out = {};
+    for (let k in o) {
+      if (k != __proto__)
+        out[k] = copy2(o[k], _isObj);
+    }
+  } else
+    out = o;
+  return out;
+}
+function assign(targ) {
+  let args = arguments;
+  for (let i2 = 1; i2 < args.length; i2++) {
+    let src = args[i2];
+    for (let key in src) {
+      if (key != __proto__) {
+        if (isObj(targ[key]))
+          assign(targ[key], copy2(src[key]));
+        else
+          targ[key] = copy2(src[key]);
+      }
+    }
+  }
+  return targ;
+}
+var NULL_REMOVE = 0;
+var NULL_RETAIN = 1;
+var NULL_EXPAND = 2;
+function nullExpand(yVals, nullIdxs, alignedLen) {
+  for (let i2 = 0, xi, lastNullIdx = -1; i2 < nullIdxs.length; i2++) {
+    let nullIdx = nullIdxs[i2];
+    if (nullIdx > lastNullIdx) {
+      xi = nullIdx - 1;
+      while (xi >= 0 && yVals[xi] == null)
+        yVals[xi--] = null;
+      xi = nullIdx + 1;
+      while (xi < alignedLen && yVals[xi] == null)
+        yVals[lastNullIdx = xi++] = null;
+    }
+  }
+}
+function join(tables, nullModes) {
+  if (allHeadersSame(tables)) {
+    let table = tables[0].slice();
+    for (let i2 = 1; i2 < tables.length; i2++)
+      table.push(...tables[i2].slice(1));
+    if (!isAsc(table[0]))
+      table = sortCols(table);
+    return table;
+  }
+  let xVals = /* @__PURE__ */ new Set();
+  for (let ti = 0; ti < tables.length; ti++) {
+    let t2 = tables[ti];
+    let xs = t2[0];
+    let len = xs.length;
+    for (let i2 = 0; i2 < len; i2++)
+      xVals.add(xs[i2]);
+  }
+  let data2 = [Array.from(xVals).sort((a2, b) => a2 - b)];
+  let alignedLen = data2[0].length;
+  let xIdxs = /* @__PURE__ */ new Map();
+  for (let i2 = 0; i2 < alignedLen; i2++)
+    xIdxs.set(data2[0][i2], i2);
+  for (let ti = 0; ti < tables.length; ti++) {
+    let t2 = tables[ti];
+    let xs = t2[0];
+    for (let si = 1; si < t2.length; si++) {
+      let ys = t2[si];
+      let yVals = Array(alignedLen).fill(void 0);
+      let nullMode = nullModes ? nullModes[ti][si] : NULL_RETAIN;
+      let nullIdxs = [];
+      for (let i2 = 0; i2 < ys.length; i2++) {
+        let yVal = ys[i2];
+        let alignedIdx = xIdxs.get(xs[i2]);
+        if (yVal === null) {
+          if (nullMode != NULL_REMOVE) {
+            yVals[alignedIdx] = yVal;
+            if (nullMode == NULL_EXPAND)
+              nullIdxs.push(alignedIdx);
+          }
+        } else
+          yVals[alignedIdx] = yVal;
+      }
+      nullExpand(yVals, nullIdxs, alignedLen);
+      data2.push(yVals);
+    }
+  }
+  return data2;
+}
+var microTask = typeof queueMicrotask == "undefined" ? (fn) => Promise.resolve().then(fn) : queueMicrotask;
+function sortCols(table) {
+  let head = table[0];
+  let rlen = head.length;
+  let idxs = Array(rlen);
+  for (let i2 = 0; i2 < idxs.length; i2++)
+    idxs[i2] = i2;
+  idxs.sort((i0, i1) => head[i0] - head[i1]);
+  let table2 = [];
+  for (let i2 = 0; i2 < table.length; i2++) {
+    let row = table[i2];
+    let row2 = Array(rlen);
+    for (let j = 0; j < rlen; j++)
+      row2[j] = row[idxs[j]];
+    table2.push(row2);
+  }
+  return table2;
+}
+function allHeadersSame(tables) {
+  let vals0 = tables[0][0];
+  let len0 = vals0.length;
+  for (let i2 = 1; i2 < tables.length; i2++) {
+    let vals1 = tables[i2][0];
+    if (vals1.length != len0)
+      return false;
+    if (vals1 != vals0) {
+      for (let j = 0; j < len0; j++) {
+        if (vals1[j] != vals0[j])
+          return false;
+      }
+    }
+  }
+  return true;
+}
+function isAsc(vals, samples = 100) {
+  const len = vals.length;
+  if (len <= 1)
+    return true;
+  let firstIdx = 0;
+  let lastIdx = len - 1;
+  while (firstIdx <= lastIdx && vals[firstIdx] == null)
+    firstIdx++;
+  while (lastIdx >= firstIdx && vals[lastIdx] == null)
+    lastIdx--;
+  if (lastIdx <= firstIdx)
+    return true;
+  const stride = max(1, floor((lastIdx - firstIdx + 1) / samples));
+  for (let prevVal = vals[firstIdx], i2 = firstIdx + stride; i2 <= lastIdx; i2 += stride) {
+    const v = vals[i2];
+    if (v != null) {
+      if (v <= prevVal)
+        return false;
+      prevVal = v;
+    }
+  }
+  return true;
+}
+var months = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December"
+];
+var days = [
+  "Sunday",
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday"
+];
+function slice3(str) {
+  return str.slice(0, 3);
+}
+var days3 = days.map(slice3);
+var months3 = months.map(slice3);
+var engNames = {
+  MMMM: months,
+  MMM: months3,
+  WWWW: days,
+  WWW: days3
+};
+function zeroPad2(int) {
+  return (int < 10 ? "0" : "") + int;
+}
+function zeroPad3(int) {
+  return (int < 10 ? "00" : int < 100 ? "0" : "") + int;
+}
+var subs = {
+  // 2019
+  YYYY: (d) => d.getFullYear(),
+  // 19
+  YY: (d) => (d.getFullYear() + "").slice(2),
+  // July
+  MMMM: (d, names) => names.MMMM[d.getMonth()],
+  // Jul
+  MMM: (d, names) => names.MMM[d.getMonth()],
+  // 07
+  MM: (d) => zeroPad2(d.getMonth() + 1),
+  // 7
+  M: (d) => d.getMonth() + 1,
+  // 09
+  DD: (d) => zeroPad2(d.getDate()),
+  // 9
+  D: (d) => d.getDate(),
+  // Monday
+  WWWW: (d, names) => names.WWWW[d.getDay()],
+  // Mon
+  WWW: (d, names) => names.WWW[d.getDay()],
+  // 03
+  HH: (d) => zeroPad2(d.getHours()),
+  // 3
+  H: (d) => d.getHours(),
+  // 9 (12hr, unpadded)
+  h: (d) => {
+    let h = d.getHours();
+    return h == 0 ? 12 : h > 12 ? h - 12 : h;
+  },
+  // AM
+  AA: (d) => d.getHours() >= 12 ? "PM" : "AM",
+  // am
+  aa: (d) => d.getHours() >= 12 ? "pm" : "am",
+  // a
+  a: (d) => d.getHours() >= 12 ? "p" : "a",
+  // 09
+  mm: (d) => zeroPad2(d.getMinutes()),
+  // 9
+  m: (d) => d.getMinutes(),
+  // 09
+  ss: (d) => zeroPad2(d.getSeconds()),
+  // 9
+  s: (d) => d.getSeconds(),
+  // 374
+  fff: (d) => zeroPad3(d.getMilliseconds())
+};
+function fmtDate(tpl, names) {
+  names = names || engNames;
+  let parts = [];
+  let R2 = /\{([a-z]+)\}|[^{]+/gi, m;
+  while (m = R2.exec(tpl))
+    parts.push(m[0][0] == "{" ? subs[m[1]] : m[0]);
+  return (d) => {
+    let out = "";
+    for (let i2 = 0; i2 < parts.length; i2++)
+      out += typeof parts[i2] == "string" ? parts[i2] : parts[i2](d, names);
+    return out;
+  };
+}
+var localTz = new Intl.DateTimeFormat().resolvedOptions().timeZone;
+function tzDate(date, tz) {
+  let date2;
+  if (tz == "UTC" || tz == "Etc/UTC")
+    date2 = new Date(+date + date.getTimezoneOffset() * 6e4);
+  else if (tz == localTz)
+    date2 = date;
+  else {
+    date2 = new Date(date.toLocaleString("en-US", { timeZone: tz }));
+    date2.setMilliseconds(date.getMilliseconds());
+  }
+  return date2;
+}
+var onlyWhole = (v) => v % 1 == 0;
+var allMults = [1, 2, 2.5, 5];
+var decIncrs = genIncrs(10, -32, 0, allMults);
+var oneIncrs = genIncrs(10, 0, 32, allMults);
+var wholeIncrs = oneIncrs.filter(onlyWhole);
+var numIncrs = decIncrs.concat(oneIncrs);
+var NL = "\n";
+var yyyy = "{YYYY}";
+var NLyyyy = NL + yyyy;
+var md = "{M}/{D}";
+var NLmd = NL + md;
+var NLmdyy = NLmd + "/{YY}";
+var aa = "{aa}";
+var hmm = "{h}:{mm}";
+var hmmaa = hmm + aa;
+var NLhmmaa = NL + hmmaa;
+var ss = ":{ss}";
+var _ = null;
+function genTimeStuffs(ms) {
+  let s = ms * 1e3, m = s * 60, h = m * 60, d = h * 24, mo = d * 30, y = d * 365;
+  let subSecIncrs = ms == 1 ? genIncrs(10, 0, 3, allMults).filter(onlyWhole) : genIncrs(10, -3, 0, allMults);
+  let timeIncrs = subSecIncrs.concat([
+    // minute divisors (# of secs)
+    s,
+    s * 5,
+    s * 10,
+    s * 15,
+    s * 30,
+    // hour divisors (# of mins)
+    m,
+    m * 5,
+    m * 10,
+    m * 15,
+    m * 30,
+    // day divisors (# of hrs)
+    h,
+    h * 2,
+    h * 3,
+    h * 4,
+    h * 6,
+    h * 8,
+    h * 12,
+    // month divisors TODO: need more?
+    d,
+    d * 2,
+    d * 3,
+    d * 4,
+    d * 5,
+    d * 6,
+    d * 7,
+    d * 8,
+    d * 9,
+    d * 10,
+    d * 15,
+    // year divisors (# months, approx)
+    mo,
+    mo * 2,
+    mo * 3,
+    mo * 4,
+    mo * 6,
+    // century divisors
+    y,
+    y * 2,
+    y * 5,
+    y * 10,
+    y * 25,
+    y * 50,
+    y * 100
+  ]);
+  const _timeAxisStamps = [
+    //   tick incr    default          year                    month   day                   hour    min       sec   mode
+    [y, yyyy, _, _, _, _, _, _, 1],
+    [d * 28, "{MMM}", NLyyyy, _, _, _, _, _, 1],
+    [d, md, NLyyyy, _, _, _, _, _, 1],
+    [h, "{h}" + aa, NLmdyy, _, NLmd, _, _, _, 1],
+    [m, hmmaa, NLmdyy, _, NLmd, _, _, _, 1],
+    [s, ss, NLmdyy + " " + hmmaa, _, NLmd + " " + hmmaa, _, NLhmmaa, _, 1],
+    [ms, ss + ".{fff}", NLmdyy + " " + hmmaa, _, NLmd + " " + hmmaa, _, NLhmmaa, _, 1]
+  ];
+  function timeAxisSplits(tzDate2) {
+    return (self, axisIdx, scaleMin, scaleMax, foundIncr, foundSpace) => {
+      let splits = [];
+      let isYr = foundIncr >= y;
+      let isMo = foundIncr >= mo && foundIncr < y;
+      let minDate = tzDate2(scaleMin);
+      let minDateTs = roundDec(minDate * ms, 3);
+      let minMin = mkDate(minDate.getFullYear(), isYr ? 0 : minDate.getMonth(), isMo || isYr ? 1 : minDate.getDate());
+      let minMinTs = roundDec(minMin * ms, 3);
+      if (isMo || isYr) {
+        let moIncr = isMo ? foundIncr / mo : 0;
+        let yrIncr = isYr ? foundIncr / y : 0;
+        let split = minDateTs == minMinTs ? minDateTs : roundDec(mkDate(minMin.getFullYear() + yrIncr, minMin.getMonth() + moIncr, 1) * ms, 3);
+        let splitDate = new Date(round(split / ms));
+        let baseYear = splitDate.getFullYear();
+        let baseMonth = splitDate.getMonth();
+        for (let i2 = 0; split <= scaleMax; i2++) {
+          let next = mkDate(baseYear + yrIncr * i2, baseMonth + moIncr * i2, 1);
+          let offs = next - tzDate2(roundDec(next * ms, 3));
+          split = roundDec((+next + offs) * ms, 3);
+          if (split <= scaleMax)
+            splits.push(split);
+        }
+      } else {
+        let incr0 = foundIncr >= d ? d : foundIncr;
+        let tzOffset = floor(scaleMin) - floor(minDateTs);
+        let split = minMinTs + tzOffset + incrRoundUp(minDateTs - minMinTs, incr0);
+        splits.push(split);
+        let date0 = tzDate2(split);
+        let prevHour = date0.getHours() + date0.getMinutes() / m + date0.getSeconds() / h;
+        let incrHours = foundIncr / h;
+        let minSpace = self.axes[axisIdx]._space;
+        let pctSpace = foundSpace / minSpace;
+        while (1) {
+          split = roundDec(split + foundIncr, ms == 1 ? 0 : 3);
+          if (split > scaleMax)
+            break;
+          if (incrHours > 1) {
+            let expectedHour = floor(roundDec(prevHour + incrHours, 6)) % 24;
+            let splitDate = tzDate2(split);
+            let actualHour = splitDate.getHours();
+            let dstShift = actualHour - expectedHour;
+            if (dstShift > 1)
+              dstShift = -1;
+            split -= dstShift * h;
+            prevHour = (prevHour + incrHours) % 24;
+            let prevSplit = splits[splits.length - 1];
+            let pctIncr = roundDec((split - prevSplit) / foundIncr, 3);
+            if (pctIncr * pctSpace >= 0.7)
+              splits.push(split);
+          } else
+            splits.push(split);
+        }
+      }
+      return splits;
+    };
+  }
+  return [
+    timeIncrs,
+    _timeAxisStamps,
+    timeAxisSplits
+  ];
+}
+var [timeIncrsMs, _timeAxisStampsMs, timeAxisSplitsMs] = genTimeStuffs(1);
+var [timeIncrsS, _timeAxisStampsS, timeAxisSplitsS] = genTimeStuffs(1e-3);
+genIncrs(2, -53, 53, [1]);
+function timeAxisStamps(stampCfg, fmtDate2) {
+  return stampCfg.map((s) => s.map(
+    (v, i2) => i2 == 0 || i2 == 8 || v == null ? v : fmtDate2(i2 == 1 || s[8] == 0 ? v : s[1] + v)
+  ));
+}
+function timeAxisVals(tzDate2, stamps) {
+  return (self, splits, axisIdx, foundSpace, foundIncr) => {
+    let s = stamps.find((s2) => foundIncr >= s2[0]) || stamps[stamps.length - 1];
+    let prevYear;
+    let prevMnth;
+    let prevDate;
+    let prevHour;
+    let prevMins;
+    let prevSecs;
+    return splits.map((split) => {
+      let date = tzDate2(split);
+      let newYear = date.getFullYear();
+      let newMnth = date.getMonth();
+      let newDate = date.getDate();
+      let newHour = date.getHours();
+      let newMins = date.getMinutes();
+      let newSecs = date.getSeconds();
+      let stamp = newYear != prevYear && s[2] || newMnth != prevMnth && s[3] || newDate != prevDate && s[4] || newHour != prevHour && s[5] || newMins != prevMins && s[6] || newSecs != prevSecs && s[7] || s[1];
+      prevYear = newYear;
+      prevMnth = newMnth;
+      prevDate = newDate;
+      prevHour = newHour;
+      prevMins = newMins;
+      prevSecs = newSecs;
+      return stamp(date);
+    });
+  };
+}
+function timeAxisVal(tzDate2, dateTpl) {
+  let stamp = fmtDate(dateTpl);
+  return (self, splits, axisIdx, foundSpace, foundIncr) => splits.map((split) => stamp(tzDate2(split)));
+}
+function mkDate(y, m, d) {
+  return new Date(y, m, d);
+}
+function timeSeriesStamp(stampCfg, fmtDate2) {
+  return fmtDate2(stampCfg);
+}
+var _timeSeriesStamp = "{YYYY}-{MM}-{DD} {h}:{mm}{aa}";
+function timeSeriesVal(tzDate2, stamp) {
+  return (self, val, seriesIdx, dataIdx) => dataIdx == null ? LEGEND_DISP : stamp(tzDate2(val));
+}
+function legendStroke(self, seriesIdx) {
+  let s = self.series[seriesIdx];
+  return s.width ? s.stroke(self, seriesIdx) : s.points.width ? s.points.stroke(self, seriesIdx) : null;
+}
+function legendFill(self, seriesIdx) {
+  return self.series[seriesIdx].fill(self, seriesIdx);
+}
+var legendOpts = {
+  show: true,
+  live: true,
+  isolate: false,
+  mount: noop,
+  markers: {
+    show: true,
+    width: 2,
+    stroke: legendStroke,
+    fill: legendFill,
+    dash: "solid"
+  },
+  idx: null,
+  idxs: null,
+  values: []
+};
+function cursorPointShow(self, si) {
+  let o = self.cursor.points;
+  let pt = placeDiv();
+  let size = o.size(self, si);
+  setStylePx(pt, WIDTH, size);
+  setStylePx(pt, HEIGHT, size);
+  let mar = size / -2;
+  setStylePx(pt, "marginLeft", mar);
+  setStylePx(pt, "marginTop", mar);
+  let width = o.width(self, si, size);
+  width && setStylePx(pt, "borderWidth", width);
+  return pt;
+}
+function cursorPointFill(self, si) {
+  let sp = self.series[si].points;
+  return sp._fill || sp._stroke;
+}
+function cursorPointStroke(self, si) {
+  let sp = self.series[si].points;
+  return sp._stroke || sp._fill;
+}
+function cursorPointSize(self, si) {
+  let sp = self.series[si].points;
+  return sp.size;
+}
+var moveTuple = [0, 0];
+function cursorMove(self, mouseLeft1, mouseTop1) {
+  moveTuple[0] = mouseLeft1;
+  moveTuple[1] = mouseTop1;
+  return moveTuple;
+}
+function filtBtn0(self, targ, handle, onlyTarg = true) {
+  return (e) => {
+    e.button == 0 && (!onlyTarg || e.target == targ) && handle(e);
+  };
+}
+function filtTarg(self, targ, handle, onlyTarg = true) {
+  return (e) => {
+    (!onlyTarg || e.target == targ) && handle(e);
+  };
+}
+var cursorOpts = {
+  show: true,
+  x: true,
+  y: true,
+  lock: false,
+  move: cursorMove,
+  points: {
+    one: false,
+    show: cursorPointShow,
+    size: cursorPointSize,
+    width: 0,
+    stroke: cursorPointStroke,
+    fill: cursorPointFill
+  },
+  bind: {
+    mousedown: filtBtn0,
+    mouseup: filtBtn0,
+    click: filtBtn0,
+    // legend clicks, not .u-over clicks
+    dblclick: filtBtn0,
+    mousemove: filtTarg,
+    mouseleave: filtTarg,
+    mouseenter: filtTarg
+  },
+  drag: {
+    setScale: true,
+    x: true,
+    y: false,
+    dist: 0,
+    uni: null,
+    click: (self, e) => {
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+    },
+    _x: false,
+    _y: false
+  },
+  focus: {
+    dist: (self, seriesIdx, dataIdx, valPos, curPos) => valPos - curPos,
+    prox: -1,
+    bias: 0
+  },
+  hover: {
+    skip: [void 0],
+    prox: null,
+    bias: 0
+  },
+  left: -10,
+  top: -10,
+  idx: null,
+  dataIdx: null,
+  idxs: null,
+  event: null
+};
+var axisLines = {
+  show: true,
+  stroke: "rgba(0,0,0,0.07)",
+  width: 2
+  //	dash: [],
+};
+var grid = assign({}, axisLines, {
+  filter: retArg1
+});
+var ticks = assign({}, grid, {
+  size: 10
+});
+var border = assign({}, axisLines, {
+  show: false
+});
+var font = '12px system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji"';
+var labelFont = "bold " + font;
+var lineGap = 1.5;
+var xAxisOpts = {
+  show: true,
+  scale: "x",
+  stroke: hexBlack,
+  space: 50,
+  gap: 5,
+  alignTo: 1,
+  size: 50,
+  labelGap: 0,
+  labelSize: 30,
+  labelFont,
+  side: 2,
+  //	class: "x-vals",
+  //	incrs: timeIncrs,
+  //	values: timeVals,
+  //	filter: retArg1,
+  grid,
+  ticks,
+  border,
+  font,
+  lineGap,
+  rotate: 0
+};
+var numSeriesLabel = "Value";
+var timeSeriesLabel = "Time";
+var xSeriesOpts = {
+  show: true,
+  scale: "x",
+  auto: false,
+  sorted: 1,
+  //	label: "Time",
+  //	value: v => stamp(new Date(v * 1e3)),
+  // internal caches
+  min: inf,
+  max: -inf,
+  idxs: []
+};
+function numAxisVals(self, splits, axisIdx, foundSpace, foundIncr) {
+  return splits.map((v) => v == null ? "" : fmtNum(v));
+}
+function numAxisSplits(self, axisIdx, scaleMin, scaleMax, foundIncr, foundSpace, forceMin) {
+  let splits = [];
+  let numDec = fixedDec.get(foundIncr) || 0;
+  scaleMin = forceMin ? scaleMin : roundDec(incrRoundUp(scaleMin, foundIncr), numDec);
+  for (let val = scaleMin; val <= scaleMax; val = roundDec(val + foundIncr, numDec))
+    splits.push(Object.is(val, -0) ? 0 : val);
+  return splits;
+}
+function logAxisSplits(self, axisIdx, scaleMin, scaleMax, foundIncr, foundSpace, forceMin) {
+  const splits = [];
+  const logBase = self.scales[self.axes[axisIdx].scale].log;
+  const logFn = logBase == 10 ? log10 : log2;
+  const exp = floor(logFn(scaleMin));
+  foundIncr = pow(logBase, exp);
+  if (logBase == 10)
+    foundIncr = numIncrs[closestIdx(foundIncr, numIncrs)];
+  let split = scaleMin;
+  let nextMagIncr = foundIncr * logBase;
+  if (logBase == 10)
+    nextMagIncr = numIncrs[closestIdx(nextMagIncr, numIncrs)];
+  do {
+    splits.push(split);
+    split = split + foundIncr;
+    if (logBase == 10 && !fixedDec.has(split))
+      split = roundDec(split, fixedDec.get(foundIncr));
+    if (split >= nextMagIncr) {
+      foundIncr = split;
+      nextMagIncr = foundIncr * logBase;
+      if (logBase == 10)
+        nextMagIncr = numIncrs[closestIdx(nextMagIncr, numIncrs)];
+    }
+  } while (split <= scaleMax);
+  return splits;
+}
+function asinhAxisSplits(self, axisIdx, scaleMin, scaleMax, foundIncr, foundSpace, forceMin) {
+  let sc = self.scales[self.axes[axisIdx].scale];
+  let linthresh = sc.asinh;
+  let posSplits = scaleMax > linthresh ? logAxisSplits(self, axisIdx, max(linthresh, scaleMin), scaleMax, foundIncr) : [linthresh];
+  let zero2 = scaleMax >= 0 && scaleMin <= 0 ? [0] : [];
+  let negSplits = scaleMin < -linthresh ? logAxisSplits(self, axisIdx, max(linthresh, -scaleMax), -scaleMin, foundIncr) : [linthresh];
+  return negSplits.reverse().map((v) => -v).concat(zero2, posSplits);
+}
+var RE_ALL = /./;
+var RE_12357 = /[12357]/;
+var RE_125 = /[125]/;
+var RE_1 = /1/;
+var _filt = (splits, distr, re, keepMod) => splits.map((v, i2) => distr == 4 && v == 0 || i2 % keepMod == 0 && re.test(v.toExponential()[v < 0 ? 1 : 0]) ? v : null);
+function log10AxisValsFilt(self, splits, axisIdx, foundSpace, foundIncr) {
+  let axis = self.axes[axisIdx];
+  let scaleKey = axis.scale;
+  let sc = self.scales[scaleKey];
+  let valToPos = self.valToPos;
+  let minSpace = axis._space;
+  let _10 = valToPos(10, scaleKey);
+  let re = valToPos(9, scaleKey) - _10 >= minSpace ? RE_ALL : valToPos(7, scaleKey) - _10 >= minSpace ? RE_12357 : valToPos(5, scaleKey) - _10 >= minSpace ? RE_125 : RE_1;
+  if (re == RE_1) {
+    let magSpace = abs(valToPos(1, scaleKey) - _10);
+    if (magSpace < minSpace)
+      return _filt(splits.slice().reverse(), sc.distr, re, ceil(minSpace / magSpace)).reverse();
+  }
+  return _filt(splits, sc.distr, re, 1);
+}
+function log2AxisValsFilt(self, splits, axisIdx, foundSpace, foundIncr) {
+  let axis = self.axes[axisIdx];
+  let scaleKey = axis.scale;
+  let minSpace = axis._space;
+  let valToPos = self.valToPos;
+  let magSpace = abs(valToPos(1, scaleKey) - valToPos(2, scaleKey));
+  if (magSpace < minSpace)
+    return _filt(splits.slice().reverse(), 3, RE_ALL, ceil(minSpace / magSpace)).reverse();
+  return splits;
+}
+function numSeriesVal(self, val, seriesIdx, dataIdx) {
+  return dataIdx == null ? LEGEND_DISP : val == null ? "" : fmtNum(val);
+}
+var yAxisOpts = {
+  show: true,
+  scale: "y",
+  stroke: hexBlack,
+  space: 30,
+  gap: 5,
+  alignTo: 1,
+  size: 50,
+  labelGap: 0,
+  labelSize: 30,
+  labelFont,
+  side: 3,
+  //	class: "y-vals",
+  //	incrs: numIncrs,
+  //	values: (vals, space) => vals,
+  //	filter: retArg1,
+  grid,
+  ticks,
+  border,
+  font,
+  lineGap,
+  rotate: 0
+};
+function ptDia(width, mult) {
+  let dia = 3 + (width || 1) * 2;
+  return roundDec(dia * mult, 3);
+}
+function seriesPointsShow(self, si) {
+  let { scale, idxs } = self.series[0];
+  let xData = self._data[0];
+  let p0 = self.valToPos(xData[idxs[0]], scale, true);
+  let p1 = self.valToPos(xData[idxs[1]], scale, true);
+  let dim = abs(p1 - p0);
+  let s = self.series[si];
+  let maxPts = dim / (s.points.space * pxRatio);
+  return idxs[1] - idxs[0] <= maxPts;
+}
+var facet = {
+  scale: null,
+  auto: true,
+  sorted: 0,
+  // internal caches
+  min: inf,
+  max: -inf
+};
+var gaps = (self, seriesIdx, idx0, idx1, nullGaps) => nullGaps;
+var xySeriesOpts = {
+  show: true,
+  auto: true,
+  sorted: 0,
+  gaps,
+  alpha: 1,
+  facets: [
+    assign({}, facet, { scale: "x" }),
+    assign({}, facet, { scale: "y" })
+  ]
+};
+var ySeriesOpts = {
+  scale: "y",
+  auto: true,
+  sorted: 0,
+  show: true,
+  spanGaps: false,
+  gaps,
+  alpha: 1,
+  points: {
+    show: seriesPointsShow,
+    filter: null
+    //  paths:
+    //	stroke: "#000",
+    //	fill: "#fff",
+    //	width: 1,
+    //	size: 10,
+  },
+  //	label: "Value",
+  //	value: v => v,
+  values: null,
+  // internal caches
+  min: inf,
+  max: -inf,
+  idxs: [],
+  path: null,
+  clip: null
+};
+function clampScale(self, val, scaleMin, scaleMax, scaleKey) {
+  return scaleMin / 10;
+}
+var xScaleOpts = {
+  time: FEAT_TIME,
+  auto: true,
+  distr: 1,
+  log: 10,
+  asinh: 1,
+  min: null,
+  max: null,
+  dir: 1,
+  ori: 0
+};
+var yScaleOpts = assign({}, xScaleOpts, {
+  time: false,
+  ori: 1
+});
+var syncs = {};
+function _sync(key, opts) {
+  let s = syncs[key];
+  if (!s) {
+    s = {
+      key,
+      plots: [],
+      sub(plot2) {
+        s.plots.push(plot2);
+      },
+      unsub(plot2) {
+        s.plots = s.plots.filter((c) => c != plot2);
+      },
+      pub(type, self, x, y, w, h, i2) {
+        for (let j = 0; j < s.plots.length; j++)
+          s.plots[j] != self && s.plots[j].pub(type, self, x, y, w, h, i2);
+      }
+    };
+    if (key != null)
+      syncs[key] = s;
+  }
+  return s;
+}
+var BAND_CLIP_FILL = 1 << 0;
+var BAND_CLIP_STROKE = 1 << 1;
+function orient(u2, seriesIdx, cb) {
+  const mode = u2.mode;
+  const series = u2.series[seriesIdx];
+  const data2 = mode == 2 ? u2._data[seriesIdx] : u2._data;
+  const scales = u2.scales;
+  const bbox = u2.bbox;
+  let dx = data2[0], dy = mode == 2 ? data2[1] : data2[seriesIdx], sx = mode == 2 ? scales[series.facets[0].scale] : scales[u2.series[0].scale], sy = mode == 2 ? scales[series.facets[1].scale] : scales[series.scale], l = bbox.left, t2 = bbox.top, w = bbox.width, h = bbox.height, H = u2.valToPosH, V = u2.valToPosV;
+  return sx.ori == 0 ? cb(
+    series,
+    dx,
+    dy,
+    sx,
+    sy,
+    H,
+    V,
+    l,
+    t2,
+    w,
+    h,
+    moveToH,
+    lineToH,
+    rectH,
+    arcH,
+    bezierCurveToH
+  ) : cb(
+    series,
+    dx,
+    dy,
+    sx,
+    sy,
+    V,
+    H,
+    t2,
+    l,
+    h,
+    w,
+    moveToV,
+    lineToV,
+    rectV,
+    arcV,
+    bezierCurveToV
+  );
+}
+function bandFillClipDirs(self, seriesIdx) {
+  let fillDir = 0;
+  let clipDirs = 0;
+  let bands = ifNull(self.bands, EMPTY_ARR);
+  for (let i2 = 0; i2 < bands.length; i2++) {
+    let b = bands[i2];
+    if (b.series[0] == seriesIdx)
+      fillDir = b.dir;
+    else if (b.series[1] == seriesIdx) {
+      if (b.dir == 1)
+        clipDirs |= 1;
+      else
+        clipDirs |= 2;
+    }
+  }
+  return [
+    fillDir,
+    clipDirs == 1 ? -1 : (
+      // neg only
+      clipDirs == 2 ? 1 : (
+        // pos only
+        clipDirs == 3 ? 2 : (
+          // both
+          0
+        )
+      )
+    )
+  ];
+}
+function seriesFillTo(self, seriesIdx, dataMin, dataMax, bandFillDir) {
+  let mode = self.mode;
+  let series = self.series[seriesIdx];
+  let scaleKey = mode == 2 ? series.facets[1].scale : series.scale;
+  let scale = self.scales[scaleKey];
+  return bandFillDir == -1 ? scale.min : bandFillDir == 1 ? scale.max : scale.distr == 3 ? scale.dir == 1 ? scale.min : scale.max : 0;
+}
+function clipBandLine(self, seriesIdx, idx0, idx1, strokePath, clipDir) {
+  return orient(self, seriesIdx, (series, dataX, dataY, scaleX, scaleY, valToPosX, valToPosY, xOff, yOff, xDim, yDim) => {
+    let pxRound = series.pxRound;
+    const dir = scaleX.dir * (scaleX.ori == 0 ? 1 : -1);
+    const lineTo = scaleX.ori == 0 ? lineToH : lineToV;
+    let frIdx, toIdx;
+    if (dir == 1) {
+      frIdx = idx0;
+      toIdx = idx1;
+    } else {
+      frIdx = idx1;
+      toIdx = idx0;
+    }
+    let x0 = pxRound(valToPosX(dataX[frIdx], scaleX, xDim, xOff));
+    let y0 = pxRound(valToPosY(dataY[frIdx], scaleY, yDim, yOff));
+    let x1 = pxRound(valToPosX(dataX[toIdx], scaleX, xDim, xOff));
+    let yLimit = pxRound(valToPosY(clipDir == 1 ? scaleY.max : scaleY.min, scaleY, yDim, yOff));
+    let clip2 = new Path2D(strokePath);
+    lineTo(clip2, x1, yLimit);
+    lineTo(clip2, x0, yLimit);
+    lineTo(clip2, x0, y0);
+    return clip2;
+  });
+}
+function clipGaps(gaps2, ori, plotLft, plotTop, plotWid, plotHgt) {
+  let clip2 = null;
+  if (gaps2.length > 0) {
+    clip2 = new Path2D();
+    const rect2 = ori == 0 ? rectH : rectV;
+    let prevGapEnd = plotLft;
+    for (let i2 = 0; i2 < gaps2.length; i2++) {
+      let g = gaps2[i2];
+      if (g[1] > g[0]) {
+        let w2 = g[0] - prevGapEnd;
+        w2 > 0 && rect2(clip2, prevGapEnd, plotTop, w2, plotTop + plotHgt);
+        prevGapEnd = g[1];
+      }
+    }
+    let w = plotLft + plotWid - prevGapEnd;
+    let maxStrokeWidth = 10;
+    w > 0 && rect2(clip2, prevGapEnd, plotTop - maxStrokeWidth / 2, w, plotTop + plotHgt + maxStrokeWidth);
+  }
+  return clip2;
+}
+function addGap(gaps2, fromX, toX) {
+  let prevGap = gaps2[gaps2.length - 1];
+  if (prevGap && prevGap[0] == fromX)
+    prevGap[1] = toX;
+  else
+    gaps2.push([fromX, toX]);
+}
+function findGaps(xs, ys, idx0, idx1, dir, pixelForX, align) {
+  let gaps2 = [];
+  let len = xs.length;
+  for (let i2 = dir == 1 ? idx0 : idx1; i2 >= idx0 && i2 <= idx1; i2 += dir) {
+    let yVal = ys[i2];
+    if (yVal === null) {
+      let fr = i2, to = i2;
+      if (dir == 1) {
+        while (++i2 <= idx1 && ys[i2] === null)
+          to = i2;
+      } else {
+        while (--i2 >= idx0 && ys[i2] === null)
+          to = i2;
+      }
+      let frPx = pixelForX(xs[fr]);
+      let toPx = to == fr ? frPx : pixelForX(xs[to]);
+      let fri2 = fr - dir;
+      let frPx2 = align <= 0 && fri2 >= 0 && fri2 < len ? pixelForX(xs[fri2]) : frPx;
+      frPx = frPx2;
+      let toi2 = to + dir;
+      let toPx2 = align >= 0 && toi2 >= 0 && toi2 < len ? pixelForX(xs[toi2]) : toPx;
+      toPx = toPx2;
+      if (toPx >= frPx)
+        gaps2.push([frPx, toPx]);
+    }
+  }
+  return gaps2;
+}
+function pxRoundGen(pxAlign) {
+  return pxAlign == 0 ? retArg0 : pxAlign == 1 ? round : (v) => incrRound(v, pxAlign);
+}
+function rect(ori) {
+  let moveTo = ori == 0 ? moveToH : moveToV;
+  let arcTo = ori == 0 ? (p, x1, y1, x2, y2, r) => {
+    p.arcTo(x1, y1, x2, y2, r);
+  } : (p, y1, x1, y2, x2, r) => {
+    p.arcTo(x1, y1, x2, y2, r);
+  };
+  let rect2 = ori == 0 ? (p, x, y, w, h) => {
+    p.rect(x, y, w, h);
+  } : (p, y, x, h, w) => {
+    p.rect(x, y, w, h);
+  };
+  return (p, x, y, w, h, endRad = 0, baseRad = 0) => {
+    if (endRad == 0 && baseRad == 0)
+      rect2(p, x, y, w, h);
+    else {
+      endRad = min(endRad, w / 2, h / 2);
+      baseRad = min(baseRad, w / 2, h / 2);
+      moveTo(p, x + endRad, y);
+      arcTo(p, x + w, y, x + w, y + h, endRad);
+      arcTo(p, x + w, y + h, x, y + h, baseRad);
+      arcTo(p, x, y + h, x, y, baseRad);
+      arcTo(p, x, y, x + w, y, endRad);
+      p.closePath();
+    }
+  };
+}
+var moveToH = (p, x, y) => {
+  p.moveTo(x, y);
+};
+var moveToV = (p, y, x) => {
+  p.moveTo(x, y);
+};
+var lineToH = (p, x, y) => {
+  p.lineTo(x, y);
+};
+var lineToV = (p, y, x) => {
+  p.lineTo(x, y);
+};
+var rectH = rect(0);
+var rectV = rect(1);
+var arcH = (p, x, y, r, startAngle, endAngle) => {
+  p.arc(x, y, r, startAngle, endAngle);
+};
+var arcV = (p, y, x, r, startAngle, endAngle) => {
+  p.arc(x, y, r, startAngle, endAngle);
+};
+var bezierCurveToH = (p, bp1x, bp1y, bp2x, bp2y, p2x, p2y) => {
+  p.bezierCurveTo(bp1x, bp1y, bp2x, bp2y, p2x, p2y);
+};
+var bezierCurveToV = (p, bp1y, bp1x, bp2y, bp2x, p2y, p2x) => {
+  p.bezierCurveTo(bp1x, bp1y, bp2x, bp2y, p2x, p2y);
+};
+function points(opts) {
+  return (u2, seriesIdx, idx0, idx1, filtIdxs) => {
+    return orient(u2, seriesIdx, (series, dataX, dataY, scaleX, scaleY, valToPosX, valToPosY, xOff, yOff, xDim, yDim) => {
+      let { pxRound, points: points2 } = series;
+      let moveTo, arc;
+      if (scaleX.ori == 0) {
+        moveTo = moveToH;
+        arc = arcH;
+      } else {
+        moveTo = moveToV;
+        arc = arcV;
+      }
+      const width = roundDec(points2.width * pxRatio, 3);
+      let rad = (points2.size - points2.width) / 2 * pxRatio;
+      let dia = roundDec(rad * 2, 3);
+      let fill = new Path2D();
+      let clip2 = new Path2D();
+      let { left: lft, top: top2, width: wid, height: hgt } = u2.bbox;
+      rectH(
+        clip2,
+        lft - dia,
+        top2 - dia,
+        wid + dia * 2,
+        hgt + dia * 2
+      );
+      const drawPoint = (pi) => {
+        if (dataY[pi] != null) {
+          let x = pxRound(valToPosX(dataX[pi], scaleX, xDim, xOff));
+          let y = pxRound(valToPosY(dataY[pi], scaleY, yDim, yOff));
+          moveTo(fill, x + rad, y);
+          arc(fill, x, y, rad, 0, PI * 2);
+        }
+      };
+      if (filtIdxs)
+        filtIdxs.forEach(drawPoint);
+      else {
+        for (let pi = idx0; pi <= idx1; pi++)
+          drawPoint(pi);
+      }
+      return {
+        stroke: width > 0 ? fill : null,
+        fill,
+        clip: clip2,
+        flags: BAND_CLIP_FILL | BAND_CLIP_STROKE
+      };
+    });
+  };
+}
+function _drawAcc(lineTo) {
+  return (stroke, accX, minY, maxY, inY, outY) => {
+    if (minY != maxY) {
+      if (inY != minY && outY != minY)
+        lineTo(stroke, accX, minY);
+      if (inY != maxY && outY != maxY)
+        lineTo(stroke, accX, maxY);
+      lineTo(stroke, accX, outY);
+    }
+  };
+}
+var drawAccH = _drawAcc(lineToH);
+var drawAccV = _drawAcc(lineToV);
+function linear(opts) {
+  const alignGaps = ifNull(opts?.alignGaps, 0);
+  return (u2, seriesIdx, idx0, idx1) => {
+    return orient(u2, seriesIdx, (series, dataX, dataY, scaleX, scaleY, valToPosX, valToPosY, xOff, yOff, xDim, yDim) => {
+      [idx0, idx1] = nonNullIdxs(dataY, idx0, idx1);
+      let pxRound = series.pxRound;
+      let pixelForX = (val) => pxRound(valToPosX(val, scaleX, xDim, xOff));
+      let pixelForY = (val) => pxRound(valToPosY(val, scaleY, yDim, yOff));
+      let lineTo, drawAcc;
+      if (scaleX.ori == 0) {
+        lineTo = lineToH;
+        drawAcc = drawAccH;
+      } else {
+        lineTo = lineToV;
+        drawAcc = drawAccV;
+      }
+      const dir = scaleX.dir * (scaleX.ori == 0 ? 1 : -1);
+      const _paths = { stroke: new Path2D(), fill: null, clip: null, band: null, gaps: null, flags: BAND_CLIP_FILL };
+      const stroke = _paths.stroke;
+      let hasGap = false;
+      const decimate = idx1 - idx0 >= xDim * 4;
+      if (decimate) {
+        let xForPixel = (pos2) => u2.posToVal(pos2, scaleX.key, true);
+        let minY = null, maxY = null, inY, outY, drawnAtX;
+        let accX = pixelForX(dataX[dir == 1 ? idx0 : idx1]);
+        let idx0px = pixelForX(dataX[idx0]);
+        let idx1px = pixelForX(dataX[idx1]);
+        let nextAccXVal = xForPixel(dir == 1 ? idx0px + 1 : idx1px - 1);
+        for (let i2 = dir == 1 ? idx0 : idx1; i2 >= idx0 && i2 <= idx1; i2 += dir) {
+          let xVal = dataX[i2];
+          let reuseAccX = dir == 1 ? xVal < nextAccXVal : xVal > nextAccXVal;
+          let x = reuseAccX ? accX : pixelForX(xVal);
+          let yVal = dataY[i2];
+          if (x == accX) {
+            if (yVal != null) {
+              outY = yVal;
+              if (minY == null) {
+                lineTo(stroke, x, pixelForY(outY));
+                inY = minY = maxY = outY;
+              } else {
+                if (outY < minY)
+                  minY = outY;
+                else if (outY > maxY)
+                  maxY = outY;
+              }
+            } else {
+              if (yVal === null)
+                hasGap = true;
+            }
+          } else {
+            if (minY != null)
+              drawAcc(stroke, accX, pixelForY(minY), pixelForY(maxY), pixelForY(inY), pixelForY(outY));
+            if (yVal != null) {
+              outY = yVal;
+              lineTo(stroke, x, pixelForY(outY));
+              minY = maxY = inY = outY;
+            } else {
+              minY = maxY = null;
+              if (yVal === null)
+                hasGap = true;
+            }
+            accX = x;
+            nextAccXVal = xForPixel(accX + dir);
+          }
+        }
+        if (minY != null && minY != maxY && drawnAtX != accX)
+          drawAcc(stroke, accX, pixelForY(minY), pixelForY(maxY), pixelForY(inY), pixelForY(outY));
+      } else {
+        for (let i2 = dir == 1 ? idx0 : idx1; i2 >= idx0 && i2 <= idx1; i2 += dir) {
+          let yVal = dataY[i2];
+          if (yVal === null)
+            hasGap = true;
+          else if (yVal != null)
+            lineTo(stroke, pixelForX(dataX[i2]), pixelForY(yVal));
+        }
+      }
+      let [bandFillDir, bandClipDir] = bandFillClipDirs(u2, seriesIdx);
+      if (series.fill != null || bandFillDir != 0) {
+        let fill = _paths.fill = new Path2D(stroke);
+        let fillToVal = series.fillTo(u2, seriesIdx, series.min, series.max, bandFillDir);
+        let fillToY = pixelForY(fillToVal);
+        let frX = pixelForX(dataX[idx0]);
+        let toX = pixelForX(dataX[idx1]);
+        if (dir == -1)
+          [toX, frX] = [frX, toX];
+        lineTo(fill, toX, fillToY);
+        lineTo(fill, frX, fillToY);
+      }
+      if (!series.spanGaps) {
+        let gaps2 = [];
+        hasGap && gaps2.push(...findGaps(dataX, dataY, idx0, idx1, dir, pixelForX, alignGaps));
+        _paths.gaps = gaps2 = series.gaps(u2, seriesIdx, idx0, idx1, gaps2);
+        _paths.clip = clipGaps(gaps2, scaleX.ori, xOff, yOff, xDim, yDim);
+      }
+      if (bandClipDir != 0) {
+        _paths.band = bandClipDir == 2 ? [
+          clipBandLine(u2, seriesIdx, idx0, idx1, stroke, -1),
+          clipBandLine(u2, seriesIdx, idx0, idx1, stroke, 1)
+        ] : clipBandLine(u2, seriesIdx, idx0, idx1, stroke, bandClipDir);
+      }
+      return _paths;
+    });
+  };
+}
+function stepped(opts) {
+  const align = ifNull(opts.align, 1);
+  const ascDesc = ifNull(opts.ascDesc, false);
+  const alignGaps = ifNull(opts.alignGaps, 0);
+  const extend2 = ifNull(opts.extend, false);
+  return (u2, seriesIdx, idx0, idx1) => {
+    return orient(u2, seriesIdx, (series, dataX, dataY, scaleX, scaleY, valToPosX, valToPosY, xOff, yOff, xDim, yDim) => {
+      [idx0, idx1] = nonNullIdxs(dataY, idx0, idx1);
+      let pxRound = series.pxRound;
+      let { left, width } = u2.bbox;
+      let pixelForX = (val) => pxRound(valToPosX(val, scaleX, xDim, xOff));
+      let pixelForY = (val) => pxRound(valToPosY(val, scaleY, yDim, yOff));
+      let lineTo = scaleX.ori == 0 ? lineToH : lineToV;
+      const _paths = { stroke: new Path2D(), fill: null, clip: null, band: null, gaps: null, flags: BAND_CLIP_FILL };
+      const stroke = _paths.stroke;
+      const dir = scaleX.dir * (scaleX.ori == 0 ? 1 : -1);
+      let prevYPos = pixelForY(dataY[dir == 1 ? idx0 : idx1]);
+      let firstXPos = pixelForX(dataX[dir == 1 ? idx0 : idx1]);
+      let prevXPos = firstXPos;
+      let firstXPosExt = firstXPos;
+      if (extend2 && align == -1) {
+        firstXPosExt = left;
+        lineTo(stroke, firstXPosExt, prevYPos);
+      }
+      lineTo(stroke, firstXPos, prevYPos);
+      for (let i2 = dir == 1 ? idx0 : idx1; i2 >= idx0 && i2 <= idx1; i2 += dir) {
+        let yVal1 = dataY[i2];
+        if (yVal1 == null)
+          continue;
+        let x1 = pixelForX(dataX[i2]);
+        let y1 = pixelForY(yVal1);
+        if (align == 1)
+          lineTo(stroke, x1, prevYPos);
+        else
+          lineTo(stroke, prevXPos, y1);
+        lineTo(stroke, x1, y1);
+        prevYPos = y1;
+        prevXPos = x1;
+      }
+      let prevXPosExt = prevXPos;
+      if (extend2 && align == 1) {
+        prevXPosExt = left + width;
+        lineTo(stroke, prevXPosExt, prevYPos);
+      }
+      let [bandFillDir, bandClipDir] = bandFillClipDirs(u2, seriesIdx);
+      if (series.fill != null || bandFillDir != 0) {
+        let fill = _paths.fill = new Path2D(stroke);
+        let fillTo = series.fillTo(u2, seriesIdx, series.min, series.max, bandFillDir);
+        let fillToY = pixelForY(fillTo);
+        lineTo(fill, prevXPosExt, fillToY);
+        lineTo(fill, firstXPosExt, fillToY);
+      }
+      if (!series.spanGaps) {
+        let gaps2 = [];
+        gaps2.push(...findGaps(dataX, dataY, idx0, idx1, dir, pixelForX, alignGaps));
+        let halfStroke = series.width * pxRatio / 2;
+        let startsOffset = ascDesc || align == 1 ? halfStroke : -halfStroke;
+        let endsOffset = ascDesc || align == -1 ? -halfStroke : halfStroke;
+        gaps2.forEach((g) => {
+          g[0] += startsOffset;
+          g[1] += endsOffset;
+        });
+        _paths.gaps = gaps2 = series.gaps(u2, seriesIdx, idx0, idx1, gaps2);
+        _paths.clip = clipGaps(gaps2, scaleX.ori, xOff, yOff, xDim, yDim);
+      }
+      if (bandClipDir != 0) {
+        _paths.band = bandClipDir == 2 ? [
+          clipBandLine(u2, seriesIdx, idx0, idx1, stroke, -1),
+          clipBandLine(u2, seriesIdx, idx0, idx1, stroke, 1)
+        ] : clipBandLine(u2, seriesIdx, idx0, idx1, stroke, bandClipDir);
+      }
+      return _paths;
+    });
+  };
+}
+function findColWidth(dataX, dataY, valToPosX, scaleX, xDim, xOff, colWid = inf) {
+  if (dataX.length > 1) {
+    let prevIdx = null;
+    for (let i2 = 0, minDelta = Infinity; i2 < dataX.length; i2++) {
+      if (dataY[i2] !== void 0) {
+        if (prevIdx != null) {
+          let delta = abs(dataX[i2] - dataX[prevIdx]);
+          if (delta < minDelta) {
+            minDelta = delta;
+            colWid = abs(valToPosX(dataX[i2], scaleX, xDim, xOff) - valToPosX(dataX[prevIdx], scaleX, xDim, xOff));
+          }
+        }
+        prevIdx = i2;
+      }
+    }
+  }
+  return colWid;
+}
+function bars(opts) {
+  opts = opts || EMPTY_OBJ;
+  const size = ifNull(opts.size, [0.6, inf, 1]);
+  const align = opts.align || 0;
+  const _extraGap = opts.gap || 0;
+  let ro = opts.radius;
+  ro = // [valueRadius, baselineRadius]
+  ro == null ? [0, 0] : typeof ro == "number" ? [ro, 0] : ro;
+  const radiusFn = fnOrSelf(ro);
+  const gapFactor = 1 - size[0];
+  const _maxWidth = ifNull(size[1], inf);
+  const _minWidth = ifNull(size[2], 1);
+  const disp = ifNull(opts.disp, EMPTY_OBJ);
+  const _each = ifNull(opts.each, (_2) => {
+  });
+  const { fill: dispFills, stroke: dispStrokes } = disp;
+  return (u2, seriesIdx, idx0, idx1) => {
+    return orient(u2, seriesIdx, (series, dataX, dataY, scaleX, scaleY, valToPosX, valToPosY, xOff, yOff, xDim, yDim) => {
+      let pxRound = series.pxRound;
+      let _align = align;
+      let extraGap = _extraGap * pxRatio;
+      let maxWidth = _maxWidth * pxRatio;
+      let minWidth = _minWidth * pxRatio;
+      let valRadius, baseRadius;
+      if (scaleX.ori == 0)
+        [valRadius, baseRadius] = radiusFn(u2, seriesIdx);
+      else
+        [baseRadius, valRadius] = radiusFn(u2, seriesIdx);
+      const _dirX = scaleX.dir * (scaleX.ori == 0 ? 1 : -1);
+      let rect2 = scaleX.ori == 0 ? rectH : rectV;
+      let each = scaleX.ori == 0 ? _each : (u3, seriesIdx2, i2, top2, lft, hgt, wid) => {
+        _each(u3, seriesIdx2, i2, lft, top2, wid, hgt);
+      };
+      let band = ifNull(u2.bands, EMPTY_ARR).find((b) => b.series[0] == seriesIdx);
+      let fillDir = band != null ? band.dir : 0;
+      let fillTo = series.fillTo(u2, seriesIdx, series.min, series.max, fillDir);
+      let fillToY = pxRound(valToPosY(fillTo, scaleY, yDim, yOff));
+      let xShift, barWid, fullGap, colWid = xDim;
+      let strokeWidth = pxRound(series.width * pxRatio);
+      let multiPath = false;
+      let fillColors = null;
+      let fillPaths = null;
+      let strokeColors = null;
+      let strokePaths = null;
+      if (dispFills != null && (strokeWidth == 0 || dispStrokes != null)) {
+        multiPath = true;
+        fillColors = dispFills.values(u2, seriesIdx, idx0, idx1);
+        fillPaths = /* @__PURE__ */ new Map();
+        new Set(fillColors).forEach((color) => {
+          if (color != null)
+            fillPaths.set(color, new Path2D());
+        });
+        if (strokeWidth > 0) {
+          strokeColors = dispStrokes.values(u2, seriesIdx, idx0, idx1);
+          strokePaths = /* @__PURE__ */ new Map();
+          new Set(strokeColors).forEach((color) => {
+            if (color != null)
+              strokePaths.set(color, new Path2D());
+          });
+        }
+      }
+      let { x0, size: size2 } = disp;
+      if (x0 != null && size2 != null) {
+        _align = 1;
+        dataX = x0.values(u2, seriesIdx, idx0, idx1);
+        if (x0.unit == 2)
+          dataX = dataX.map((pct) => u2.posToVal(xOff + pct * xDim, scaleX.key, true));
+        let sizes = size2.values(u2, seriesIdx, idx0, idx1);
+        if (size2.unit == 2)
+          barWid = sizes[0] * xDim;
+        else
+          barWid = valToPosX(sizes[0], scaleX, xDim, xOff) - valToPosX(0, scaleX, xDim, xOff);
+        colWid = findColWidth(dataX, dataY, valToPosX, scaleX, xDim, xOff, colWid);
+        let gapWid = colWid - barWid;
+        fullGap = gapWid + extraGap;
+      } else {
+        colWid = findColWidth(dataX, dataY, valToPosX, scaleX, xDim, xOff, colWid);
+        let gapWid = colWid * gapFactor;
+        fullGap = gapWid + extraGap;
+        barWid = colWid - fullGap;
+      }
+      if (fullGap < 1)
+        fullGap = 0;
+      if (strokeWidth >= barWid / 2)
+        strokeWidth = 0;
+      if (fullGap < 5)
+        pxRound = retArg0;
+      let insetStroke = fullGap > 0;
+      let rawBarWid = colWid - fullGap - (insetStroke ? strokeWidth : 0);
+      barWid = pxRound(clamp(rawBarWid, minWidth, maxWidth));
+      xShift = (_align == 0 ? barWid / 2 : _align == _dirX ? 0 : barWid) - _align * _dirX * ((_align == 0 ? extraGap / 2 : 0) + (insetStroke ? strokeWidth / 2 : 0));
+      const _paths = { stroke: null, fill: null, clip: null, band: null, gaps: null, flags: 0 };
+      const stroke = multiPath ? null : new Path2D();
+      let dataY0 = null;
+      if (band != null)
+        dataY0 = u2.data[band.series[1]];
+      else {
+        let { y0, y1 } = disp;
+        if (y0 != null && y1 != null) {
+          dataY = y1.values(u2, seriesIdx, idx0, idx1);
+          dataY0 = y0.values(u2, seriesIdx, idx0, idx1);
+        }
+      }
+      let radVal = valRadius * barWid;
+      let radBase = baseRadius * barWid;
+      for (let i2 = _dirX == 1 ? idx0 : idx1; i2 >= idx0 && i2 <= idx1; i2 += _dirX) {
+        let yVal = dataY[i2];
+        if (yVal == null)
+          continue;
+        if (dataY0 != null) {
+          let yVal0 = dataY0[i2] ?? 0;
+          if (yVal - yVal0 == 0)
+            continue;
+          fillToY = valToPosY(yVal0, scaleY, yDim, yOff);
+        }
+        let xVal = scaleX.distr != 2 || disp != null ? dataX[i2] : i2;
+        let xPos = valToPosX(xVal, scaleX, xDim, xOff);
+        let yPos = valToPosY(ifNull(yVal, fillTo), scaleY, yDim, yOff);
+        let lft = pxRound(xPos - xShift);
+        let btm = pxRound(max(yPos, fillToY));
+        let top2 = pxRound(min(yPos, fillToY));
+        let barHgt = btm - top2;
+        if (yVal != null) {
+          let rv = yVal < 0 ? radBase : radVal;
+          let rb = yVal < 0 ? radVal : radBase;
+          if (multiPath) {
+            if (strokeWidth > 0 && strokeColors[i2] != null)
+              rect2(strokePaths.get(strokeColors[i2]), lft, top2 + floor(strokeWidth / 2), barWid, max(0, barHgt - strokeWidth), rv, rb);
+            if (fillColors[i2] != null)
+              rect2(fillPaths.get(fillColors[i2]), lft, top2 + floor(strokeWidth / 2), barWid, max(0, barHgt - strokeWidth), rv, rb);
+          } else
+            rect2(stroke, lft, top2 + floor(strokeWidth / 2), barWid, max(0, barHgt - strokeWidth), rv, rb);
+          each(
+            u2,
+            seriesIdx,
+            i2,
+            lft - strokeWidth / 2,
+            top2,
+            barWid + strokeWidth,
+            barHgt
+          );
+        }
+      }
+      if (strokeWidth > 0)
+        _paths.stroke = multiPath ? strokePaths : stroke;
+      else if (!multiPath) {
+        _paths._fill = series.width == 0 ? series._fill : series._stroke ?? series._fill;
+        _paths.width = 0;
+      }
+      _paths.fill = multiPath ? fillPaths : stroke;
+      return _paths;
+    });
+  };
+}
+function splineInterp(interp, opts) {
+  const alignGaps = ifNull(opts?.alignGaps, 0);
+  return (u2, seriesIdx, idx0, idx1) => {
+    return orient(u2, seriesIdx, (series, dataX, dataY, scaleX, scaleY, valToPosX, valToPosY, xOff, yOff, xDim, yDim) => {
+      [idx0, idx1] = nonNullIdxs(dataY, idx0, idx1);
+      let pxRound = series.pxRound;
+      let pixelForX = (val) => pxRound(valToPosX(val, scaleX, xDim, xOff));
+      let pixelForY = (val) => pxRound(valToPosY(val, scaleY, yDim, yOff));
+      let moveTo, bezierCurveTo, lineTo;
+      if (scaleX.ori == 0) {
+        moveTo = moveToH;
+        lineTo = lineToH;
+        bezierCurveTo = bezierCurveToH;
+      } else {
+        moveTo = moveToV;
+        lineTo = lineToV;
+        bezierCurveTo = bezierCurveToV;
+      }
+      const dir = scaleX.dir * (scaleX.ori == 0 ? 1 : -1);
+      let firstXPos = pixelForX(dataX[dir == 1 ? idx0 : idx1]);
+      let prevXPos = firstXPos;
+      let xCoords = [];
+      let yCoords = [];
+      for (let i2 = dir == 1 ? idx0 : idx1; i2 >= idx0 && i2 <= idx1; i2 += dir) {
+        let yVal = dataY[i2];
+        if (yVal != null) {
+          let xVal = dataX[i2];
+          let xPos = pixelForX(xVal);
+          xCoords.push(prevXPos = xPos);
+          yCoords.push(pixelForY(dataY[i2]));
+        }
+      }
+      const _paths = { stroke: interp(xCoords, yCoords, moveTo, lineTo, bezierCurveTo, pxRound), fill: null, clip: null, band: null, gaps: null, flags: BAND_CLIP_FILL };
+      const stroke = _paths.stroke;
+      let [bandFillDir, bandClipDir] = bandFillClipDirs(u2, seriesIdx);
+      if (series.fill != null || bandFillDir != 0) {
+        let fill = _paths.fill = new Path2D(stroke);
+        let fillTo = series.fillTo(u2, seriesIdx, series.min, series.max, bandFillDir);
+        let fillToY = pixelForY(fillTo);
+        lineTo(fill, prevXPos, fillToY);
+        lineTo(fill, firstXPos, fillToY);
+      }
+      if (!series.spanGaps) {
+        let gaps2 = [];
+        gaps2.push(...findGaps(dataX, dataY, idx0, idx1, dir, pixelForX, alignGaps));
+        _paths.gaps = gaps2 = series.gaps(u2, seriesIdx, idx0, idx1, gaps2);
+        _paths.clip = clipGaps(gaps2, scaleX.ori, xOff, yOff, xDim, yDim);
+      }
+      if (bandClipDir != 0) {
+        _paths.band = bandClipDir == 2 ? [
+          clipBandLine(u2, seriesIdx, idx0, idx1, stroke, -1),
+          clipBandLine(u2, seriesIdx, idx0, idx1, stroke, 1)
+        ] : clipBandLine(u2, seriesIdx, idx0, idx1, stroke, bandClipDir);
+      }
+      return _paths;
+    });
+  };
+}
+function monotoneCubic(opts) {
+  return splineInterp(_monotoneCubic, opts);
+}
+function _monotoneCubic(xs, ys, moveTo, lineTo, bezierCurveTo, pxRound) {
+  const n = xs.length;
+  if (n < 2)
+    return null;
+  const path = new Path2D();
+  moveTo(path, xs[0], ys[0]);
+  if (n == 2)
+    lineTo(path, xs[1], ys[1]);
+  else {
+    let ms = Array(n), ds = Array(n - 1), dys = Array(n - 1), dxs = Array(n - 1);
+    for (let i2 = 0; i2 < n - 1; i2++) {
+      dys[i2] = ys[i2 + 1] - ys[i2];
+      dxs[i2] = xs[i2 + 1] - xs[i2];
+      ds[i2] = dys[i2] / dxs[i2];
+    }
+    ms[0] = ds[0];
+    for (let i2 = 1; i2 < n - 1; i2++) {
+      if (ds[i2] === 0 || ds[i2 - 1] === 0 || ds[i2 - 1] > 0 !== ds[i2] > 0)
+        ms[i2] = 0;
+      else {
+        ms[i2] = 3 * (dxs[i2 - 1] + dxs[i2]) / ((2 * dxs[i2] + dxs[i2 - 1]) / ds[i2 - 1] + (dxs[i2] + 2 * dxs[i2 - 1]) / ds[i2]);
+        if (!isFinite(ms[i2]))
+          ms[i2] = 0;
+      }
+    }
+    ms[n - 1] = ds[n - 2];
+    for (let i2 = 0; i2 < n - 1; i2++) {
+      bezierCurveTo(
+        path,
+        xs[i2] + dxs[i2] / 3,
+        ys[i2] + ms[i2] * dxs[i2] / 3,
+        xs[i2 + 1] - dxs[i2] / 3,
+        ys[i2 + 1] - ms[i2 + 1] * dxs[i2] / 3,
+        xs[i2 + 1],
+        ys[i2 + 1]
+      );
+    }
+  }
+  return path;
+}
+var cursorPlots = /* @__PURE__ */ new Set();
+function invalidateRects() {
+  for (let u2 of cursorPlots)
+    u2.syncRect(true);
+}
+if (domEnv) {
+  on(resize, win, invalidateRects);
+  on(scroll, win, invalidateRects, true);
+  on(dppxchange, win, () => {
+    uPlot.pxRatio = pxRatio;
+  });
+}
+var linearPath = linear();
+var pointsPath = points();
+function setDefaults(d, xo, yo, initY) {
+  let d2 = initY ? [d[0], d[1]].concat(d.slice(2)) : [d[0]].concat(d.slice(1));
+  return d2.map((o, i2) => setDefault(o, i2, xo, yo));
+}
+function setDefaults2(d, xyo) {
+  return d.map((o, i2) => i2 == 0 ? {} : assign({}, xyo, o));
+}
+function setDefault(o, i2, xo, yo) {
+  return assign({}, i2 == 0 ? xo : yo, o);
+}
+function snapNumX(self, dataMin, dataMax) {
+  return dataMin == null ? nullNullTuple : [dataMin, dataMax];
+}
+var snapTimeX = snapNumX;
+function snapNumY(self, dataMin, dataMax) {
+  return dataMin == null ? nullNullTuple : rangeNum(dataMin, dataMax, rangePad, true);
+}
+function snapLogY(self, dataMin, dataMax, scale) {
+  return dataMin == null ? nullNullTuple : rangeLog(dataMin, dataMax, self.scales[scale].log, false);
+}
+var snapLogX = snapLogY;
+function snapAsinhY(self, dataMin, dataMax, scale) {
+  return dataMin == null ? nullNullTuple : rangeAsinh(dataMin, dataMax, self.scales[scale].log, false);
+}
+var snapAsinhX = snapAsinhY;
+function findIncr(minVal, maxVal, incrs, dim, minSpace) {
+  let intDigits = max(numIntDigits(minVal), numIntDigits(maxVal));
+  let delta = maxVal - minVal;
+  let incrIdx = closestIdx(minSpace / dim * delta, incrs);
+  do {
+    let foundIncr = incrs[incrIdx];
+    let foundSpace = dim * foundIncr / delta;
+    if (foundSpace >= minSpace && intDigits + (foundIncr < 5 ? fixedDec.get(foundIncr) : 0) <= 17)
+      return [foundIncr, foundSpace];
+  } while (++incrIdx < incrs.length);
+  return [0, 0];
+}
+function pxRatioFont(font2) {
+  let fontSize, fontSizeCss;
+  font2 = font2.replace(/(\d+)px/, (m, p1) => (fontSize = round((fontSizeCss = +p1) * pxRatio)) + "px");
+  return [font2, fontSize, fontSizeCss];
+}
+function syncFontSize(axis) {
+  if (axis.show) {
+    [axis.font, axis.labelFont].forEach((f) => {
+      let size = roundDec(f[2] * pxRatio, 1);
+      f[0] = f[0].replace(/[0-9.]+px/, size + "px");
+      f[1] = size;
+    });
+  }
+}
+function uPlot(opts, data2, then) {
+  const self = {
+    mode: ifNull(opts.mode, 1)
+  };
+  const mode = self.mode;
+  function getHPos(val, scale, dim, off2) {
+    let pct = scale.valToPct(val);
+    return off2 + dim * (scale.dir == -1 ? 1 - pct : pct);
+  }
+  function getVPos(val, scale, dim, off2) {
+    let pct = scale.valToPct(val);
+    return off2 + dim * (scale.dir == -1 ? pct : 1 - pct);
+  }
+  function getPos(val, scale, dim, off2) {
+    return scale.ori == 0 ? getHPos(val, scale, dim, off2) : getVPos(val, scale, dim, off2);
+  }
+  self.valToPosH = getHPos;
+  self.valToPosV = getVPos;
+  let ready = false;
+  self.status = 0;
+  const root = self.root = placeDiv(UPLOT);
+  if (opts.id != null)
+    root.id = opts.id;
+  addClass(root, opts.class);
+  if (opts.title) {
+    let title = placeDiv(TITLE, root);
+    title.textContent = opts.title;
+  }
+  const can = placeTag("canvas");
+  const ctx = self.ctx = can.getContext("2d");
+  const wrap3 = placeDiv(WRAP, root);
+  on("click", wrap3, (e) => {
+    if (e.target === over) {
+      let didDrag = mouseLeft1 != mouseLeft0 || mouseTop1 != mouseTop0;
+      didDrag && drag.click(self, e);
+    }
+  }, true);
+  const under = self.under = placeDiv(UNDER, wrap3);
+  wrap3.appendChild(can);
+  const over = self.over = placeDiv(OVER, wrap3);
+  opts = copy2(opts);
+  const pxAlign = +ifNull(opts.pxAlign, 1);
+  const pxRound = pxRoundGen(pxAlign);
+  (opts.plugins || []).forEach((p) => {
+    if (p.opts)
+      opts = p.opts(self, opts) || opts;
+  });
+  const ms = opts.ms || 1e-3;
+  const series = self.series = mode == 1 ? setDefaults(opts.series || [], xSeriesOpts, ySeriesOpts, false) : setDefaults2(opts.series || [null], xySeriesOpts);
+  const axes = self.axes = setDefaults(opts.axes || [], xAxisOpts, yAxisOpts, true);
+  const scales = self.scales = {};
+  const bands = self.bands = opts.bands || [];
+  bands.forEach((b) => {
+    b.fill = fnOrSelf(b.fill || null);
+    b.dir = ifNull(b.dir, -1);
+  });
+  const xScaleKey = mode == 2 ? series[1].facets[0].scale : series[0].scale;
+  const drawOrderMap = {
+    axes: drawAxesGrid,
+    series: drawSeries
+  };
+  const drawOrder = (opts.drawOrder || ["axes", "series"]).map((key2) => drawOrderMap[key2]);
+  function initValToPct(sc) {
+    const getVal = sc.distr == 3 ? (val) => log10(val > 0 ? val : sc.clamp(self, val, sc.min, sc.max, sc.key)) : sc.distr == 4 ? (val) => asinh(val, sc.asinh) : sc.distr == 100 ? (val) => sc.fwd(val) : (val) => val;
+    return (val) => {
+      let _val = getVal(val);
+      let { _min, _max } = sc;
+      let delta = _max - _min;
+      return (_val - _min) / delta;
+    };
+  }
+  function initScale(scaleKey) {
+    let sc = scales[scaleKey];
+    if (sc == null) {
+      let scaleOpts = (opts.scales || EMPTY_OBJ)[scaleKey] || EMPTY_OBJ;
+      if (scaleOpts.from != null) {
+        initScale(scaleOpts.from);
+        let sc2 = assign({}, scales[scaleOpts.from], scaleOpts, { key: scaleKey });
+        sc2.valToPct = initValToPct(sc2);
+        scales[scaleKey] = sc2;
+      } else {
+        sc = scales[scaleKey] = assign({}, scaleKey == xScaleKey ? xScaleOpts : yScaleOpts, scaleOpts);
+        sc.key = scaleKey;
+        let isTime = sc.time;
+        let rn = sc.range;
+        let rangeIsArr = isArr(rn);
+        if (scaleKey != xScaleKey || mode == 2 && !isTime) {
+          if (rangeIsArr && (rn[0] == null || rn[1] == null)) {
+            rn = {
+              min: rn[0] == null ? autoRangePart : {
+                mode: 1,
+                hard: rn[0],
+                soft: rn[0]
+              },
+              max: rn[1] == null ? autoRangePart : {
+                mode: 1,
+                hard: rn[1],
+                soft: rn[1]
+              }
+            };
+            rangeIsArr = false;
+          }
+          if (!rangeIsArr && isObj(rn)) {
+            let cfg = rn;
+            rn = (self2, dataMin, dataMax) => dataMin == null ? nullNullTuple : rangeNum(dataMin, dataMax, cfg);
+          }
+        }
+        sc.range = fnOrSelf(rn || (isTime ? snapTimeX : scaleKey == xScaleKey ? sc.distr == 3 ? snapLogX : sc.distr == 4 ? snapAsinhX : snapNumX : sc.distr == 3 ? snapLogY : sc.distr == 4 ? snapAsinhY : snapNumY));
+        sc.auto = fnOrSelf(rangeIsArr ? false : sc.auto);
+        sc.clamp = fnOrSelf(sc.clamp || clampScale);
+        sc._min = sc._max = null;
+        sc.valToPct = initValToPct(sc);
+      }
+    }
+  }
+  initScale("x");
+  initScale("y");
+  if (mode == 1) {
+    series.forEach((s) => {
+      initScale(s.scale);
+    });
+  }
+  axes.forEach((a2) => {
+    initScale(a2.scale);
+  });
+  for (let k in opts.scales)
+    initScale(k);
+  const scaleX = scales[xScaleKey];
+  const xScaleDistr = scaleX.distr;
+  let valToPosX, valToPosY;
+  if (scaleX.ori == 0) {
+    addClass(root, ORI_HZ);
+    valToPosX = getHPos;
+    valToPosY = getVPos;
+  } else {
+    addClass(root, ORI_VT);
+    valToPosX = getVPos;
+    valToPosY = getHPos;
+  }
+  const pendScales = {};
+  for (let k in scales) {
+    let sc = scales[k];
+    if (sc.min != null || sc.max != null) {
+      pendScales[k] = { min: sc.min, max: sc.max };
+      sc.min = sc.max = null;
+    }
+  }
+  const _tzDate = opts.tzDate || ((ts) => new Date(round(ts / ms)));
+  const _fmtDate = opts.fmtDate || fmtDate;
+  const _timeAxisSplits = ms == 1 ? timeAxisSplitsMs(_tzDate) : timeAxisSplitsS(_tzDate);
+  const _timeAxisVals = timeAxisVals(_tzDate, timeAxisStamps(ms == 1 ? _timeAxisStampsMs : _timeAxisStampsS, _fmtDate));
+  const _timeSeriesVal = timeSeriesVal(_tzDate, timeSeriesStamp(_timeSeriesStamp, _fmtDate));
+  const activeIdxs = [];
+  const legend = self.legend = assign({}, legendOpts, opts.legend);
+  const cursor2 = self.cursor = assign({}, cursorOpts, { drag: { y: mode == 2 } }, opts.cursor);
+  const showLegend = legend.show;
+  const showCursor = cursor2.show;
+  const markers = legend.markers;
+  {
+    legend.idxs = activeIdxs;
+    markers.width = fnOrSelf(markers.width);
+    markers.dash = fnOrSelf(markers.dash);
+    markers.stroke = fnOrSelf(markers.stroke);
+    markers.fill = fnOrSelf(markers.fill);
+  }
+  let legendTable;
+  let legendHead;
+  let legendBody;
+  let legendRows = [];
+  let legendCells = [];
+  let legendCols;
+  let multiValLegend = false;
+  let NULL_LEGEND_VALUES = {};
+  if (legend.live) {
+    const getMultiVals = series[1] ? series[1].values : null;
+    multiValLegend = getMultiVals != null;
+    legendCols = multiValLegend ? getMultiVals(self, 1, 0) : { _: 0 };
+    for (let k in legendCols)
+      NULL_LEGEND_VALUES[k] = LEGEND_DISP;
+  }
+  if (showLegend) {
+    legendTable = placeTag("table", LEGEND, root);
+    legendBody = placeTag("tbody", null, legendTable);
+    legend.mount(self, legendTable);
+    if (multiValLegend) {
+      legendHead = placeTag("thead", null, legendTable, legendBody);
+      let head = placeTag("tr", null, legendHead);
+      placeTag("th", null, head);
+      for (var key in legendCols)
+        placeTag("th", LEGEND_LABEL, head).textContent = key;
+    } else {
+      addClass(legendTable, LEGEND_INLINE);
+      legend.live && addClass(legendTable, LEGEND_LIVE);
+    }
+  }
+  const son = { show: true };
+  const soff = { show: false };
+  function initLegendRow(s, i2) {
+    if (i2 == 0 && (multiValLegend || !legend.live || mode == 2))
+      return nullNullTuple;
+    let cells = [];
+    let row = placeTag("tr", LEGEND_SERIES, legendBody, legendBody.childNodes[i2]);
+    addClass(row, s.class);
+    if (!s.show)
+      addClass(row, OFF);
+    let label = placeTag("th", null, row);
+    if (markers.show) {
+      let indic = placeDiv(LEGEND_MARKER, label);
+      if (i2 > 0) {
+        let width = markers.width(self, i2);
+        if (width)
+          indic.style.border = width + "px " + markers.dash(self, i2) + " " + markers.stroke(self, i2);
+        indic.style.background = markers.fill(self, i2);
+      }
+    }
+    let text = placeDiv(LEGEND_LABEL, label);
+    if (s.label instanceof HTMLElement)
+      text.appendChild(s.label);
+    else
+      text.textContent = s.label;
+    if (i2 > 0) {
+      if (!markers.show)
+        text.style.color = s.width > 0 ? markers.stroke(self, i2) : markers.fill(self, i2);
+      onMouse("click", label, (e) => {
+        if (cursor2._lock)
+          return;
+        setCursorEvent(e);
+        let seriesIdx = series.indexOf(s);
+        if ((e.ctrlKey || e.metaKey) != legend.isolate) {
+          let isolate = series.some((s2, i3) => i3 > 0 && i3 != seriesIdx && s2.show);
+          series.forEach((s2, i3) => {
+            i3 > 0 && setSeries(i3, isolate ? i3 == seriesIdx ? son : soff : son, true, syncOpts.setSeries);
+          });
+        } else
+          setSeries(seriesIdx, { show: !s.show }, true, syncOpts.setSeries);
+      }, false);
+      if (cursorFocus) {
+        onMouse(mouseenter, label, (e) => {
+          if (cursor2._lock)
+            return;
+          setCursorEvent(e);
+          setSeries(series.indexOf(s), FOCUS_TRUE, true, syncOpts.setSeries);
+        }, false);
+      }
+    }
+    for (var key2 in legendCols) {
+      let v = placeTag("td", LEGEND_VALUE, row);
+      v.textContent = "--";
+      cells.push(v);
+    }
+    return [row, cells];
+  }
+  const mouseListeners = /* @__PURE__ */ new Map();
+  function onMouse(ev, targ, fn, onlyTarg = true) {
+    const targListeners = mouseListeners.get(targ) || {};
+    const listener = cursor2.bind[ev](self, targ, fn, onlyTarg);
+    if (listener) {
+      on(ev, targ, targListeners[ev] = listener);
+      mouseListeners.set(targ, targListeners);
+    }
+  }
+  function offMouse(ev, targ, fn) {
+    const targListeners = mouseListeners.get(targ) || {};
+    for (let k in targListeners) {
+      if (ev == null || k == ev) {
+        off(k, targ, targListeners[k]);
+        delete targListeners[k];
+      }
+    }
+    if (ev == null)
+      mouseListeners.delete(targ);
+  }
+  let fullWidCss = 0;
+  let fullHgtCss = 0;
+  let plotWidCss = 0;
+  let plotHgtCss = 0;
+  let plotLftCss = 0;
+  let plotTopCss = 0;
+  let _plotLftCss = plotLftCss;
+  let _plotTopCss = plotTopCss;
+  let _plotWidCss = plotWidCss;
+  let _plotHgtCss = plotHgtCss;
+  let plotLft = 0;
+  let plotTop = 0;
+  let plotWid = 0;
+  let plotHgt = 0;
+  self.bbox = {};
+  let shouldSetScales = false;
+  let shouldSetSize = false;
+  let shouldConvergeSize = false;
+  let shouldSetCursor = false;
+  let shouldSetSelect = false;
+  let shouldSetLegend = false;
+  function _setSize(width, height, force) {
+    if (force || (width != self.width || height != self.height))
+      calcSize(width, height);
+    resetYSeries(false);
+    shouldConvergeSize = true;
+    shouldSetSize = true;
+    commit();
+  }
+  function calcSize(width, height) {
+    self.width = fullWidCss = plotWidCss = width;
+    self.height = fullHgtCss = plotHgtCss = height;
+    plotLftCss = plotTopCss = 0;
+    calcPlotRect();
+    calcAxesRects();
+    let bb = self.bbox;
+    plotLft = bb.left = incrRound(plotLftCss * pxRatio, 0.5);
+    plotTop = bb.top = incrRound(plotTopCss * pxRatio, 0.5);
+    plotWid = bb.width = incrRound(plotWidCss * pxRatio, 0.5);
+    plotHgt = bb.height = incrRound(plotHgtCss * pxRatio, 0.5);
+  }
+  const CYCLE_LIMIT = 3;
+  function convergeSize() {
+    let converged = false;
+    let cycleNum = 0;
+    while (!converged) {
+      cycleNum++;
+      let axesConverged = axesCalc(cycleNum);
+      let paddingConverged = paddingCalc(cycleNum);
+      converged = cycleNum == CYCLE_LIMIT || axesConverged && paddingConverged;
+      if (!converged) {
+        calcSize(self.width, self.height);
+        shouldSetSize = true;
+      }
+    }
+  }
+  function setSize({ width, height }) {
+    _setSize(width, height);
+  }
+  self.setSize = setSize;
+  function calcPlotRect() {
+    let hasTopAxis = false;
+    let hasBtmAxis = false;
+    let hasRgtAxis = false;
+    let hasLftAxis = false;
+    axes.forEach((axis, i2) => {
+      if (axis.show && axis._show) {
+        let { side, _size } = axis;
+        let isVt = side % 2;
+        let labelSize = axis.label != null ? axis.labelSize : 0;
+        let fullSize = _size + labelSize;
+        if (fullSize > 0) {
+          if (isVt) {
+            plotWidCss -= fullSize;
+            if (side == 3) {
+              plotLftCss += fullSize;
+              hasLftAxis = true;
+            } else
+              hasRgtAxis = true;
+          } else {
+            plotHgtCss -= fullSize;
+            if (side == 0) {
+              plotTopCss += fullSize;
+              hasTopAxis = true;
+            } else
+              hasBtmAxis = true;
+          }
+        }
+      }
+    });
+    sidesWithAxes[0] = hasTopAxis;
+    sidesWithAxes[1] = hasRgtAxis;
+    sidesWithAxes[2] = hasBtmAxis;
+    sidesWithAxes[3] = hasLftAxis;
+    plotWidCss -= _padding[1] + _padding[3];
+    plotLftCss += _padding[3];
+    plotHgtCss -= _padding[2] + _padding[0];
+    plotTopCss += _padding[0];
+  }
+  function calcAxesRects() {
+    let off1 = plotLftCss + plotWidCss;
+    let off2 = plotTopCss + plotHgtCss;
+    let off3 = plotLftCss;
+    let off0 = plotTopCss;
+    function incrOffset(side, size) {
+      switch (side) {
+        case 1:
+          off1 += size;
+          return off1 - size;
+        case 2:
+          off2 += size;
+          return off2 - size;
+        case 3:
+          off3 -= size;
+          return off3 + size;
+        case 0:
+          off0 -= size;
+          return off0 + size;
+      }
+    }
+    axes.forEach((axis, i2) => {
+      if (axis.show && axis._show) {
+        let side = axis.side;
+        axis._pos = incrOffset(side, axis._size);
+        if (axis.label != null)
+          axis._lpos = incrOffset(side, axis.labelSize);
+      }
+    });
+  }
+  if (cursor2.dataIdx == null) {
+    let hov = cursor2.hover;
+    let skip = hov.skip = new Set(hov.skip ?? []);
+    skip.add(void 0);
+    let prox = hov.prox = fnOrSelf(hov.prox);
+    let bias = hov.bias ??= 0;
+    cursor2.dataIdx = (self2, seriesIdx, cursorIdx, valAtPosX) => {
+      if (seriesIdx == 0)
+        return cursorIdx;
+      let idx2 = cursorIdx;
+      let _prox = prox(self2, seriesIdx, cursorIdx, valAtPosX) ?? inf;
+      let withProx = _prox >= 0 && _prox < inf;
+      let xDim = scaleX.ori == 0 ? plotWidCss : plotHgtCss;
+      let cursorLft = cursor2.left;
+      let xValues = data2[0];
+      let yValues = data2[seriesIdx];
+      if (skip.has(yValues[cursorIdx])) {
+        idx2 = null;
+        let nonNullLft = null, nonNullRgt = null, j;
+        if (bias == 0 || bias == -1) {
+          j = cursorIdx;
+          while (nonNullLft == null && j-- > 0) {
+            if (!skip.has(yValues[j]))
+              nonNullLft = j;
+          }
+        }
+        if (bias == 0 || bias == 1) {
+          j = cursorIdx;
+          while (nonNullRgt == null && j++ < yValues.length) {
+            if (!skip.has(yValues[j]))
+              nonNullRgt = j;
+          }
+        }
+        if (nonNullLft != null || nonNullRgt != null) {
+          if (withProx) {
+            let lftPos = nonNullLft == null ? -Infinity : valToPosX(xValues[nonNullLft], scaleX, xDim, 0);
+            let rgtPos = nonNullRgt == null ? Infinity : valToPosX(xValues[nonNullRgt], scaleX, xDim, 0);
+            let lftDelta = cursorLft - lftPos;
+            let rgtDelta = rgtPos - cursorLft;
+            if (lftDelta <= rgtDelta) {
+              if (lftDelta <= _prox)
+                idx2 = nonNullLft;
+            } else {
+              if (rgtDelta <= _prox)
+                idx2 = nonNullRgt;
+            }
+          } else {
+            idx2 = nonNullRgt == null ? nonNullLft : nonNullLft == null ? nonNullRgt : cursorIdx - nonNullLft <= nonNullRgt - cursorIdx ? nonNullLft : nonNullRgt;
+          }
+        }
+      } else if (withProx) {
+        let dist2 = abs(cursorLft - valToPosX(xValues[cursorIdx], scaleX, xDim, 0));
+        if (dist2 > _prox)
+          idx2 = null;
+      }
+      return idx2;
+    };
+  }
+  const setCursorEvent = (e) => {
+    cursor2.event = e;
+  };
+  cursor2.idxs = activeIdxs;
+  cursor2._lock = false;
+  let points2 = cursor2.points;
+  points2.show = fnOrSelf(points2.show);
+  points2.size = fnOrSelf(points2.size);
+  points2.stroke = fnOrSelf(points2.stroke);
+  points2.width = fnOrSelf(points2.width);
+  points2.fill = fnOrSelf(points2.fill);
+  const focus = self.focus = assign({}, opts.focus || { alpha: 0.3 }, cursor2.focus);
+  const cursorFocus = focus.prox >= 0;
+  const cursorOnePt = cursorFocus && points2.one;
+  let cursorPts = [];
+  let cursorPtsLft = [];
+  let cursorPtsTop = [];
+  function initCursorPt(s, si) {
+    let pt = points2.show(self, si);
+    if (pt instanceof HTMLElement) {
+      addClass(pt, CURSOR_PT);
+      addClass(pt, s.class);
+      elTrans(pt, -10, -10, plotWidCss, plotHgtCss);
+      over.insertBefore(pt, cursorPts[si]);
+      return pt;
+    }
+  }
+  function initSeries(s, i2) {
+    if (mode == 1 || i2 > 0) {
+      let isTime = mode == 1 && scales[s.scale].time;
+      let sv = s.value;
+      s.value = isTime ? isStr(sv) ? timeSeriesVal(_tzDate, timeSeriesStamp(sv, _fmtDate)) : sv || _timeSeriesVal : sv || numSeriesVal;
+      s.label = s.label || (isTime ? timeSeriesLabel : numSeriesLabel);
+    }
+    if (cursorOnePt || i2 > 0) {
+      s.width = s.width == null ? 1 : s.width;
+      s.paths = s.paths || linearPath || retNull;
+      s.fillTo = fnOrSelf(s.fillTo || seriesFillTo);
+      s.pxAlign = +ifNull(s.pxAlign, pxAlign);
+      s.pxRound = pxRoundGen(s.pxAlign);
+      s.stroke = fnOrSelf(s.stroke || null);
+      s.fill = fnOrSelf(s.fill || null);
+      s._stroke = s._fill = s._paths = s._focus = null;
+      let _ptDia = ptDia(max(1, s.width), 1);
+      let points3 = s.points = assign({}, {
+        size: _ptDia,
+        width: max(1, _ptDia * 0.2),
+        stroke: s.stroke,
+        space: _ptDia * 2,
+        paths: pointsPath,
+        _stroke: null,
+        _fill: null
+      }, s.points);
+      points3.show = fnOrSelf(points3.show);
+      points3.filter = fnOrSelf(points3.filter);
+      points3.fill = fnOrSelf(points3.fill);
+      points3.stroke = fnOrSelf(points3.stroke);
+      points3.paths = fnOrSelf(points3.paths);
+      points3.pxAlign = s.pxAlign;
+    }
+    if (showLegend) {
+      let rowCells = initLegendRow(s, i2);
+      legendRows.splice(i2, 0, rowCells[0]);
+      legendCells.splice(i2, 0, rowCells[1]);
+      legend.values.push(null);
+    }
+    if (showCursor) {
+      activeIdxs.splice(i2, 0, null);
+      let pt = null;
+      if (cursorOnePt) {
+        if (i2 == 0)
+          pt = initCursorPt(s, i2);
+      } else if (i2 > 0)
+        pt = initCursorPt(s, i2);
+      cursorPts.splice(i2, 0, pt);
+      cursorPtsLft.splice(i2, 0, 0);
+      cursorPtsTop.splice(i2, 0, 0);
+    }
+    fire("addSeries", i2);
+  }
+  function addSeries(opts2, si) {
+    si = si == null ? series.length : si;
+    opts2 = mode == 1 ? setDefault(opts2, si, xSeriesOpts, ySeriesOpts) : setDefault(opts2, si, {}, xySeriesOpts);
+    series.splice(si, 0, opts2);
+    initSeries(series[si], si);
+  }
+  self.addSeries = addSeries;
+  function delSeries(i2) {
+    series.splice(i2, 1);
+    if (showLegend) {
+      legend.values.splice(i2, 1);
+      legendCells.splice(i2, 1);
+      let tr = legendRows.splice(i2, 1)[0];
+      offMouse(null, tr.firstChild);
+      tr.remove();
+    }
+    if (showCursor) {
+      activeIdxs.splice(i2, 1);
+      cursorPts.splice(i2, 1)[0].remove();
+      cursorPtsLft.splice(i2, 1);
+      cursorPtsTop.splice(i2, 1);
+    }
+    fire("delSeries", i2);
+  }
+  self.delSeries = delSeries;
+  const sidesWithAxes = [false, false, false, false];
+  function initAxis(axis, i2) {
+    axis._show = axis.show;
+    if (axis.show) {
+      let isVt = axis.side % 2;
+      let sc = scales[axis.scale];
+      if (sc == null) {
+        axis.scale = isVt ? series[1].scale : xScaleKey;
+        sc = scales[axis.scale];
+      }
+      let isTime = sc.time;
+      axis.size = fnOrSelf(axis.size);
+      axis.space = fnOrSelf(axis.space);
+      axis.rotate = fnOrSelf(axis.rotate);
+      if (isArr(axis.incrs)) {
+        axis.incrs.forEach((incr) => {
+          !fixedDec.has(incr) && fixedDec.set(incr, guessDec(incr));
+        });
+      }
+      axis.incrs = fnOrSelf(axis.incrs || (sc.distr == 2 ? wholeIncrs : isTime ? ms == 1 ? timeIncrsMs : timeIncrsS : numIncrs));
+      axis.splits = fnOrSelf(axis.splits || (isTime && sc.distr == 1 ? _timeAxisSplits : sc.distr == 3 ? logAxisSplits : sc.distr == 4 ? asinhAxisSplits : numAxisSplits));
+      axis.stroke = fnOrSelf(axis.stroke);
+      axis.grid.stroke = fnOrSelf(axis.grid.stroke);
+      axis.ticks.stroke = fnOrSelf(axis.ticks.stroke);
+      axis.border.stroke = fnOrSelf(axis.border.stroke);
+      let av = axis.values;
+      axis.values = // static array of tick values
+      isArr(av) && !isArr(av[0]) ? fnOrSelf(av) : (
+        // temporal
+        isTime ? (
+          // config array of fmtDate string tpls
+          isArr(av) ? timeAxisVals(_tzDate, timeAxisStamps(av, _fmtDate)) : (
+            // fmtDate string tpl
+            isStr(av) ? timeAxisVal(_tzDate, av) : av || _timeAxisVals
+          )
+        ) : av || numAxisVals
+      );
+      axis.filter = fnOrSelf(axis.filter || (sc.distr >= 3 && sc.log == 10 ? log10AxisValsFilt : sc.distr == 3 && sc.log == 2 ? log2AxisValsFilt : retArg1));
+      axis.font = pxRatioFont(axis.font);
+      axis.labelFont = pxRatioFont(axis.labelFont);
+      axis._size = axis.size(self, null, i2, 0);
+      axis._space = axis._rotate = axis._incrs = axis._found = // foundIncrSpace
+      axis._splits = axis._values = null;
+      if (axis._size > 0) {
+        sidesWithAxes[i2] = true;
+        axis._el = placeDiv(AXIS, wrap3);
+      }
+    }
+  }
+  function autoPadSide(self2, side, sidesWithAxes2, cycleNum) {
+    let [hasTopAxis, hasRgtAxis, hasBtmAxis, hasLftAxis] = sidesWithAxes2;
+    let ori = side % 2;
+    let size = 0;
+    if (ori == 0 && (hasLftAxis || hasRgtAxis))
+      size = side == 0 && !hasTopAxis || side == 2 && !hasBtmAxis ? round(xAxisOpts.size / 3) : 0;
+    if (ori == 1 && (hasTopAxis || hasBtmAxis))
+      size = side == 1 && !hasRgtAxis || side == 3 && !hasLftAxis ? round(yAxisOpts.size / 2) : 0;
+    return size;
+  }
+  const padding = self.padding = (opts.padding || [autoPadSide, autoPadSide, autoPadSide, autoPadSide]).map((p) => fnOrSelf(ifNull(p, autoPadSide)));
+  const _padding = self._padding = padding.map((p, i2) => p(self, i2, sidesWithAxes, 0));
+  let dataLen;
+  let i0 = null;
+  let i1 = null;
+  const idxs = mode == 1 ? series[0].idxs : null;
+  let data0 = null;
+  let viaAutoScaleX = false;
+  function setData(_data, _resetScales) {
+    data2 = _data == null ? [] : _data;
+    self.data = self._data = data2;
+    if (mode == 2) {
+      dataLen = 0;
+      for (let i2 = 1; i2 < series.length; i2++)
+        dataLen += data2[i2][0].length;
+    } else {
+      if (data2.length == 0)
+        self.data = self._data = data2 = [[]];
+      data0 = data2[0];
+      dataLen = data0.length;
+      let scaleData = data2;
+      if (xScaleDistr == 2) {
+        scaleData = data2.slice();
+        let _data0 = scaleData[0] = Array(dataLen);
+        for (let i2 = 0; i2 < dataLen; i2++)
+          _data0[i2] = i2;
+      }
+      self._data = data2 = scaleData;
+    }
+    resetYSeries(true);
+    fire("setData");
+    if (xScaleDistr == 2) {
+      shouldConvergeSize = true;
+    }
+    if (_resetScales !== false) {
+      let xsc = scaleX;
+      if (xsc.auto(self, viaAutoScaleX))
+        autoScaleX();
+      else
+        _setScale(xScaleKey, xsc.min, xsc.max);
+      shouldSetCursor = shouldSetCursor || cursor2.left >= 0;
+      shouldSetLegend = true;
+      commit();
+    }
+  }
+  self.setData = setData;
+  function autoScaleX() {
+    viaAutoScaleX = true;
+    let _min, _max;
+    if (mode == 1) {
+      if (dataLen > 0) {
+        i0 = idxs[0] = 0;
+        i1 = idxs[1] = dataLen - 1;
+        _min = data2[0][i0];
+        _max = data2[0][i1];
+        if (xScaleDistr == 2) {
+          _min = i0;
+          _max = i1;
+        } else if (_min == _max) {
+          if (xScaleDistr == 3)
+            [_min, _max] = rangeLog(_min, _min, scaleX.log, false);
+          else if (xScaleDistr == 4)
+            [_min, _max] = rangeAsinh(_min, _min, scaleX.log, false);
+          else if (scaleX.time)
+            _max = _min + round(86400 / ms);
+          else
+            [_min, _max] = rangeNum(_min, _max, rangePad, true);
+        }
+      } else {
+        i0 = idxs[0] = _min = null;
+        i1 = idxs[1] = _max = null;
+      }
+    }
+    _setScale(xScaleKey, _min, _max);
+  }
+  let ctxStroke, ctxFill, ctxWidth, ctxDash, ctxJoin, ctxCap, ctxFont, ctxAlign, ctxBaseline;
+  let ctxAlpha;
+  function setCtxStyle(stroke, width, dash3, cap, fill, join2) {
+    stroke ??= transparent;
+    dash3 ??= EMPTY_ARR;
+    cap ??= "butt";
+    fill ??= transparent;
+    join2 ??= "round";
+    if (stroke != ctxStroke)
+      ctx.strokeStyle = ctxStroke = stroke;
+    if (fill != ctxFill)
+      ctx.fillStyle = ctxFill = fill;
+    if (width != ctxWidth)
+      ctx.lineWidth = ctxWidth = width;
+    if (join2 != ctxJoin)
+      ctx.lineJoin = ctxJoin = join2;
+    if (cap != ctxCap)
+      ctx.lineCap = ctxCap = cap;
+    if (dash3 != ctxDash)
+      ctx.setLineDash(ctxDash = dash3);
+  }
+  function setFontStyle(font2, fill, align, baseline) {
+    if (fill != ctxFill)
+      ctx.fillStyle = ctxFill = fill;
+    if (font2 != ctxFont)
+      ctx.font = ctxFont = font2;
+    if (align != ctxAlign)
+      ctx.textAlign = ctxAlign = align;
+    if (baseline != ctxBaseline)
+      ctx.textBaseline = ctxBaseline = baseline;
+  }
+  function accScale(wsc, psc, facet2, data3, sorted = 0) {
+    if (data3.length > 0 && wsc.auto(self, viaAutoScaleX) && (psc == null || psc.min == null)) {
+      let _i0 = ifNull(i0, 0);
+      let _i1 = ifNull(i1, data3.length - 1);
+      let minMax = facet2.min == null ? getMinMax(data3, _i0, _i1, sorted, wsc.distr == 3) : [facet2.min, facet2.max];
+      wsc.min = min(wsc.min, facet2.min = minMax[0]);
+      wsc.max = max(wsc.max, facet2.max = minMax[1]);
+    }
+  }
+  const AUTOSCALE = { min: null, max: null };
+  function setScales() {
+    for (let k in scales) {
+      let sc = scales[k];
+      if (pendScales[k] == null && // scales that have never been set (on init)
+      (sc.min == null || // or auto scales when the x scale was explicitly set
+      pendScales[xScaleKey] != null && sc.auto(self, viaAutoScaleX))) {
+        pendScales[k] = AUTOSCALE;
+      }
+    }
+    for (let k in scales) {
+      let sc = scales[k];
+      if (pendScales[k] == null && sc.from != null && pendScales[sc.from] != null)
+        pendScales[k] = AUTOSCALE;
+    }
+    if (pendScales[xScaleKey] != null)
+      resetYSeries(true);
+    let wipScales = {};
+    for (let k in pendScales) {
+      let psc = pendScales[k];
+      if (psc != null) {
+        let wsc = wipScales[k] = copy2(scales[k], fastIsObj);
+        if (psc.min != null)
+          assign(wsc, psc);
+        else if (k != xScaleKey || mode == 2) {
+          if (dataLen == 0 && wsc.from == null) {
+            let minMax = wsc.range(self, null, null, k);
+            wsc.min = minMax[0];
+            wsc.max = minMax[1];
+          } else {
+            wsc.min = inf;
+            wsc.max = -inf;
+          }
+        }
+      }
+    }
+    if (dataLen > 0) {
+      series.forEach((s, i2) => {
+        if (mode == 1) {
+          let k = s.scale;
+          let psc = pendScales[k];
+          if (psc == null)
+            return;
+          let wsc = wipScales[k];
+          if (i2 == 0) {
+            let minMax = wsc.range(self, wsc.min, wsc.max, k);
+            wsc.min = minMax[0];
+            wsc.max = minMax[1];
+            i0 = closestIdx(wsc.min, data2[0]);
+            i1 = closestIdx(wsc.max, data2[0]);
+            if (i1 - i0 > 1) {
+              if (data2[0][i0] < wsc.min)
+                i0++;
+              if (data2[0][i1] > wsc.max)
+                i1--;
+            }
+            s.min = data0[i0];
+            s.max = data0[i1];
+          } else if (s.show && s.auto)
+            accScale(wsc, psc, s, data2[i2], s.sorted);
+          s.idxs[0] = i0;
+          s.idxs[1] = i1;
+        } else {
+          if (i2 > 0) {
+            if (s.show && s.auto) {
+              let [xFacet, yFacet] = s.facets;
+              let xScaleKey2 = xFacet.scale;
+              let yScaleKey = yFacet.scale;
+              let [xData, yData] = data2[i2];
+              let wscx = wipScales[xScaleKey2];
+              let wscy = wipScales[yScaleKey];
+              wscx != null && accScale(wscx, pendScales[xScaleKey2], xFacet, xData, xFacet.sorted);
+              wscy != null && accScale(wscy, pendScales[yScaleKey], yFacet, yData, yFacet.sorted);
+              s.min = yFacet.min;
+              s.max = yFacet.max;
+            }
+          }
+        }
+      });
+      for (let k in wipScales) {
+        let wsc = wipScales[k];
+        let psc = pendScales[k];
+        if (wsc.from == null && (psc == null || psc.min == null)) {
+          let minMax = wsc.range(
+            self,
+            wsc.min == inf ? null : wsc.min,
+            wsc.max == -inf ? null : wsc.max,
+            k
+          );
+          wsc.min = minMax[0];
+          wsc.max = minMax[1];
+        }
+      }
+    }
+    for (let k in wipScales) {
+      let wsc = wipScales[k];
+      if (wsc.from != null) {
+        let base3 = wipScales[wsc.from];
+        if (base3.min == null)
+          wsc.min = wsc.max = null;
+        else {
+          let minMax = wsc.range(self, base3.min, base3.max, k);
+          wsc.min = minMax[0];
+          wsc.max = minMax[1];
+        }
+      }
+    }
+    let changed = {};
+    let anyChanged = false;
+    for (let k in wipScales) {
+      let wsc = wipScales[k];
+      let sc = scales[k];
+      if (sc.min != wsc.min || sc.max != wsc.max) {
+        sc.min = wsc.min;
+        sc.max = wsc.max;
+        let distr = sc.distr;
+        sc._min = distr == 3 ? log10(sc.min) : distr == 4 ? asinh(sc.min, sc.asinh) : distr == 100 ? sc.fwd(sc.min) : sc.min;
+        sc._max = distr == 3 ? log10(sc.max) : distr == 4 ? asinh(sc.max, sc.asinh) : distr == 100 ? sc.fwd(sc.max) : sc.max;
+        changed[k] = anyChanged = true;
+      }
+    }
+    if (anyChanged) {
+      series.forEach((s, i2) => {
+        if (mode == 2) {
+          if (i2 > 0 && changed.y)
+            s._paths = null;
+        } else {
+          if (changed[s.scale])
+            s._paths = null;
+        }
+      });
+      for (let k in changed) {
+        shouldConvergeSize = true;
+        fire("setScale", k);
+      }
+      if (showCursor && cursor2.left >= 0)
+        shouldSetCursor = shouldSetLegend = true;
+    }
+    for (let k in pendScales)
+      pendScales[k] = null;
+  }
+  function getOuterIdxs(ydata) {
+    let _i0 = clamp(i0 - 1, 0, dataLen - 1);
+    let _i1 = clamp(i1 + 1, 0, dataLen - 1);
+    while (ydata[_i0] == null && _i0 > 0)
+      _i0--;
+    while (ydata[_i1] == null && _i1 < dataLen - 1)
+      _i1++;
+    return [_i0, _i1];
+  }
+  function drawSeries() {
+    if (dataLen > 0) {
+      let shouldAlpha = series.some((s) => s._focus) && ctxAlpha != focus.alpha;
+      if (shouldAlpha)
+        ctx.globalAlpha = ctxAlpha = focus.alpha;
+      series.forEach((s, i2) => {
+        if (i2 > 0 && s.show) {
+          cacheStrokeFill(i2, false);
+          cacheStrokeFill(i2, true);
+          if (s._paths == null) {
+            let _ctxAlpha = ctxAlpha;
+            if (ctxAlpha != s.alpha)
+              ctx.globalAlpha = ctxAlpha = s.alpha;
+            let _idxs = mode == 2 ? [0, data2[i2][0].length - 1] : getOuterIdxs(data2[i2]);
+            s._paths = s.paths(self, i2, _idxs[0], _idxs[1]);
+            if (ctxAlpha != _ctxAlpha)
+              ctx.globalAlpha = ctxAlpha = _ctxAlpha;
+          }
+        }
+      });
+      series.forEach((s, i2) => {
+        if (i2 > 0 && s.show) {
+          let _ctxAlpha = ctxAlpha;
+          if (ctxAlpha != s.alpha)
+            ctx.globalAlpha = ctxAlpha = s.alpha;
+          s._paths != null && drawPath(i2, false);
+          {
+            let _gaps = s._paths != null ? s._paths.gaps : null;
+            let show = s.points.show(self, i2, i0, i1, _gaps);
+            let idxs2 = s.points.filter(self, i2, show, _gaps);
+            if (show || idxs2) {
+              s.points._paths = s.points.paths(self, i2, i0, i1, idxs2);
+              drawPath(i2, true);
+            }
+          }
+          if (ctxAlpha != _ctxAlpha)
+            ctx.globalAlpha = ctxAlpha = _ctxAlpha;
+          fire("drawSeries", i2);
+        }
+      });
+      if (shouldAlpha)
+        ctx.globalAlpha = ctxAlpha = 1;
+    }
+  }
+  function cacheStrokeFill(si, _points) {
+    let s = _points ? series[si].points : series[si];
+    s._stroke = s.stroke(self, si);
+    s._fill = s.fill(self, si);
+  }
+  function drawPath(si, _points) {
+    let s = _points ? series[si].points : series[si];
+    let {
+      stroke,
+      fill,
+      clip: gapsClip,
+      flags,
+      _stroke: strokeStyle = s._stroke,
+      _fill: fillStyle = s._fill,
+      _width: width = s.width
+    } = s._paths;
+    width = roundDec(width * pxRatio, 3);
+    let boundsClip = null;
+    let offset = width % 2 / 2;
+    if (_points && fillStyle == null)
+      fillStyle = width > 0 ? "#fff" : strokeStyle;
+    let _pxAlign = s.pxAlign == 1 && offset > 0;
+    _pxAlign && ctx.translate(offset, offset);
+    if (!_points) {
+      let lft = plotLft - width / 2, top2 = plotTop - width / 2, wid = plotWid + width, hgt = plotHgt + width;
+      boundsClip = new Path2D();
+      boundsClip.rect(lft, top2, wid, hgt);
+    }
+    if (_points)
+      strokeFill(strokeStyle, width, s.dash, s.cap, fillStyle, stroke, fill, flags, gapsClip);
+    else
+      fillStroke(si, strokeStyle, width, s.dash, s.cap, fillStyle, stroke, fill, flags, boundsClip, gapsClip);
+    _pxAlign && ctx.translate(-offset, -offset);
+  }
+  function fillStroke(si, strokeStyle, lineWidth, lineDash, lineCap, fillStyle, strokePath, fillPath, flags, boundsClip, gapsClip) {
+    let didStrokeFill = false;
+    flags != 0 && bands.forEach((b, bi) => {
+      if (b.series[0] == si) {
+        let lowerEdge = series[b.series[1]];
+        let lowerData = data2[b.series[1]];
+        let bandClip = (lowerEdge._paths || EMPTY_OBJ).band;
+        if (isArr(bandClip))
+          bandClip = b.dir == 1 ? bandClip[0] : bandClip[1];
+        let gapsClip2;
+        let _fillStyle = null;
+        if (lowerEdge.show && bandClip && hasData(lowerData, i0, i1)) {
+          _fillStyle = b.fill(self, bi) || fillStyle;
+          gapsClip2 = lowerEdge._paths.clip;
+        } else
+          bandClip = null;
+        strokeFill(strokeStyle, lineWidth, lineDash, lineCap, _fillStyle, strokePath, fillPath, flags, boundsClip, gapsClip, gapsClip2, bandClip);
+        didStrokeFill = true;
+      }
+    });
+    if (!didStrokeFill)
+      strokeFill(strokeStyle, lineWidth, lineDash, lineCap, fillStyle, strokePath, fillPath, flags, boundsClip, gapsClip);
+  }
+  const CLIP_FILL_STROKE = BAND_CLIP_FILL | BAND_CLIP_STROKE;
+  function strokeFill(strokeStyle, lineWidth, lineDash, lineCap, fillStyle, strokePath, fillPath, flags, boundsClip, gapsClip, gapsClip2, bandClip) {
+    setCtxStyle(strokeStyle, lineWidth, lineDash, lineCap, fillStyle);
+    if (boundsClip || gapsClip || bandClip) {
+      ctx.save();
+      boundsClip && ctx.clip(boundsClip);
+      gapsClip && ctx.clip(gapsClip);
+    }
+    if (bandClip) {
+      if ((flags & CLIP_FILL_STROKE) == CLIP_FILL_STROKE) {
+        ctx.clip(bandClip);
+        gapsClip2 && ctx.clip(gapsClip2);
+        doFill(fillStyle, fillPath);
+        doStroke(strokeStyle, strokePath, lineWidth);
+      } else if (flags & BAND_CLIP_STROKE) {
+        doFill(fillStyle, fillPath);
+        ctx.clip(bandClip);
+        doStroke(strokeStyle, strokePath, lineWidth);
+      } else if (flags & BAND_CLIP_FILL) {
+        ctx.save();
+        ctx.clip(bandClip);
+        gapsClip2 && ctx.clip(gapsClip2);
+        doFill(fillStyle, fillPath);
+        ctx.restore();
+        doStroke(strokeStyle, strokePath, lineWidth);
+      }
+    } else {
+      doFill(fillStyle, fillPath);
+      doStroke(strokeStyle, strokePath, lineWidth);
+    }
+    if (boundsClip || gapsClip || bandClip)
+      ctx.restore();
+  }
+  function doStroke(strokeStyle, strokePath, lineWidth) {
+    if (lineWidth > 0) {
+      if (strokePath instanceof Map) {
+        strokePath.forEach((strokePath2, strokeStyle2) => {
+          ctx.strokeStyle = ctxStroke = strokeStyle2;
+          ctx.stroke(strokePath2);
+        });
+      } else
+        strokePath != null && strokeStyle && ctx.stroke(strokePath);
+    }
+  }
+  function doFill(fillStyle, fillPath) {
+    if (fillPath instanceof Map) {
+      fillPath.forEach((fillPath2, fillStyle2) => {
+        ctx.fillStyle = ctxFill = fillStyle2;
+        ctx.fill(fillPath2);
+      });
+    } else
+      fillPath != null && fillStyle && ctx.fill(fillPath);
+  }
+  function getIncrSpace(axisIdx, min2, max2, fullDim) {
+    let axis = axes[axisIdx];
+    let incrSpace;
+    if (fullDim <= 0)
+      incrSpace = [0, 0];
+    else {
+      let minSpace = axis._space = axis.space(self, axisIdx, min2, max2, fullDim);
+      let incrs = axis._incrs = axis.incrs(self, axisIdx, min2, max2, fullDim, minSpace);
+      incrSpace = findIncr(min2, max2, incrs, fullDim, minSpace);
+    }
+    return axis._found = incrSpace;
+  }
+  function drawOrthoLines(offs, filts, ori, side, pos0, len, width, stroke, dash3, cap) {
+    let offset = width % 2 / 2;
+    pxAlign == 1 && ctx.translate(offset, offset);
+    setCtxStyle(stroke, width, dash3, cap, stroke);
+    ctx.beginPath();
+    let x0, y0, x1, y1, pos1 = pos0 + (side == 0 || side == 3 ? -len : len);
+    if (ori == 0) {
+      y0 = pos0;
+      y1 = pos1;
+    } else {
+      x0 = pos0;
+      x1 = pos1;
+    }
+    for (let i2 = 0; i2 < offs.length; i2++) {
+      if (filts[i2] != null) {
+        if (ori == 0)
+          x0 = x1 = offs[i2];
+        else
+          y0 = y1 = offs[i2];
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+      }
+    }
+    ctx.stroke();
+    pxAlign == 1 && ctx.translate(-offset, -offset);
+  }
+  function axesCalc(cycleNum) {
+    let converged = true;
+    axes.forEach((axis, i2) => {
+      if (!axis.show)
+        return;
+      let scale = scales[axis.scale];
+      if (scale.min == null) {
+        if (axis._show) {
+          converged = false;
+          axis._show = false;
+          resetYSeries(false);
+        }
+        return;
+      } else {
+        if (!axis._show) {
+          converged = false;
+          axis._show = true;
+          resetYSeries(false);
+        }
+      }
+      let side = axis.side;
+      let ori = side % 2;
+      let { min: min2, max: max2 } = scale;
+      let [_incr, _space] = getIncrSpace(i2, min2, max2, ori == 0 ? plotWidCss : plotHgtCss);
+      if (_space == 0)
+        return;
+      let forceMin = scale.distr == 2;
+      let _splits = axis._splits = axis.splits(self, i2, min2, max2, _incr, _space, forceMin);
+      let splits = scale.distr == 2 ? _splits.map((i3) => data0[i3]) : _splits;
+      let incr = scale.distr == 2 ? data0[_splits[1]] - data0[_splits[0]] : _incr;
+      let values2 = axis._values = axis.values(self, axis.filter(self, splits, i2, _space, incr), i2, _space, incr);
+      axis._rotate = side == 2 ? axis.rotate(self, values2, i2, _space) : 0;
+      let oldSize = axis._size;
+      axis._size = ceil(axis.size(self, values2, i2, cycleNum));
+      if (oldSize != null && axis._size != oldSize)
+        converged = false;
+    });
+    return converged;
+  }
+  function paddingCalc(cycleNum) {
+    let converged = true;
+    padding.forEach((p, i2) => {
+      let _p = p(self, i2, sidesWithAxes, cycleNum);
+      if (_p != _padding[i2])
+        converged = false;
+      _padding[i2] = _p;
+    });
+    return converged;
+  }
+  function drawAxesGrid() {
+    for (let i2 = 0; i2 < axes.length; i2++) {
+      let axis = axes[i2];
+      if (!axis.show || !axis._show)
+        continue;
+      let side = axis.side;
+      let ori = side % 2;
+      let x, y;
+      let fillStyle = axis.stroke(self, i2);
+      let shiftDir = side == 0 || side == 3 ? -1 : 1;
+      let [_incr, _space] = axis._found;
+      if (axis.label != null) {
+        let shiftAmt2 = axis.labelGap * shiftDir;
+        let baseLpos = round((axis._lpos + shiftAmt2) * pxRatio);
+        setFontStyle(axis.labelFont[0], fillStyle, "center", side == 2 ? TOP : BOTTOM);
+        ctx.save();
+        if (ori == 1) {
+          x = y = 0;
+          ctx.translate(
+            baseLpos,
+            round(plotTop + plotHgt / 2)
+          );
+          ctx.rotate((side == 3 ? -PI : PI) / 2);
+        } else {
+          x = round(plotLft + plotWid / 2);
+          y = baseLpos;
+        }
+        let _label = isFn(axis.label) ? axis.label(self, i2, _incr, _space) : axis.label;
+        ctx.fillText(_label, x, y);
+        ctx.restore();
+      }
+      if (_space == 0)
+        continue;
+      let scale = scales[axis.scale];
+      let plotDim = ori == 0 ? plotWid : plotHgt;
+      let plotOff = ori == 0 ? plotLft : plotTop;
+      let _splits = axis._splits;
+      let splits = scale.distr == 2 ? _splits.map((i3) => data0[i3]) : _splits;
+      let incr = scale.distr == 2 ? data0[_splits[1]] - data0[_splits[0]] : _incr;
+      let ticks2 = axis.ticks;
+      let border2 = axis.border;
+      let _tickSize = ticks2.show ? ticks2.size : 0;
+      let tickSize = round(_tickSize * pxRatio);
+      let axisGap = round((axis.alignTo == 2 ? axis._size - _tickSize - axis.gap : axis.gap) * pxRatio);
+      let angle = axis._rotate * -PI / 180;
+      let basePos = pxRound(axis._pos * pxRatio);
+      let shiftAmt = (tickSize + axisGap) * shiftDir;
+      let finalPos = basePos + shiftAmt;
+      y = ori == 0 ? finalPos : 0;
+      x = ori == 1 ? finalPos : 0;
+      let font2 = axis.font[0];
+      let textAlign = axis.align == 1 ? LEFT : axis.align == 2 ? RIGHT : angle > 0 ? LEFT : angle < 0 ? RIGHT : ori == 0 ? "center" : side == 3 ? RIGHT : LEFT;
+      let textBaseline = angle || ori == 1 ? "middle" : side == 2 ? TOP : BOTTOM;
+      setFontStyle(font2, fillStyle, textAlign, textBaseline);
+      let lineHeight = axis.font[1] * axis.lineGap;
+      let canOffs = _splits.map((val) => pxRound(getPos(val, scale, plotDim, plotOff)));
+      let _values = axis._values;
+      for (let i3 = 0; i3 < _values.length; i3++) {
+        let val = _values[i3];
+        if (val != null) {
+          if (ori == 0)
+            x = canOffs[i3];
+          else
+            y = canOffs[i3];
+          val = "" + val;
+          let _parts = val.indexOf("\n") == -1 ? [val] : val.split(/\n/gm);
+          for (let j = 0; j < _parts.length; j++) {
+            let text = _parts[j];
+            if (angle) {
+              ctx.save();
+              ctx.translate(x, y + j * lineHeight);
+              ctx.rotate(angle);
+              ctx.fillText(text, 0, 0);
+              ctx.restore();
+            } else
+              ctx.fillText(text, x, y + j * lineHeight);
+          }
+        }
+      }
+      if (ticks2.show) {
+        drawOrthoLines(
+          canOffs,
+          ticks2.filter(self, splits, i2, _space, incr),
+          ori,
+          side,
+          basePos,
+          tickSize,
+          roundDec(ticks2.width * pxRatio, 3),
+          ticks2.stroke(self, i2),
+          ticks2.dash,
+          ticks2.cap
+        );
+      }
+      let grid2 = axis.grid;
+      if (grid2.show) {
+        drawOrthoLines(
+          canOffs,
+          grid2.filter(self, splits, i2, _space, incr),
+          ori,
+          ori == 0 ? 2 : 1,
+          ori == 0 ? plotTop : plotLft,
+          ori == 0 ? plotHgt : plotWid,
+          roundDec(grid2.width * pxRatio, 3),
+          grid2.stroke(self, i2),
+          grid2.dash,
+          grid2.cap
+        );
+      }
+      if (border2.show) {
+        drawOrthoLines(
+          [basePos],
+          [1],
+          ori == 0 ? 1 : 0,
+          ori == 0 ? 1 : 2,
+          ori == 1 ? plotTop : plotLft,
+          ori == 1 ? plotHgt : plotWid,
+          roundDec(border2.width * pxRatio, 3),
+          border2.stroke(self, i2),
+          border2.dash,
+          border2.cap
+        );
+      }
+    }
+    fire("drawAxes");
+  }
+  function resetYSeries(minMax) {
+    series.forEach((s, i2) => {
+      if (i2 > 0) {
+        s._paths = null;
+        if (minMax) {
+          if (mode == 1) {
+            s.min = null;
+            s.max = null;
+          } else {
+            s.facets.forEach((f) => {
+              f.min = null;
+              f.max = null;
+            });
+          }
+        }
+      }
+    });
+  }
+  let queuedCommit = false;
+  let deferHooks = false;
+  let hooksQueue = [];
+  function flushHooks() {
+    deferHooks = false;
+    for (let i2 = 0; i2 < hooksQueue.length; i2++)
+      fire(...hooksQueue[i2]);
+    hooksQueue.length = 0;
+  }
+  function commit() {
+    if (!queuedCommit) {
+      microTask(_commit);
+      queuedCommit = true;
+    }
+  }
+  function batch(fn, _deferHooks = false) {
+    queuedCommit = true;
+    deferHooks = _deferHooks;
+    fn(self);
+    _commit();
+    if (_deferHooks && hooksQueue.length > 0)
+      queueMicrotask(flushHooks);
+  }
+  self.batch = batch;
+  function _commit() {
+    if (shouldSetScales) {
+      setScales();
+      shouldSetScales = false;
+    }
+    if (shouldConvergeSize) {
+      convergeSize();
+      shouldConvergeSize = false;
+    }
+    if (shouldSetSize) {
+      setStylePx(under, LEFT, plotLftCss);
+      setStylePx(under, TOP, plotTopCss);
+      setStylePx(under, WIDTH, plotWidCss);
+      setStylePx(under, HEIGHT, plotHgtCss);
+      setStylePx(over, LEFT, plotLftCss);
+      setStylePx(over, TOP, plotTopCss);
+      setStylePx(over, WIDTH, plotWidCss);
+      setStylePx(over, HEIGHT, plotHgtCss);
+      setStylePx(wrap3, WIDTH, fullWidCss);
+      setStylePx(wrap3, HEIGHT, fullHgtCss);
+      can.width = round(fullWidCss * pxRatio);
+      can.height = round(fullHgtCss * pxRatio);
+      axes.forEach(({ _el, _show, _size, _pos, side }) => {
+        if (_el != null) {
+          if (_show) {
+            let posOffset = side === 3 || side === 0 ? _size : 0;
+            let isVt = side % 2 == 1;
+            setStylePx(_el, isVt ? "left" : "top", _pos - posOffset);
+            setStylePx(_el, isVt ? "width" : "height", _size);
+            setStylePx(_el, isVt ? "top" : "left", isVt ? plotTopCss : plotLftCss);
+            setStylePx(_el, isVt ? "height" : "width", isVt ? plotHgtCss : plotWidCss);
+            remClass(_el, OFF);
+          } else
+            addClass(_el, OFF);
+        }
+      });
+      ctxStroke = ctxFill = ctxWidth = ctxJoin = ctxCap = ctxFont = ctxAlign = ctxBaseline = ctxDash = null;
+      ctxAlpha = 1;
+      syncRect(true);
+      if (plotLftCss != _plotLftCss || plotTopCss != _plotTopCss || plotWidCss != _plotWidCss || plotHgtCss != _plotHgtCss) {
+        resetYSeries(false);
+        let pctWid = plotWidCss / _plotWidCss;
+        let pctHgt = plotHgtCss / _plotHgtCss;
+        if (showCursor && !shouldSetCursor && cursor2.left >= 0) {
+          cursor2.left *= pctWid;
+          cursor2.top *= pctHgt;
+          vCursor && elTrans(vCursor, round(cursor2.left), 0, plotWidCss, plotHgtCss);
+          hCursor && elTrans(hCursor, 0, round(cursor2.top), plotWidCss, plotHgtCss);
+          for (let i2 = 0; i2 < cursorPts.length; i2++) {
+            let pt = cursorPts[i2];
+            if (pt != null) {
+              cursorPtsLft[i2] *= pctWid;
+              cursorPtsTop[i2] *= pctHgt;
+              elTrans(pt, ceil(cursorPtsLft[i2]), ceil(cursorPtsTop[i2]), plotWidCss, plotHgtCss);
+            }
+          }
+        }
+        if (select.show && !shouldSetSelect && select.left >= 0 && select.width > 0) {
+          select.left *= pctWid;
+          select.width *= pctWid;
+          select.top *= pctHgt;
+          select.height *= pctHgt;
+          for (let prop in _hideProps)
+            setStylePx(selectDiv, prop, select[prop]);
+        }
+        _plotLftCss = plotLftCss;
+        _plotTopCss = plotTopCss;
+        _plotWidCss = plotWidCss;
+        _plotHgtCss = plotHgtCss;
+      }
+      fire("setSize");
+      shouldSetSize = false;
+    }
+    if (fullWidCss > 0 && fullHgtCss > 0) {
+      ctx.clearRect(0, 0, can.width, can.height);
+      fire("drawClear");
+      drawOrder.forEach((fn) => fn());
+      fire("draw");
+    }
+    if (select.show && shouldSetSelect) {
+      setSelect(select);
+      shouldSetSelect = false;
+    }
+    if (showCursor && shouldSetCursor) {
+      updateCursor(null, true, false);
+      shouldSetCursor = false;
+    }
+    if (legend.show && legend.live && shouldSetLegend) {
+      setLegend();
+      shouldSetLegend = false;
+    }
+    if (!ready) {
+      ready = true;
+      self.status = 1;
+      fire("ready");
+    }
+    viaAutoScaleX = false;
+    queuedCommit = false;
+  }
+  self.redraw = (rebuildPaths, recalcAxes) => {
+    shouldConvergeSize = recalcAxes || false;
+    if (rebuildPaths !== false)
+      _setScale(xScaleKey, scaleX.min, scaleX.max);
+    else
+      commit();
+  };
+  function setScale(key2, opts2) {
+    let sc = scales[key2];
+    if (sc.from == null) {
+      if (dataLen == 0) {
+        let minMax = sc.range(self, opts2.min, opts2.max, key2);
+        opts2.min = minMax[0];
+        opts2.max = minMax[1];
+      }
+      if (opts2.min > opts2.max) {
+        let _min = opts2.min;
+        opts2.min = opts2.max;
+        opts2.max = _min;
+      }
+      if (dataLen > 1 && opts2.min != null && opts2.max != null && opts2.max - opts2.min < 1e-16)
+        return;
+      if (key2 == xScaleKey) {
+        if (sc.distr == 2 && dataLen > 0) {
+          opts2.min = closestIdx(opts2.min, data2[0]);
+          opts2.max = closestIdx(opts2.max, data2[0]);
+          if (opts2.min == opts2.max)
+            opts2.max++;
+        }
+      }
+      pendScales[key2] = opts2;
+      shouldSetScales = true;
+      commit();
+    }
+  }
+  self.setScale = setScale;
+  let xCursor;
+  let yCursor;
+  let vCursor;
+  let hCursor;
+  let rawMouseLeft0;
+  let rawMouseTop0;
+  let mouseLeft0;
+  let mouseTop0;
+  let rawMouseLeft1;
+  let rawMouseTop1;
+  let mouseLeft1;
+  let mouseTop1;
+  let dragging = false;
+  const drag = cursor2.drag;
+  let dragX = drag.x;
+  let dragY = drag.y;
+  if (showCursor) {
+    if (cursor2.x)
+      xCursor = placeDiv(CURSOR_X, over);
+    if (cursor2.y)
+      yCursor = placeDiv(CURSOR_Y, over);
+    if (scaleX.ori == 0) {
+      vCursor = xCursor;
+      hCursor = yCursor;
+    } else {
+      vCursor = yCursor;
+      hCursor = xCursor;
+    }
+    mouseLeft1 = cursor2.left;
+    mouseTop1 = cursor2.top;
+  }
+  const select = self.select = assign({
+    show: true,
+    over: true,
+    left: 0,
+    width: 0,
+    top: 0,
+    height: 0
+  }, opts.select);
+  const selectDiv = select.show ? placeDiv(SELECT, select.over ? over : under) : null;
+  function setSelect(opts2, _fire) {
+    if (select.show) {
+      for (let prop in opts2) {
+        select[prop] = opts2[prop];
+        if (prop in _hideProps)
+          setStylePx(selectDiv, prop, opts2[prop]);
+      }
+      _fire !== false && fire("setSelect");
+    }
+  }
+  self.setSelect = setSelect;
+  function toggleDOM(i2) {
+    let s = series[i2];
+    if (s.show)
+      showLegend && remClass(legendRows[i2], OFF);
+    else {
+      showLegend && addClass(legendRows[i2], OFF);
+      if (showCursor) {
+        let pt = cursorOnePt ? cursorPts[0] : cursorPts[i2];
+        pt != null && elTrans(pt, -10, -10, plotWidCss, plotHgtCss);
+      }
+    }
+  }
+  function _setScale(key2, min2, max2) {
+    setScale(key2, { min: min2, max: max2 });
+  }
+  function setSeries(i2, opts2, _fire, _pub) {
+    if (opts2.focus != null)
+      setFocus(i2);
+    if (opts2.show != null) {
+      series.forEach((s, si) => {
+        if (si > 0 && (i2 == si || i2 == null)) {
+          s.show = opts2.show;
+          toggleDOM(si);
+          if (mode == 2) {
+            _setScale(s.facets[0].scale, null, null);
+            _setScale(s.facets[1].scale, null, null);
+          } else
+            _setScale(s.scale, null, null);
+          commit();
+        }
+      });
+    }
+    _fire !== false && fire("setSeries", i2, opts2);
+    _pub && pubSync("setSeries", self, i2, opts2);
+  }
+  self.setSeries = setSeries;
+  function setBand(bi, opts2) {
+    assign(bands[bi], opts2);
+  }
+  function addBand(opts2, bi) {
+    opts2.fill = fnOrSelf(opts2.fill || null);
+    opts2.dir = ifNull(opts2.dir, -1);
+    bi = bi == null ? bands.length : bi;
+    bands.splice(bi, 0, opts2);
+  }
+  function delBand(bi) {
+    if (bi == null)
+      bands.length = 0;
+    else
+      bands.splice(bi, 1);
+  }
+  self.addBand = addBand;
+  self.setBand = setBand;
+  self.delBand = delBand;
+  function setAlpha(i2, value) {
+    series[i2].alpha = value;
+    if (showCursor && cursorPts[i2] != null)
+      cursorPts[i2].style.opacity = value;
+    if (showLegend && legendRows[i2])
+      legendRows[i2].style.opacity = value;
+  }
+  let closestDist;
+  let closestSeries;
+  let focusedSeries;
+  const FOCUS_TRUE = { focus: true };
+  function setFocus(i2) {
+    if (i2 != focusedSeries) {
+      let allFocused = i2 == null;
+      let _setAlpha = focus.alpha != 1;
+      series.forEach((s, i22) => {
+        if (mode == 1 || i22 > 0) {
+          let isFocused = allFocused || i22 == 0 || i22 == i2;
+          s._focus = allFocused ? null : isFocused;
+          _setAlpha && setAlpha(i22, isFocused ? 1 : focus.alpha);
+        }
+      });
+      focusedSeries = i2;
+      _setAlpha && commit();
+    }
+  }
+  if (showLegend && cursorFocus) {
+    onMouse(mouseleave, legendTable, (e) => {
+      if (cursor2._lock)
+        return;
+      setCursorEvent(e);
+      if (focusedSeries != null)
+        setSeries(null, FOCUS_TRUE, true, syncOpts.setSeries);
+    });
+  }
+  function posToVal(pos2, scale, can2) {
+    let sc = scales[scale];
+    if (can2)
+      pos2 = pos2 / pxRatio - (sc.ori == 1 ? plotTopCss : plotLftCss);
+    let dim = plotWidCss;
+    if (sc.ori == 1) {
+      dim = plotHgtCss;
+      pos2 = dim - pos2;
+    }
+    if (sc.dir == -1)
+      pos2 = dim - pos2;
+    let _min = sc._min, _max = sc._max, pct = pos2 / dim;
+    let sv = _min + (_max - _min) * pct;
+    let distr = sc.distr;
+    return distr == 3 ? pow(10, sv) : distr == 4 ? sinh(sv, sc.asinh) : distr == 100 ? sc.bwd(sv) : sv;
+  }
+  function closestIdxFromXpos(pos2, can2) {
+    let v = posToVal(pos2, xScaleKey, can2);
+    return closestIdx(v, data2[0], i0, i1);
+  }
+  self.valToIdx = (val) => closestIdx(val, data2[0]);
+  self.posToIdx = closestIdxFromXpos;
+  self.posToVal = posToVal;
+  self.valToPos = (val, scale, can2) => scales[scale].ori == 0 ? getHPos(
+    val,
+    scales[scale],
+    can2 ? plotWid : plotWidCss,
+    can2 ? plotLft : 0
+  ) : getVPos(
+    val,
+    scales[scale],
+    can2 ? plotHgt : plotHgtCss,
+    can2 ? plotTop : 0
+  );
+  self.setCursor = (opts2, _fire, _pub) => {
+    mouseLeft1 = opts2.left;
+    mouseTop1 = opts2.top;
+    updateCursor(null, _fire, _pub);
+  };
+  function setSelH(off2, dim) {
+    setStylePx(selectDiv, LEFT, select.left = off2);
+    setStylePx(selectDiv, WIDTH, select.width = dim);
+  }
+  function setSelV(off2, dim) {
+    setStylePx(selectDiv, TOP, select.top = off2);
+    setStylePx(selectDiv, HEIGHT, select.height = dim);
+  }
+  let setSelX = scaleX.ori == 0 ? setSelH : setSelV;
+  let setSelY = scaleX.ori == 1 ? setSelH : setSelV;
+  function syncLegend() {
+    if (showLegend && legend.live) {
+      for (let i2 = mode == 2 ? 1 : 0; i2 < series.length; i2++) {
+        if (i2 == 0 && multiValLegend)
+          continue;
+        let vals = legend.values[i2];
+        let j = 0;
+        for (let k in vals)
+          legendCells[i2][j++].firstChild.nodeValue = vals[k];
+      }
+    }
+  }
+  function setLegend(opts2, _fire) {
+    if (opts2 != null) {
+      if (opts2.idxs) {
+        opts2.idxs.forEach((didx, sidx) => {
+          activeIdxs[sidx] = didx;
+        });
+      } else if (!isUndef(opts2.idx))
+        activeIdxs.fill(opts2.idx);
+      legend.idx = activeIdxs[0];
+    }
+    if (showLegend && legend.live) {
+      for (let sidx = 0; sidx < series.length; sidx++) {
+        if (sidx > 0 || mode == 1 && !multiValLegend)
+          setLegendValues(sidx, activeIdxs[sidx]);
+      }
+      syncLegend();
+    }
+    shouldSetLegend = false;
+    _fire !== false && fire("setLegend");
+  }
+  self.setLegend = setLegend;
+  function setLegendValues(sidx, idx) {
+    let s = series[sidx];
+    let src = sidx == 0 && xScaleDistr == 2 ? data0 : data2[sidx];
+    let val;
+    if (multiValLegend)
+      val = s.values(self, sidx, idx) ?? NULL_LEGEND_VALUES;
+    else {
+      val = s.value(self, idx == null ? null : src[idx], sidx, idx);
+      val = val == null ? NULL_LEGEND_VALUES : { _: val };
+    }
+    legend.values[sidx] = val;
+  }
+  function updateCursor(src, _fire, _pub) {
+    rawMouseLeft1 = mouseLeft1;
+    rawMouseTop1 = mouseTop1;
+    [mouseLeft1, mouseTop1] = cursor2.move(self, mouseLeft1, mouseTop1);
+    cursor2.left = mouseLeft1;
+    cursor2.top = mouseTop1;
+    if (showCursor) {
+      vCursor && elTrans(vCursor, round(mouseLeft1), 0, plotWidCss, plotHgtCss);
+      hCursor && elTrans(hCursor, 0, round(mouseTop1), plotWidCss, plotHgtCss);
+    }
+    let idx;
+    let noDataInRange = i0 > i1;
+    closestDist = inf;
+    closestSeries = null;
+    let xDim = scaleX.ori == 0 ? plotWidCss : plotHgtCss;
+    let yDim = scaleX.ori == 1 ? plotWidCss : plotHgtCss;
+    if (mouseLeft1 < 0 || dataLen == 0 || noDataInRange) {
+      idx = cursor2.idx = null;
+      for (let i2 = 0; i2 < series.length; i2++) {
+        let pt = cursorPts[i2];
+        pt != null && elTrans(pt, -10, -10, plotWidCss, plotHgtCss);
+      }
+      if (cursorFocus)
+        setSeries(null, FOCUS_TRUE, true, src == null && syncOpts.setSeries);
+      if (legend.live) {
+        activeIdxs.fill(idx);
+        shouldSetLegend = true;
+      }
+    } else {
+      let mouseXPos, valAtPosX, xPos;
+      if (mode == 1) {
+        mouseXPos = scaleX.ori == 0 ? mouseLeft1 : mouseTop1;
+        valAtPosX = posToVal(mouseXPos, xScaleKey);
+        idx = cursor2.idx = closestIdx(valAtPosX, data2[0], i0, i1);
+        xPos = valToPosX(data2[0][idx], scaleX, xDim, 0);
+      }
+      let _ptLft = -10;
+      let _ptTop = -10;
+      let _ptWid = 0;
+      let _ptHgt = 0;
+      let _centered = true;
+      let _ptFill = "";
+      let _ptStroke = "";
+      for (let i2 = mode == 2 ? 1 : 0; i2 < series.length; i2++) {
+        let s = series[i2];
+        let idx1 = activeIdxs[i2];
+        let yVal1 = idx1 == null ? null : mode == 1 ? data2[i2][idx1] : data2[i2][1][idx1];
+        let idx2 = cursor2.dataIdx(self, i2, idx, valAtPosX);
+        let yVal2 = idx2 == null ? null : mode == 1 ? data2[i2][idx2] : data2[i2][1][idx2];
+        shouldSetLegend = shouldSetLegend || yVal2 != yVal1 || idx2 != idx1;
+        activeIdxs[i2] = idx2;
+        if (i2 > 0 && s.show) {
+          let xPos2 = idx2 == null ? -10 : idx2 == idx ? xPos : valToPosX(mode == 1 ? data2[0][idx2] : data2[i2][0][idx2], scaleX, xDim, 0);
+          let yPos = yVal2 == null ? -10 : valToPosY(yVal2, mode == 1 ? scales[s.scale] : scales[s.facets[1].scale], yDim, 0);
+          if (cursorFocus && yVal2 != null) {
+            let mouseYPos = scaleX.ori == 1 ? mouseLeft1 : mouseTop1;
+            let dist2 = abs(focus.dist(self, i2, idx2, yPos, mouseYPos));
+            if (dist2 < closestDist) {
+              let bias = focus.bias;
+              if (bias != 0) {
+                let mouseYVal = posToVal(mouseYPos, s.scale);
+                let seriesYValSign = yVal2 >= 0 ? 1 : -1;
+                let mouseYValSign = mouseYVal >= 0 ? 1 : -1;
+                if (mouseYValSign == seriesYValSign && (mouseYValSign == 1 ? bias == 1 ? yVal2 >= mouseYVal : yVal2 <= mouseYVal : (
+                  // >= 0
+                  bias == 1 ? yVal2 <= mouseYVal : yVal2 >= mouseYVal
+                ))) {
+                  closestDist = dist2;
+                  closestSeries = i2;
+                }
+              } else {
+                closestDist = dist2;
+                closestSeries = i2;
+              }
+            }
+          }
+          if (shouldSetLegend || cursorOnePt) {
+            let hPos, vPos;
+            if (scaleX.ori == 0) {
+              hPos = xPos2;
+              vPos = yPos;
+            } else {
+              hPos = yPos;
+              vPos = xPos2;
+            }
+            let ptWid, ptHgt, ptLft, ptTop, ptStroke, ptFill, centered = true, getBBox = points2.bbox;
+            if (getBBox != null) {
+              centered = false;
+              let bbox = getBBox(self, i2);
+              ptLft = bbox.left;
+              ptTop = bbox.top;
+              ptWid = bbox.width;
+              ptHgt = bbox.height;
+            } else {
+              ptLft = hPos;
+              ptTop = vPos;
+              ptWid = ptHgt = points2.size(self, i2);
+            }
+            ptFill = points2.fill(self, i2);
+            ptStroke = points2.stroke(self, i2);
+            if (cursorOnePt) {
+              if (i2 == closestSeries && closestDist <= focus.prox) {
+                _ptLft = ptLft;
+                _ptTop = ptTop;
+                _ptWid = ptWid;
+                _ptHgt = ptHgt;
+                _centered = centered;
+                _ptFill = ptFill;
+                _ptStroke = ptStroke;
+              }
+            } else {
+              let pt = cursorPts[i2];
+              if (pt != null) {
+                cursorPtsLft[i2] = ptLft;
+                cursorPtsTop[i2] = ptTop;
+                elSize(pt, ptWid, ptHgt, centered);
+                elColor(pt, ptFill, ptStroke);
+                elTrans(pt, ceil(ptLft), ceil(ptTop), plotWidCss, plotHgtCss);
+              }
+            }
+          }
+        }
+      }
+      if (cursorOnePt) {
+        let p = focus.prox;
+        let focusChanged = focusedSeries == null ? closestDist <= p : closestDist > p || closestSeries != focusedSeries;
+        if (shouldSetLegend || focusChanged) {
+          let pt = cursorPts[0];
+          if (pt != null) {
+            cursorPtsLft[0] = _ptLft;
+            cursorPtsTop[0] = _ptTop;
+            elSize(pt, _ptWid, _ptHgt, _centered);
+            elColor(pt, _ptFill, _ptStroke);
+            elTrans(pt, ceil(_ptLft), ceil(_ptTop), plotWidCss, plotHgtCss);
+          }
+        }
+      }
+    }
+    if (select.show && dragging) {
+      if (src != null) {
+        let [xKey, yKey] = syncOpts.scales;
+        let [matchXKeys, matchYKeys] = syncOpts.match;
+        let [xKeySrc, yKeySrc] = src.cursor.sync.scales;
+        let sdrag = src.cursor.drag;
+        dragX = sdrag._x;
+        dragY = sdrag._y;
+        if (dragX || dragY) {
+          let { left, top: top2, width, height } = src.select;
+          let sori = src.scales[xKeySrc].ori;
+          let sPosToVal = src.posToVal;
+          let sOff, sDim, sc, a2, b;
+          let matchingX = xKey != null && matchXKeys(xKey, xKeySrc);
+          let matchingY = yKey != null && matchYKeys(yKey, yKeySrc);
+          if (matchingX && dragX) {
+            if (sori == 0) {
+              sOff = left;
+              sDim = width;
+            } else {
+              sOff = top2;
+              sDim = height;
+            }
+            sc = scales[xKey];
+            a2 = valToPosX(sPosToVal(sOff, xKeySrc), sc, xDim, 0);
+            b = valToPosX(sPosToVal(sOff + sDim, xKeySrc), sc, xDim, 0);
+            setSelX(min(a2, b), abs(b - a2));
+          } else
+            setSelX(0, xDim);
+          if (matchingY && dragY) {
+            if (sori == 1) {
+              sOff = left;
+              sDim = width;
+            } else {
+              sOff = top2;
+              sDim = height;
+            }
+            sc = scales[yKey];
+            a2 = valToPosY(sPosToVal(sOff, yKeySrc), sc, yDim, 0);
+            b = valToPosY(sPosToVal(sOff + sDim, yKeySrc), sc, yDim, 0);
+            setSelY(min(a2, b), abs(b - a2));
+          } else
+            setSelY(0, yDim);
+        } else
+          hideSelect();
+      } else {
+        let rawDX = abs(rawMouseLeft1 - rawMouseLeft0);
+        let rawDY = abs(rawMouseTop1 - rawMouseTop0);
+        if (scaleX.ori == 1) {
+          let _rawDX = rawDX;
+          rawDX = rawDY;
+          rawDY = _rawDX;
+        }
+        dragX = drag.x && rawDX >= drag.dist;
+        dragY = drag.y && rawDY >= drag.dist;
+        let uni = drag.uni;
+        if (uni != null) {
+          if (dragX && dragY) {
+            dragX = rawDX >= uni;
+            dragY = rawDY >= uni;
+            if (!dragX && !dragY) {
+              if (rawDY > rawDX)
+                dragY = true;
+              else
+                dragX = true;
+            }
+          }
+        } else if (drag.x && drag.y && (dragX || dragY))
+          dragX = dragY = true;
+        let p0, p1;
+        if (dragX) {
+          if (scaleX.ori == 0) {
+            p0 = mouseLeft0;
+            p1 = mouseLeft1;
+          } else {
+            p0 = mouseTop0;
+            p1 = mouseTop1;
+          }
+          setSelX(min(p0, p1), abs(p1 - p0));
+          if (!dragY)
+            setSelY(0, yDim);
+        }
+        if (dragY) {
+          if (scaleX.ori == 1) {
+            p0 = mouseLeft0;
+            p1 = mouseLeft1;
+          } else {
+            p0 = mouseTop0;
+            p1 = mouseTop1;
+          }
+          setSelY(min(p0, p1), abs(p1 - p0));
+          if (!dragX)
+            setSelX(0, xDim);
+        }
+        if (!dragX && !dragY) {
+          setSelX(0, 0);
+          setSelY(0, 0);
+        }
+      }
+    }
+    drag._x = dragX;
+    drag._y = dragY;
+    if (src == null) {
+      if (_pub) {
+        if (syncKey != null) {
+          let [xSyncKey, ySyncKey] = syncOpts.scales;
+          syncOpts.values[0] = xSyncKey != null ? posToVal(scaleX.ori == 0 ? mouseLeft1 : mouseTop1, xSyncKey) : null;
+          syncOpts.values[1] = ySyncKey != null ? posToVal(scaleX.ori == 1 ? mouseLeft1 : mouseTop1, ySyncKey) : null;
+        }
+        pubSync(mousemove, self, mouseLeft1, mouseTop1, plotWidCss, plotHgtCss, idx);
+      }
+      if (cursorFocus) {
+        let shouldPub = _pub && syncOpts.setSeries;
+        let p = focus.prox;
+        if (focusedSeries == null) {
+          if (closestDist <= p)
+            setSeries(closestSeries, FOCUS_TRUE, true, shouldPub);
+        } else {
+          if (closestDist > p)
+            setSeries(null, FOCUS_TRUE, true, shouldPub);
+          else if (closestSeries != focusedSeries)
+            setSeries(closestSeries, FOCUS_TRUE, true, shouldPub);
+        }
+      }
+    }
+    if (shouldSetLegend) {
+      legend.idx = idx;
+      setLegend();
+    }
+    _fire !== false && fire("setCursor");
+  }
+  let rect2 = null;
+  Object.defineProperty(self, "rect", {
+    get() {
+      if (rect2 == null)
+        syncRect(false);
+      return rect2;
+    }
+  });
+  function syncRect(defer = false) {
+    if (defer)
+      rect2 = null;
+    else {
+      rect2 = over.getBoundingClientRect();
+      fire("syncRect", rect2);
+    }
+  }
+  function mouseMove(e, src, _l, _t, _w, _h, _i) {
+    if (cursor2._lock)
+      return;
+    if (dragging && e != null && e.movementX == 0 && e.movementY == 0)
+      return;
+    cacheMouse(e, src, _l, _t, _w, _h, _i, false, e != null);
+    if (e != null)
+      updateCursor(null, true, true);
+    else
+      updateCursor(src, true, false);
+  }
+  function cacheMouse(e, src, _l, _t, _w, _h, _i, initial, snap) {
+    if (rect2 == null)
+      syncRect(false);
+    setCursorEvent(e);
+    if (e != null) {
+      _l = e.clientX - rect2.left;
+      _t = e.clientY - rect2.top;
+    } else {
+      if (_l < 0 || _t < 0) {
+        mouseLeft1 = -10;
+        mouseTop1 = -10;
+        return;
+      }
+      let [xKey, yKey] = syncOpts.scales;
+      let syncOptsSrc = src.cursor.sync;
+      let [xValSrc, yValSrc] = syncOptsSrc.values;
+      let [xKeySrc, yKeySrc] = syncOptsSrc.scales;
+      let [matchXKeys, matchYKeys] = syncOpts.match;
+      let rotSrc = src.axes[0].side % 2 == 1;
+      let xDim = scaleX.ori == 0 ? plotWidCss : plotHgtCss, yDim = scaleX.ori == 1 ? plotWidCss : plotHgtCss, _xDim = rotSrc ? _h : _w, _yDim = rotSrc ? _w : _h, _xPos = rotSrc ? _t : _l, _yPos = rotSrc ? _l : _t;
+      if (xKeySrc != null)
+        _l = matchXKeys(xKey, xKeySrc) ? getPos(xValSrc, scales[xKey], xDim, 0) : -10;
+      else
+        _l = xDim * (_xPos / _xDim);
+      if (yKeySrc != null)
+        _t = matchYKeys(yKey, yKeySrc) ? getPos(yValSrc, scales[yKey], yDim, 0) : -10;
+      else
+        _t = yDim * (_yPos / _yDim);
+      if (scaleX.ori == 1) {
+        let __l = _l;
+        _l = _t;
+        _t = __l;
+      }
+    }
+    if (snap && (src == null || src.cursor.event.type == mousemove)) {
+      if (_l <= 1 || _l >= plotWidCss - 1)
+        _l = incrRound(_l, plotWidCss);
+      if (_t <= 1 || _t >= plotHgtCss - 1)
+        _t = incrRound(_t, plotHgtCss);
+    }
+    if (initial) {
+      rawMouseLeft0 = _l;
+      rawMouseTop0 = _t;
+      [mouseLeft0, mouseTop0] = cursor2.move(self, _l, _t);
+    } else {
+      mouseLeft1 = _l;
+      mouseTop1 = _t;
+    }
+  }
+  const _hideProps = {
+    width: 0,
+    height: 0,
+    left: 0,
+    top: 0
+  };
+  function hideSelect() {
+    setSelect(_hideProps, false);
+  }
+  let downSelectLeft;
+  let downSelectTop;
+  let downSelectWidth;
+  let downSelectHeight;
+  function mouseDown(e, src, _l, _t, _w, _h, _i) {
+    dragging = true;
+    dragX = dragY = drag._x = drag._y = false;
+    cacheMouse(e, src, _l, _t, _w, _h, _i, true, false);
+    if (e != null) {
+      onMouse(mouseup, doc, mouseUp, false);
+      pubSync(mousedown, self, mouseLeft0, mouseTop0, plotWidCss, plotHgtCss, null);
+    }
+    let { left, top: top2, width, height } = select;
+    downSelectLeft = left;
+    downSelectTop = top2;
+    downSelectWidth = width;
+    downSelectHeight = height;
+  }
+  function mouseUp(e, src, _l, _t, _w, _h, _i) {
+    dragging = drag._x = drag._y = false;
+    cacheMouse(e, src, _l, _t, _w, _h, _i, false, true);
+    let { left, top: top2, width, height } = select;
+    let hasSelect = width > 0 || height > 0;
+    let chgSelect = downSelectLeft != left || downSelectTop != top2 || downSelectWidth != width || downSelectHeight != height;
+    hasSelect && chgSelect && setSelect(select);
+    if (drag.setScale && hasSelect && chgSelect) {
+      let xOff = left, xDim = width, yOff = top2, yDim = height;
+      if (scaleX.ori == 1) {
+        xOff = top2, xDim = height, yOff = left, yDim = width;
+      }
+      if (dragX) {
+        _setScale(
+          xScaleKey,
+          posToVal(xOff, xScaleKey),
+          posToVal(xOff + xDim, xScaleKey)
+        );
+      }
+      if (dragY) {
+        for (let k in scales) {
+          let sc = scales[k];
+          if (k != xScaleKey && sc.from == null && sc.min != inf) {
+            _setScale(
+              k,
+              posToVal(yOff + yDim, k),
+              posToVal(yOff, k)
+            );
+          }
+        }
+      }
+      hideSelect();
+    } else if (cursor2.lock) {
+      cursor2._lock = !cursor2._lock;
+      updateCursor(src, true, e != null);
+    }
+    if (e != null) {
+      offMouse(mouseup, doc);
+      pubSync(mouseup, self, mouseLeft1, mouseTop1, plotWidCss, plotHgtCss, null);
+    }
+  }
+  function mouseLeave(e, src, _l, _t, _w, _h, _i) {
+    if (cursor2._lock)
+      return;
+    setCursorEvent(e);
+    let _dragging = dragging;
+    if (dragging) {
+      let snapH = true;
+      let snapV = true;
+      let snapProx = 10;
+      let dragH, dragV;
+      if (scaleX.ori == 0) {
+        dragH = dragX;
+        dragV = dragY;
+      } else {
+        dragH = dragY;
+        dragV = dragX;
+      }
+      if (dragH && dragV) {
+        snapH = mouseLeft1 <= snapProx || mouseLeft1 >= plotWidCss - snapProx;
+        snapV = mouseTop1 <= snapProx || mouseTop1 >= plotHgtCss - snapProx;
+      }
+      if (dragH && snapH)
+        mouseLeft1 = mouseLeft1 < mouseLeft0 ? 0 : plotWidCss;
+      if (dragV && snapV)
+        mouseTop1 = mouseTop1 < mouseTop0 ? 0 : plotHgtCss;
+      updateCursor(null, true, true);
+      dragging = false;
+    }
+    mouseLeft1 = -10;
+    mouseTop1 = -10;
+    activeIdxs.fill(null);
+    updateCursor(null, true, true);
+    if (_dragging)
+      dragging = _dragging;
+  }
+  function dblClick(e, src, _l, _t, _w, _h, _i) {
+    if (cursor2._lock)
+      return;
+    setCursorEvent(e);
+    autoScaleX();
+    hideSelect();
+    if (e != null)
+      pubSync(dblclick, self, mouseLeft1, mouseTop1, plotWidCss, plotHgtCss, null);
+  }
+  function syncPxRatio() {
+    axes.forEach(syncFontSize);
+    _setSize(self.width, self.height, true);
+  }
+  on(dppxchange, win, syncPxRatio);
+  const events = {};
+  events.mousedown = mouseDown;
+  events.mousemove = mouseMove;
+  events.mouseup = mouseUp;
+  events.dblclick = dblClick;
+  events["setSeries"] = (e, src, idx, opts2) => {
+    let seriesIdxMatcher2 = syncOpts.match[2];
+    idx = seriesIdxMatcher2(self, src, idx);
+    idx != -1 && setSeries(idx, opts2, true, false);
+  };
+  if (showCursor) {
+    onMouse(mousedown, over, mouseDown);
+    onMouse(mousemove, over, mouseMove);
+    onMouse(mouseenter, over, (e) => {
+      setCursorEvent(e);
+      syncRect(false);
+    });
+    onMouse(mouseleave, over, mouseLeave);
+    onMouse(dblclick, over, dblClick);
+    cursorPlots.add(self);
+    self.syncRect = syncRect;
+  }
+  const hooks = self.hooks = opts.hooks || {};
+  function fire(evName, a1, a2) {
+    if (deferHooks)
+      hooksQueue.push([evName, a1, a2]);
+    else {
+      if (evName in hooks) {
+        hooks[evName].forEach((fn) => {
+          fn.call(null, self, a1, a2);
+        });
+      }
+    }
+  }
+  (opts.plugins || []).forEach((p) => {
+    for (let evName in p.hooks)
+      hooks[evName] = (hooks[evName] || []).concat(p.hooks[evName]);
+  });
+  const seriesIdxMatcher = (self2, src, srcSeriesIdx) => srcSeriesIdx;
+  const syncOpts = assign({
+    key: null,
+    setSeries: false,
+    filters: {
+      pub: retTrue,
+      sub: retTrue
+    },
+    scales: [xScaleKey, series[1] ? series[1].scale : null],
+    match: [retEq, retEq, seriesIdxMatcher],
+    values: [null, null]
+  }, cursor2.sync);
+  if (syncOpts.match.length == 2)
+    syncOpts.match.push(seriesIdxMatcher);
+  cursor2.sync = syncOpts;
+  const syncKey = syncOpts.key;
+  const sync = _sync(syncKey);
+  function pubSync(type, src, x, y, w, h, i2) {
+    if (syncOpts.filters.pub(type, src, x, y, w, h, i2))
+      sync.pub(type, src, x, y, w, h, i2);
+  }
+  sync.sub(self);
+  function pub(type, src, x, y, w, h, i2) {
+    if (syncOpts.filters.sub(type, src, x, y, w, h, i2))
+      events[type](null, src, x, y, w, h, i2);
+  }
+  self.pub = pub;
+  function destroy() {
+    sync.unsub(self);
+    cursorPlots.delete(self);
+    mouseListeners.clear();
+    off(dppxchange, win, syncPxRatio);
+    root.remove();
+    legendTable?.remove();
+    fire("destroy");
+  }
+  self.destroy = destroy;
+  function _init() {
+    fire("init", opts, data2);
+    setData(data2 || opts.data, false);
+    if (pendScales[xScaleKey])
+      setScale(xScaleKey, pendScales[xScaleKey]);
+    else
+      autoScaleX();
+    shouldSetSelect = select.show && (select.width > 0 || select.height > 0);
+    shouldSetCursor = shouldSetLegend = true;
+    _setSize(opts.width, opts.height);
+  }
+  series.forEach(initSeries);
+  axes.forEach(initAxis);
+  if (then) {
+    if (then instanceof HTMLElement) {
+      then.appendChild(root);
+      _init();
+    } else
+      then(self, _init);
+  } else
+    _init();
+  return self;
+}
+uPlot.assign = assign;
+uPlot.fmtNum = fmtNum;
+uPlot.rangeNum = rangeNum;
+uPlot.rangeLog = rangeLog;
+uPlot.rangeAsinh = rangeAsinh;
+uPlot.orient = orient;
+uPlot.pxRatio = pxRatio;
+{
+  uPlot.join = join;
+}
+{
+  uPlot.fmtDate = fmtDate;
+  uPlot.tzDate = tzDate;
+}
+uPlot.sync = _sync;
+{
+  uPlot.addGap = addGap;
+  uPlot.clipGaps = clipGaps;
+  let paths = uPlot.paths = {
+    points
+  };
+  paths.linear = linear;
+  paths.stepped = stepped;
+  paths.bars = bars;
+  paths.spline = monotoneCubic;
+}
+
 // src/stats.js
 var TASK_WAKE = /* @__PURE__ */ new Set(["task_assigned", "changes_requested", "rebase_needed"]);
 var zero = () => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, reasoning: 0, cost: 0 });
@@ -10327,11 +14632,144 @@ function taskStats(tasks, activityByAgent, starts = /* @__PURE__ */ new Map()) {
   return result;
 }
 
+// src/tokengraphdata.js
+var SERIES = [
+  { key: "input", label: "input", stroke: "#38bdf8", cache: false },
+  { key: "output", label: "output", stroke: "#34d399", cache: false },
+  { key: "cacheRead", label: "cache read", stroke: "#fbbf24", cache: true },
+  { key: "cacheWrite", label: "cache write", stroke: "#fb7185", cache: true },
+  { key: "total", label: "total", stroke: "#e2e8f0", cache: false }
+];
+var botsOf = (points2) => [...new Set(points2.map((p) => p.agent))].sort();
+function graphData(points2, starts = /* @__PURE__ */ new Map(), { bot = "", log = false } = {}) {
+  const pts = points2.filter((p) => Number.isFinite(p.t) && (!bot || p.agent === bot));
+  const totals = { input: 0, output: 0, cache: 0, cost: 0 };
+  let cum = 0;
+  const cols = { t: [], cost: [] };
+  for (const s of SERIES) cols[s.key] = [];
+  const spans = /* @__PURE__ */ new Map();
+  const perTask = /* @__PURE__ */ new Map();
+  for (const p of pts) {
+    cum += p.cost;
+    totals.input += p.input;
+    totals.output += p.output;
+    totals.cache += p.cacheRead + p.cacheWrite;
+    cols.t.push(p.t / 1e3);
+    cols.cost.push(cum);
+    const v = { ...p, total: p.input + p.output + p.cacheRead + p.cacheWrite };
+    for (const s of SERIES) cols[s.key].push(log && v[s.key] <= 0 ? null : v[s.key]);
+    if (p.task) {
+      const sp = spans.get(p.task) ?? { id: p.task, start: starts.get(p.task) ?? p.t, end: p.t };
+      sp.end = Math.max(sp.end, p.t);
+      spans.set(p.task, sp);
+      perTask.set(p.task, (perTask.get(p.task) ?? 0) + v.total);
+    }
+  }
+  totals.cost = cum;
+  const markers = [];
+  for (const sp of spans.values()) {
+    markers.push({ x: sp.start / 1e3, label: sp.id }, { x: sp.end / 1e3, label: sp.id, end: true });
+  }
+  markers.sort((a2, b) => a2.x - b.x);
+  return { cols, totals, markers, perTask: [...perTask].map(([id2, total]) => ({ id: id2, total })) };
+}
+var fmt = (n) => Math.round(n).toLocaleString("en-US");
+function totalsHtml(t2) {
+  return `in <b>${fmt(t2.input)}</b> / out <b>${fmt(t2.output)}</b> / cache <b>${fmt(t2.cache)}</b> / <b>$${t2.cost.toFixed(2)}</b>`;
+}
+
+// src/tokengraph.js
+var state = { bot: "", log: false, hideCache: false, bars: false };
+var plot = null;
+function destroyGraph() {
+  plot?.destroy();
+  plot = null;
+}
+function renderTokenGraph(root, { activityByAgent, events }) {
+  destroyGraph();
+  const points2 = wakeSeries(activityByAgent);
+  const bots = botsOf(points2);
+  if (state.bot && !bots.includes(state.bot)) state.bot = "";
+  const input = "rounded border border-slate-700 bg-slate-900 px-2 py-1";
+  root.innerHTML = `<div class="mb-2 flex flex-wrap items-center gap-3 text-xs text-slate-300">
+      <select id="tgBot" class="${input}"><option value="">All bots</option>${bots.map((b) => `<option value="${esc(b)}" ${b === state.bot ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>
+      <label><input type="checkbox" id="tgCache" ${state.hideCache ? "checked" : ""}> hide cache</label>
+      <label><input type="checkbox" id="tgLog" ${state.log ? "checked" : ""}> log scale</label>
+      <label><input type="checkbox" id="tgBars" ${state.bars ? "checked" : ""}> per-task bars</label></div>
+    <div id="tgTotals" class="mb-2 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300"></div>
+    <div id="tgPlot" class="rounded border border-slate-700 bg-slate-950 p-2"></div>`;
+  const redo2 = () => renderTokenGraph(root, { activityByAgent, events });
+  root.querySelector("#tgBot").onchange = (e) => {
+    state.bot = e.target.value;
+    redo2();
+  };
+  root.querySelector("#tgCache").onchange = (e) => {
+    state.hideCache = e.target.checked;
+    redo2();
+  };
+  root.querySelector("#tgLog").onchange = (e) => {
+    state.log = e.target.checked;
+    redo2();
+  };
+  root.querySelector("#tgBars").onchange = (e) => {
+    state.bars = e.target.checked;
+    redo2();
+  };
+  const g = graphData(points2, taskStartTimes(events ?? []), state);
+  root.querySelector("#tgTotals").innerHTML = totalsHtml(g.totals);
+  const host = root.querySelector("#tgPlot");
+  if (!g.cols.t.length) {
+    host.innerHTML = '<div class="text-xs text-slate-500">No bot activity yet.</div>';
+    return;
+  }
+  const shown = SERIES.filter((s) => !(state.hideCache && s.cache));
+  const markerPlugin = {
+    hooks: {
+      draw: (u2) => {
+        const { ctx } = u2;
+        const { top: top2, height } = u2.bbox;
+        ctx.save();
+        ctx.font = `${10 * devicePixelRatio}px sans-serif`;
+        ctx.fillStyle = "#94a3b8";
+        ctx.strokeStyle = "rgba(148,163,184,0.5)";
+        ctx.setLineDash([4, 4]);
+        for (const m of g.markers) {
+          const x = Math.round(u2.valToPos(m.x, "x", true));
+          ctx.beginPath();
+          ctx.moveTo(x, top2);
+          ctx.lineTo(x, top2 + height);
+          ctx.stroke();
+          ctx.fillText(m.label + (m.end ? " end" : ""), x + 3, top2 + 10 * devicePixelRatio);
+        }
+        ctx.restore();
+      }
+    }
+  };
+  const barsPath = uPlot.paths.bars({ size: [0.6, 40] });
+  const opts = {
+    width: Math.max(300, host.clientWidth - 16 || 640),
+    height: 320,
+    plugins: [markerPlugin],
+    scales: { x: { time: true }, y: { distr: state.log ? 3 : 1 }, cost: { auto: true } },
+    axes: [
+      { stroke: "#94a3b8", grid: { stroke: "#1e293b" } },
+      { stroke: "#94a3b8", grid: { stroke: "#1e293b" }, size: 70 },
+      { scale: "cost", side: 1, stroke: "#f472b6", grid: { show: false }, values: (u2, v) => v.map((x) => "$" + x.toFixed(2)) }
+    ],
+    series: [
+      {},
+      ...shown.map((s) => ({ label: s.label, stroke: s.stroke, width: 1.5, spanGaps: false, ...state.bars ? { fill: s.stroke + "55", paths: barsPath, points: { show: false } } : {} })),
+      { label: "cost $ (cum.)", scale: "cost", stroke: "#f472b6", width: 2, dash: [6, 3], value: (u2, v) => v == null ? "--" : "$" + v.toFixed(4) }
+    ]
+  };
+  plot = new uPlot(opts, [g.cols.t, ...shown.map((s) => g.cols[s.key]), g.cols.cost], host);
+}
+
 // src/branches.js
 var FONT3 = "ui-sans-serif, system-ui, sans-serif";
 var LABEL_W2 = 178;
 var COL_W2 = 60;
-var TOP = 46;
+var TOP2 = 46;
 function laneColor(lane, agents) {
   if (lane.kind === "main") return "#94a3b8";
   if (lane.kind === "feature") return "#f59e0b";
@@ -10432,8 +14870,8 @@ var BranchGraph = class {
       return;
     }
     const lanes = g.lanes;
-    const gap = Math.max(34, Math.min(70, (h - TOP - 30) / Math.max(1, lanes.length - 1)));
-    const laneY = new Map(lanes.map((l, i2) => [l.name, TOP + i2 * gap]));
+    const gap = Math.max(34, Math.min(70, (h - TOP2 - 30) / Math.max(1, lanes.length - 1)));
+    const laneY = new Map(lanes.map((l, i2) => [l.name, TOP2 + i2 * gap]));
     const colors = new Map(lanes.map((l) => [l.name, laneColor(l, this.agents)]));
     const avail = w - LABEL_W2 - 24;
     const total = g.commits.length * COL_W2;
@@ -10747,12 +15185,16 @@ var ConfigPanel = class {
                 ${c.bots.map((b) => `<tr><td class="pr-4">${esc(b.name)}</td><td class="pr-4">${esc(b.model)}</td><td class="pr-4">${esc(b.tier ?? "-")}</td><td>${b.enabled ? "yes" : "no"}</td></tr>`).join("")}</table></button>`;
       }).join("")}</div>
           ${(dd.invalid ?? []).length ? `<div class="mt-2 text-xs text-rose-300">Invalid: ${esc(JSON.stringify(dd.invalid))}</div>` : ""}` : '<div class="text-slate-500">Loading...</div>';
+    } else if (this.sub === "tokens") {
+      body = '<div id="tokenGraph"></div>';
     } else {
       body = `<button data-restart="1" ${dis} title="${esc(why)}" id="cfgRestart" class="rounded-md bg-rose-600 px-4 py-1.5 font-medium text-white hover:bg-rose-500 disabled:opacity-40">Restart</button>
         <div class="mt-2 text-xs text-slate-400">Restarts the runner and the bots. ${esc(why)}</div>`;
     }
-    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab3("agents", "Agent configuration")}${tab3("locales", "Locales")}${tab3("system", "System")}</div>
+    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab3("agents", "Agent configuration")}${tab3("locales", "Locales")}${tab3("tokens", "Token graph")}${tab3("system", "System")}</div>
       ${body}${this.msg ? `<div id="cfgMsg" class="mt-3 text-xs text-slate-300">${esc(this.msg)}</div>` : ""}</div>`;
+    if (this.sub === "tokens" && this.d.graphData) this.d.renderGraph(this.root.querySelector("#tokenGraph"), this.d.graphData());
+    else this.d.destroyGraph?.();
     this.renderedLocale = this.sub === "locales" ? this.locSel : null;
     if (focus) {
       const input = this.root.querySelectorAll(".loc-row")[focus.index]?.querySelector(focus.key ? ".loc-key" : ".loc-val");
@@ -11110,9 +15552,9 @@ var TextNode = class _TextNode extends Text {
           let updated = child.replace(from - pos2, to - pos2, text);
           let totalLines = this.lines - child.lines + updated.lines;
           if (updated.lines < totalLines >> 5 - 1 && updated.lines > totalLines >> 5 + 1) {
-            let copy2 = this.children.slice();
-            copy2[i2] = updated;
-            return new _TextNode(copy2, this.length - (to - from) + text.length);
+            let copy3 = this.children.slice();
+            copy3[i2] = updated;
+            return new _TextNode(copy3, this.length - (to - from) + text.length);
           }
           return super.replace(pos2, end, updated);
         }
@@ -11602,11 +16044,11 @@ var ChangeSet = class _ChangeSet extends ChangeDesc {
   Apply the changes to a document, returning the modified
   document.
   */
-  apply(doc2) {
-    if (this.length != doc2.length)
+  apply(doc3) {
+    if (this.length != doc3.length)
       throw new RangeError("Applying change set to a document with the wrong length");
-    iterChanges(this, (fromA, toA, fromB, _toB, text) => doc2 = doc2.replace(fromB, fromB + (toA - fromA), text), false);
-    return doc2;
+    iterChanges(this, (fromA, toA, fromB, _toB, text) => doc3 = doc3.replace(fromB, fromB + (toA - fromA), text), false);
+    return doc3;
   }
   mapDesc(other, before = false) {
     return mapSet(this, other, before, true);
@@ -11617,7 +16059,7 @@ var ChangeSet = class _ChangeSet extends ChangeDesc {
   be used to go from the document created by the changes back to
   the document as it existed before the changes.
   */
-  invert(doc2) {
+  invert(doc3) {
     let sections = this.sections.slice(), inserted = [];
     for (let i2 = 0, pos2 = 0; i2 < sections.length; i2 += 2) {
       let len = sections[i2], ins = sections[i2 + 1];
@@ -11627,7 +16069,7 @@ var ChangeSet = class _ChangeSet extends ChangeDesc {
         let index = i2 >> 1;
         while (inserted.length < index)
           inserted.push(Text.empty);
-        inserted.push(len ? doc2.slice(pos2, pos2 + len) : Text.empty);
+        inserted.push(len ? doc3.slice(pos2, pos2 + len) : Text.empty);
       }
       pos2 += len;
     }
@@ -12066,13 +16508,13 @@ var SelectionRange = class _SelectionRange {
   Map this range through a change, producing a valid range in the
   updated document.
   */
-  map(change, assoc = -1) {
+  map(change2, assoc = -1) {
     let from, to;
     if (this.empty) {
-      from = to = change.mapPos(this.from, assoc);
+      from = to = change2.mapPos(this.from, assoc);
     } else {
-      from = change.mapPos(this.from, 1);
-      to = change.mapPos(this.to, -1);
+      from = change2.mapPos(this.from, 1);
+      to = change2.mapPos(this.to, -1);
     }
     return from == this.from && to == this.to ? this : new _SelectionRange(from, to, this.flags, this.goalColumn);
   }
@@ -12122,10 +16564,10 @@ var EditorSelection = class _EditorSelection {
   Map a selection through a change. Used to adjust the selection
   position for changes.
   */
-  map(change, assoc = -1) {
-    if (change.empty)
+  map(change2, assoc = -1) {
+    if (change2.empty)
       return this;
-    return _EditorSelection.create(this.ranges.map((r) => r.map(change, assoc)), this.mainIndex);
+    return _EditorSelection.create(this.ranges.map((r) => r.map(change2, assoc)), this.mainIndex);
   }
   /**
   Compare this selection to another selection. By default, ranges
@@ -12312,16 +16754,16 @@ var Facet = class _Facet {
   from(field, get) {
     if (!get)
       get = (x) => x;
-    return this.compute([field], (state) => get(state.field(field)));
+    return this.compute([field], (state2) => get(state2.field(field)));
   }
 };
 function sameArray(a2, b) {
   return a2 == b || a2.length == b.length && a2.every((e, i2) => e === b[i2]);
 }
 var FacetProvider = class {
-  constructor(dependencies, facet, type, value) {
+  constructor(dependencies, facet2, type, value) {
     this.dependencies = dependencies;
-    this.facet = facet;
+    this.facet = facet2;
     this.type = type;
     this.value = value;
     this.id = nextID++;
@@ -12341,34 +16783,34 @@ var FacetProvider = class {
         depAddrs.push(addresses[dep.id]);
     }
     return {
-      create(state) {
-        state.values[idx] = getter(state);
+      create(state2) {
+        state2.values[idx] = getter(state2);
         return 1;
       },
-      update(state, tr) {
-        if (depDoc && tr.docChanged || depSel && (tr.docChanged || tr.selection) || ensureAll(state, depAddrs)) {
-          let newVal = getter(state);
-          if (multi ? !compareArray(newVal, state.values[idx], compare3) : !compare3(newVal, state.values[idx])) {
-            state.values[idx] = newVal;
+      update(state2, tr) {
+        if (depDoc && tr.docChanged || depSel && (tr.docChanged || tr.selection) || ensureAll(state2, depAddrs)) {
+          let newVal = getter(state2);
+          if (multi ? !compareArray(newVal, state2.values[idx], compare3) : !compare3(newVal, state2.values[idx])) {
+            state2.values[idx] = newVal;
             return 1;
           }
         }
         return 0;
       },
-      reconfigure: (state, oldState) => {
+      reconfigure: (state2, oldState) => {
         let newVal, oldAddr = oldState.config.address[id2];
         if (oldAddr != null) {
           let oldVal = getAddr(oldState, oldAddr);
           if (this.dependencies.every((dep) => {
-            return dep instanceof Facet ? oldState.facet(dep) === state.facet(dep) : dep instanceof StateField ? oldState.field(dep, false) == state.field(dep, false) : true;
-          }) || (multi ? compareArray(newVal = getter(state), oldVal, compare3) : compare3(newVal = getter(state), oldVal))) {
-            state.values[idx] = oldVal;
+            return dep instanceof Facet ? oldState.facet(dep) === state2.facet(dep) : dep instanceof StateField ? oldState.field(dep, false) == state2.field(dep, false) : true;
+          }) || (multi ? compareArray(newVal = getter(state2), oldVal, compare3) : compare3(newVal = getter(state2), oldVal))) {
+            state2.values[idx] = oldVal;
             return 0;
           }
         } else {
-          newVal = getter(state);
+          newVal = getter(state2);
         }
-        state.values[idx] = newVal;
+        state2.values[idx] = newVal;
         return 1;
       }
     };
@@ -12385,59 +16827,59 @@ function compareArray(a2, b, compare3) {
       return false;
   return true;
 }
-function ensureAll(state, addrs) {
+function ensureAll(state2, addrs) {
   let changed = false;
   for (let addr of addrs)
-    if (ensureAddr(state, addr) & 1)
+    if (ensureAddr(state2, addr) & 1)
       changed = true;
   return changed;
 }
-function dynamicFacetSlot(addresses, facet, providers) {
+function dynamicFacetSlot(addresses, facet2, providers) {
   let providerAddrs = providers.map((p) => addresses[p.id]);
   let providerTypes = providers.map((p) => p.type);
   let dynamic = providerAddrs.filter((p) => !(p & 1));
-  let idx = addresses[facet.id] >> 1;
-  function get(state) {
+  let idx = addresses[facet2.id] >> 1;
+  function get(state2) {
     let values2 = [];
     for (let i2 = 0; i2 < providerAddrs.length; i2++) {
-      let value = getAddr(state, providerAddrs[i2]);
+      let value = getAddr(state2, providerAddrs[i2]);
       if (providerTypes[i2] == 2)
         for (let val of value)
           values2.push(val);
       else
         values2.push(value);
     }
-    return facet.combine(values2);
+    return facet2.combine(values2);
   }
   return {
-    create(state) {
+    create(state2) {
       for (let addr of providerAddrs)
-        ensureAddr(state, addr);
-      state.values[idx] = get(state);
+        ensureAddr(state2, addr);
+      state2.values[idx] = get(state2);
       return 1;
     },
-    update(state, tr) {
-      if (!ensureAll(state, dynamic))
+    update(state2, tr) {
+      if (!ensureAll(state2, dynamic))
         return 0;
-      let value = get(state);
-      if (facet.compare(value, state.values[idx]))
+      let value = get(state2);
+      if (facet2.compare(value, state2.values[idx]))
         return 0;
-      state.values[idx] = value;
+      state2.values[idx] = value;
       return 1;
     },
-    reconfigure(state, oldState) {
-      let depChanged = ensureAll(state, providerAddrs);
-      let oldProviders = oldState.config.facets[facet.id], oldValue = oldState.facet(facet);
+    reconfigure(state2, oldState) {
+      let depChanged = ensureAll(state2, providerAddrs);
+      let oldProviders = oldState.config.facets[facet2.id], oldValue = oldState.facet(facet2);
       if (oldProviders && !depChanged && sameArray(providers, oldProviders)) {
-        state.values[idx] = oldValue;
+        state2.values[idx] = oldValue;
         return 0;
       }
-      let value = get(state);
-      if (facet.compare(value, oldValue)) {
-        state.values[idx] = oldValue;
+      let value = get(state2);
+      if (facet2.compare(value, oldValue)) {
+        state2.values[idx] = oldValue;
         return 0;
       }
-      state.values[idx] = value;
+      state2.values[idx] = value;
       return 1;
     }
   };
@@ -12461,9 +16903,9 @@ var StateField = class _StateField {
       field.provides = config.provide(field);
     return field;
   }
-  create(state) {
-    let init = state.facet(initField).find((i2) => i2.field == this);
-    return ((init === null || init === void 0 ? void 0 : init.create) || this.createF)(state);
+  create(state2) {
+    let init = state2.facet(initField).find((i2) => i2.field == this);
+    return ((init === null || init === void 0 ? void 0 : init.create) || this.createF)(state2);
   }
   /**
   @internal
@@ -12471,29 +16913,29 @@ var StateField = class _StateField {
   slot(addresses) {
     let idx = addresses[this.id] >> 1;
     return {
-      create: (state) => {
-        state.values[idx] = this.create(state);
+      create: (state2) => {
+        state2.values[idx] = this.create(state2);
         return 1;
       },
-      update: (state, tr) => {
-        let oldVal = state.values[idx];
+      update: (state2, tr) => {
+        let oldVal = state2.values[idx];
         let value = this.updateF(oldVal, tr);
         if (this.compareF(oldVal, value))
           return 0;
-        state.values[idx] = value;
+        state2.values[idx] = value;
         return 1;
       },
-      reconfigure: (state, oldState) => {
-        let init = state.facet(initField), oldInit = oldState.facet(initField), reInit;
+      reconfigure: (state2, oldState) => {
+        let init = state2.facet(initField), oldInit = oldState.facet(initField), reInit;
         if ((reInit = init.find((i2) => i2.field == this)) && reInit != oldInit.find((i2) => i2.field == this)) {
-          state.values[idx] = reInit.create(state);
+          state2.values[idx] = reInit.create(state2);
           return 1;
         }
         if (oldState.config.address[this.id] != null) {
-          state.values[idx] = oldState.field(this);
+          state2.values[idx] = oldState.field(this);
           return 0;
         }
-        state.values[idx] = this.create(state);
+        state2.values[idx] = this.create(state2);
         return 1;
       }
     };
@@ -12573,8 +17015,8 @@ var Compartment = class _Compartment {
   Get the current content of the compartment in the state, or
   `undefined` if it isn't present.
   */
-  get(state) {
-    return state.config.compartments.get(this);
+  get(state2) {
+    return state2.config.compartments.get(this);
   }
 };
 var CompartmentInstance = class {
@@ -12601,9 +17043,9 @@ var Configuration = class _Configuration {
         /* SlotStatus.Unresolved */
       );
   }
-  staticFacet(facet) {
-    let addr = this.address[facet.id];
-    return addr == null ? facet.default : this.staticValues[addr >> 1];
+  staticFacet(facet2) {
+    let addr = this.address[facet2.id];
+    return addr == null ? facet2.default : this.staticValues[addr >> 1];
   }
   static resolve(base3, compartments, oldState) {
     let fields = [];
@@ -12624,18 +17066,18 @@ var Configuration = class _Configuration {
     }
     let oldFacets = oldState === null || oldState === void 0 ? void 0 : oldState.config.facets;
     for (let id2 in facets) {
-      let providers = facets[id2], facet = providers[0].facet;
+      let providers = facets[id2], facet2 = providers[0].facet;
       let oldProviders = oldFacets && oldFacets[id2] || [];
       if (providers.every(
         (p) => p.type == 0
         /* Provider.Static */
       )) {
-        address[facet.id] = staticValues.length << 1 | 1;
+        address[facet2.id] = staticValues.length << 1 | 1;
         if (sameArray(oldProviders, providers)) {
-          staticValues.push(oldState.facet(facet));
+          staticValues.push(oldState.facet(facet2));
         } else {
-          let value = facet.combine(providers.map((p) => p.value));
-          staticValues.push(oldState && facet.compare(value, oldState.facet(facet)) ? oldState.facet(facet) : value);
+          let value = facet2.combine(providers.map((p) => p.value));
+          staticValues.push(oldState && facet2.compare(value, oldState.facet(facet2)) ? oldState.facet(facet2) : value);
         }
       } else {
         for (let p of providers) {
@@ -12647,8 +17089,8 @@ var Configuration = class _Configuration {
             dynamicSlots.push((a2) => p.dynamicSlot(a2));
           }
         }
-        address[facet.id] = dynamicSlots.length << 1;
-        dynamicSlots.push((a2) => dynamicFacetSlot(a2, facet, providers));
+        address[facet2.id] = dynamicSlots.length << 1;
+        dynamicSlots.push((a2) => dynamicFacetSlot(a2, facet2, providers));
       }
     }
     let dynamic = dynamicSlots.map((f) => f(address));
@@ -12701,21 +17143,21 @@ function flatten(extension, compartments, newCompartments) {
   inner(extension, Prec_.default);
   return result.reduce((a2, b) => a2.concat(b));
 }
-function ensureAddr(state, addr) {
+function ensureAddr(state2, addr) {
   if (addr & 1)
     return 2;
   let idx = addr >> 1;
-  let status2 = state.status[idx];
+  let status2 = state2.status[idx];
   if (status2 == 4)
     throw new Error("Cyclic dependency between fields and/or facets");
   if (status2 & 2)
     return status2;
-  state.status[idx] = 4;
-  let changed = state.computeSlot(state, state.config.dynamicSlots[idx]);
-  return state.status[idx] = 2 | changed;
+  state2.status[idx] = 4;
+  let changed = state2.computeSlot(state2, state2.config.dynamicSlots[idx]);
+  return state2.status[idx] = 2 | changed;
 }
-function getAddr(state, addr) {
-  return addr & 1 ? state.config.staticValues[addr >> 1] : state.values[addr >> 1];
+function getAddr(state2, addr) {
+  return addr & 1 ? state2.config.staticValues[addr >> 1] : state2.values[addr >> 1];
 }
 var languageData = /* @__PURE__ */ Facet.define();
 var allowMultipleSelections = /* @__PURE__ */ Facet.define({
@@ -12950,35 +17392,35 @@ function mergeTransaction(a2, b, sequential) {
     scrollIntoView: a2.scrollIntoView || b.scrollIntoView
   };
 }
-function resolveTransactionInner(state, spec, docSize) {
+function resolveTransactionInner(state2, spec, docSize) {
   let sel = spec.selection, annotations = asArray(spec.annotations);
   if (spec.userEvent)
     annotations = annotations.concat(Transaction.userEvent.of(spec.userEvent));
   return {
-    changes: spec.changes instanceof ChangeSet ? spec.changes : ChangeSet.of(spec.changes || [], docSize, state.facet(lineSeparator)),
+    changes: spec.changes instanceof ChangeSet ? spec.changes : ChangeSet.of(spec.changes || [], docSize, state2.facet(lineSeparator)),
     selection: sel && (sel instanceof EditorSelection ? sel : EditorSelection.single(sel.anchor, sel.head)),
     effects: asArray(spec.effects),
     annotations,
     scrollIntoView: !!spec.scrollIntoView
   };
 }
-function resolveTransaction(state, specs, filter) {
-  let s = resolveTransactionInner(state, specs.length ? specs[0] : {}, state.doc.length);
+function resolveTransaction(state2, specs, filter) {
+  let s = resolveTransactionInner(state2, specs.length ? specs[0] : {}, state2.doc.length);
   if (specs.length && specs[0].filter === false)
     filter = false;
   for (let i2 = 1; i2 < specs.length; i2++) {
     if (specs[i2].filter === false)
       filter = false;
     let seq2 = !!specs[i2].sequential;
-    s = mergeTransaction(s, resolveTransactionInner(state, specs[i2], seq2 ? s.changes.newLength : state.doc.length), seq2);
+    s = mergeTransaction(s, resolveTransactionInner(state2, specs[i2], seq2 ? s.changes.newLength : state2.doc.length), seq2);
   }
-  let tr = Transaction.create(state, s.changes, s.selection, s.effects, s.annotations, s.scrollIntoView);
+  let tr = Transaction.create(state2, s.changes, s.selection, s.effects, s.annotations, s.scrollIntoView);
   return extendTransaction(filter ? filterTransaction(tr) : tr);
 }
 function filterTransaction(tr) {
-  let state = tr.startState;
+  let state2 = tr.startState;
   let result = true;
-  for (let filter of state.facet(changeFilter)) {
+  for (let filter of state2.facet(changeFilter)) {
     let value = filter(tr);
     if (value === false) {
       result = false;
@@ -12991,15 +17433,15 @@ function filterTransaction(tr) {
     let changes, back;
     if (result === false) {
       back = tr.changes.invertedDesc;
-      changes = ChangeSet.empty(state.doc.length);
+      changes = ChangeSet.empty(state2.doc.length);
     } else {
       let filtered = tr.changes.filter(result);
       changes = filtered.changes;
       back = filtered.filtered.mapDesc(filtered.changes).invertedDesc;
     }
-    tr = Transaction.create(state, changes, tr.selection && tr.selection.map(back), StateEffect.mapEffects(tr.effects, back), tr.annotations, tr.scrollIntoView);
+    tr = Transaction.create(state2, changes, tr.selection && tr.selection.map(back), StateEffect.mapEffects(tr.effects, back), tr.annotations, tr.scrollIntoView);
   }
-  let filters = state.facet(transactionFilter);
+  let filters = state2.facet(transactionFilter);
   for (let i2 = filters.length - 1; i2 >= 0; i2--) {
     let filtered = filters[i2](tr);
     if (filtered instanceof Transaction)
@@ -13007,18 +17449,18 @@ function filterTransaction(tr) {
     else if (Array.isArray(filtered) && filtered.length == 1 && filtered[0] instanceof Transaction)
       tr = filtered[0];
     else
-      tr = resolveTransaction(state, asArray(filtered), false);
+      tr = resolveTransaction(state2, asArray(filtered), false);
   }
   return tr;
 }
 function extendTransaction(tr) {
-  let state = tr.startState, extenders = state.facet(transactionExtender), spec = tr;
+  let state2 = tr.startState, extenders = state2.facet(transactionExtender), spec = tr;
   for (let i2 = extenders.length - 1; i2 >= 0; i2--) {
     let extension = extenders[i2](tr);
     if (extension && Object.keys(extension).length)
-      spec = mergeTransaction(spec, resolveTransactionInner(state, extension, tr.changes.newLength), true);
+      spec = mergeTransaction(spec, resolveTransactionInner(state2, extension, tr.changes.newLength), true);
   }
-  return spec == tr ? tr : Transaction.create(state, tr.changes, tr.selection, spec.effects, spec.annotations, spec.scrollIntoView);
+  return spec == tr ? tr : Transaction.create(state2, tr.changes, tr.selection, spec.effects, spec.annotations, spec.scrollIntoView);
 }
 var none = [];
 function asArray(value) {
@@ -13034,7 +17476,7 @@ var nonASCIISingleCaseWordChar = /[\u00df\u0587\u0590-\u05f4\u0600-\u06ff\u3040-
 var wordChar;
 try {
   wordChar = /* @__PURE__ */ new RegExp("[\\p{Alphabetic}\\p{Number}_]", "u");
-} catch (_) {
+} catch (_2) {
 }
 function hasWordChar(str) {
   if (wordChar)
@@ -13059,9 +17501,9 @@ function makeCategorizer(wordChars) {
   };
 }
 var EditorState = class _EditorState {
-  constructor(config, doc2, selection2, values2, computeSlot, tr) {
+  constructor(config, doc3, selection2, values2, computeSlot, tr) {
     this.config = config;
-    this.doc = doc2;
+    this.doc = doc3;
     this.selection = selection2;
     this.values = values2;
     this.status = config.statusTemplate.slice();
@@ -13124,13 +17566,13 @@ var EditorState = class _EditorState {
     let startValues;
     if (!conf) {
       conf = Configuration.resolve(base3, compartments, this);
-      let intermediateState = new _EditorState(conf, this.doc, this.selection, conf.dynamicSlots.map(() => null), (state, slot) => slot.reconfigure(state, this), null);
+      let intermediateState = new _EditorState(conf, this.doc, this.selection, conf.dynamicSlots.map(() => null), (state2, slot) => slot.reconfigure(state2, this), null);
       startValues = intermediateState.values;
     } else {
       startValues = tr.startState.values.slice();
     }
     let selection2 = tr.startState.facet(allowMultipleSelections) ? tr.newSelection : tr.newSelection.asSingle();
-    new _EditorState(conf, tr.newDoc, selection2, startValues, (state, slot) => slot.update(state, tr), tr);
+    new _EditorState(conf, tr.newDoc, selection2, startValues, (state2, slot) => slot.update(state2, tr), tr);
   }
   /**
   Create a [transaction spec](https://codemirror.net/6/docs/ref/#state.TransactionSpec) that
@@ -13203,10 +17645,10 @@ var EditorState = class _EditorState {
   /**
   Get the value of a state [facet](https://codemirror.net/6/docs/ref/#state.Facet).
   */
-  facet(facet) {
-    let addr = this.config.address[facet.id];
+  facet(facet2) {
+    let addr = this.config.address[facet2.id];
     if (addr == null)
-      return facet.default;
+      return facet2.default;
     ensureAddr(this, addr);
     return getAddr(this, addr);
   }
@@ -13243,7 +17685,7 @@ var EditorState = class _EditorState {
       for (let prop in fields) {
         if (Object.prototype.hasOwnProperty.call(json2, prop)) {
           let field = fields[prop], value = json2[prop];
-          fieldInit.push(field.init((state) => field.spec.fromJSON(value, state)));
+          fieldInit.push(field.init((state2) => field.spec.fromJSON(value, state2)));
         }
       }
     return _EditorState.create({
@@ -13259,12 +17701,12 @@ var EditorState = class _EditorState {
   */
   static create(config = {}) {
     let configuration = Configuration.resolve(config.extensions || [], /* @__PURE__ */ new Map());
-    let doc2 = config.doc instanceof Text ? config.doc : Text.of((config.doc || "").split(configuration.staticFacet(_EditorState.lineSeparator) || DefaultSplit));
+    let doc3 = config.doc instanceof Text ? config.doc : Text.of((config.doc || "").split(configuration.staticFacet(_EditorState.lineSeparator) || DefaultSplit));
     let selection2 = !config.selection ? EditorSelection.single(0) : config.selection instanceof EditorSelection ? config.selection : EditorSelection.single(config.selection.anchor, config.selection.head);
-    checkSelection(selection2, doc2.length);
+    checkSelection(selection2, doc3.length);
     if (!configuration.staticFacet(allowMultipleSelections))
       selection2 = selection2.asSingle();
-    return new _EditorState(configuration, doc2, selection2, configuration.dynamicSlots.map(() => null), (state, slot) => slot.create(state), null);
+    return new _EditorState(configuration, doc3, selection2, configuration.dynamicSlots.map(() => null), (state2, slot) => slot.create(state2), null);
   }
   /**
   The size (in columns) of a tab in the document, determined by
@@ -14351,14 +18793,14 @@ function splitSelector(selector) {
 var adoptedSet = /* @__PURE__ */ new Map();
 var StyleSet = class {
   constructor(root, nonce) {
-    let doc2 = root.ownerDocument || root, win = doc2.defaultView;
-    if (!root.head && root.adoptedStyleSheets && win.CSSStyleSheet) {
-      let adopted = adoptedSet.get(doc2);
+    let doc3 = root.ownerDocument || root, win2 = doc3.defaultView;
+    if (!root.head && root.adoptedStyleSheets && win2.CSSStyleSheet) {
+      let adopted = adoptedSet.get(doc3);
       if (adopted) return root[SET] = adopted;
-      this.sheet = new win.CSSStyleSheet();
-      adoptedSet.set(doc2, this);
+      this.sheet = new win2.CSSStyleSheet();
+      adoptedSet.set(doc3, this);
     } else {
-      this.styleTag = doc2.createElement("style");
+      this.styleTag = doc3.createElement("style");
       if (nonce) this.styleTag.setAttribute("nonce", nonce);
     }
     this.modules = [];
@@ -14544,34 +18986,34 @@ function add(elt2, child) {
 }
 
 // node_modules/@codemirror/view/dist/index.js
-var nav = typeof navigator != "undefined" ? navigator : { userAgent: "", vendor: "", platform: "" };
-var doc = typeof document != "undefined" ? document : { documentElement: { style: {} } };
-var ie_edge = /* @__PURE__ */ /Edge\/(\d+)/.exec(nav.userAgent);
-var ie_upto10 = /* @__PURE__ */ /MSIE \d/.test(nav.userAgent);
-var ie_11up = /* @__PURE__ */ /Trident\/(?:[7-9]|\d{2,})\..*rv:(\d+)/.exec(nav.userAgent);
+var nav2 = typeof navigator != "undefined" ? navigator : { userAgent: "", vendor: "", platform: "" };
+var doc2 = typeof document != "undefined" ? document : { documentElement: { style: {} } };
+var ie_edge = /* @__PURE__ */ /Edge\/(\d+)/.exec(nav2.userAgent);
+var ie_upto10 = /* @__PURE__ */ /MSIE \d/.test(nav2.userAgent);
+var ie_11up = /* @__PURE__ */ /Trident\/(?:[7-9]|\d{2,})\..*rv:(\d+)/.exec(nav2.userAgent);
 var ie2 = !!(ie_upto10 || ie_11up || ie_edge);
-var gecko = !ie2 && /* @__PURE__ */ /gecko\/(\d+)/i.test(nav.userAgent);
-var chrome = !ie2 && /* @__PURE__ */ /Chrome\/(\d+)/.exec(nav.userAgent);
-var webkit = "webkitFontSmoothing" in doc.documentElement.style;
-var safari = !ie2 && /* @__PURE__ */ /Apple Computer/.test(nav.vendor);
-var ios = safari && (/* @__PURE__ */ /Mobile\/\w+/.test(nav.userAgent) || nav.maxTouchPoints > 2);
+var gecko = !ie2 && /* @__PURE__ */ /gecko\/(\d+)/i.test(nav2.userAgent);
+var chrome = !ie2 && /* @__PURE__ */ /Chrome\/(\d+)/.exec(nav2.userAgent);
+var webkit = "webkitFontSmoothing" in doc2.documentElement.style;
+var safari = !ie2 && /* @__PURE__ */ /Apple Computer/.test(nav2.vendor);
+var ios = safari && (/* @__PURE__ */ /Mobile\/\w+/.test(nav2.userAgent) || nav2.maxTouchPoints > 2);
 var browser = {
-  mac: ios || /* @__PURE__ */ /Mac/.test(nav.platform),
-  windows: /* @__PURE__ */ /Win/.test(nav.platform),
-  linux: /* @__PURE__ */ /Linux|X11/.test(nav.platform),
+  mac: ios || /* @__PURE__ */ /Mac/.test(nav2.platform),
+  windows: /* @__PURE__ */ /Win/.test(nav2.platform),
+  linux: /* @__PURE__ */ /Linux|X11/.test(nav2.platform),
   ie: ie2,
-  ie_version: ie_upto10 ? doc.documentMode || 6 : ie_11up ? +ie_11up[1] : ie_edge ? +ie_edge[1] : 0,
+  ie_version: ie_upto10 ? doc2.documentMode || 6 : ie_11up ? +ie_11up[1] : ie_edge ? +ie_edge[1] : 0,
   gecko,
-  gecko_version: gecko ? +(/* @__PURE__ */ /Firefox\/(\d+)/.exec(nav.userAgent) || [0, 0])[1] : 0,
+  gecko_version: gecko ? +(/* @__PURE__ */ /Firefox\/(\d+)/.exec(nav2.userAgent) || [0, 0])[1] : 0,
   chrome: !!chrome,
   chrome_version: chrome ? +chrome[1] : 0,
   ios,
-  android: /* @__PURE__ */ /Android\b/.test(nav.userAgent),
+  android: /* @__PURE__ */ /Android\b/.test(nav2.userAgent),
   webkit,
-  webkit_version: webkit ? +(/* @__PURE__ */ /\bAppleWebKit\/(\d+)/.exec(nav.userAgent) || [0, 0])[1] : 0,
+  webkit_version: webkit ? +(/* @__PURE__ */ /\bAppleWebKit\/(\d+)/.exec(nav2.userAgent) || [0, 0])[1] : 0,
   safari,
-  safari_version: safari ? +(/* @__PURE__ */ /\bVersion\/(\d+(\.\d+)?)/.exec(nav.userAgent) || [0, 0])[1] : 0,
-  tabSize: doc.documentElement.style.tabSize != null ? "tab-size" : "-moz-tab-size"
+  safari_version: safari ? +(/* @__PURE__ */ /\bVersion\/(\d+(\.\d+)?)/.exec(nav2.userAgent) || [0, 0])[1] : 0,
+  tabSize: doc2.documentElement.style.tabSize != null ? "tab-size" : "-moz-tab-size"
 };
 function combineAttrs(source, target) {
   for (let name2 in source) {
@@ -14932,7 +19374,7 @@ function hasSelection(dom, selection2) {
     return false;
   try {
     return contains(dom, selection2.anchorNode);
-  } catch (_) {
+  } catch (_2) {
     return false;
   }
 }
@@ -14944,8 +19386,8 @@ function clientRectsFor(dom) {
   else
     return [];
 }
-function isEquivalentPosition(node, off, targetNode, targetOff) {
-  return targetNode ? scanFor(node, off, targetNode, targetOff, -1) || scanFor(node, off, targetNode, targetOff, 1) : false;
+function isEquivalentPosition(node, off2, targetNode, targetOff) {
+  return targetNode ? scanFor(node, off2, targetNode, targetOff, -1) || scanFor(node, off2, targetNode, targetOff, 1) : false;
 }
 function domIndex(node) {
   for (var index = 0; ; index++) {
@@ -14957,23 +19399,23 @@ function domIndex(node) {
 function isBlockElement(node) {
   return isElt(node) && /^(DIV|P|LI|UL|OL|BLOCKQUOTE|DD|DT|H\d|SECTION|PRE)$/.test(node.nodeName);
 }
-function scanFor(node, off, targetNode, targetOff, dir) {
+function scanFor(node, off2, targetNode, targetOff, dir) {
   for (; ; ) {
-    if (node == targetNode && off == targetOff)
+    if (node == targetNode && off2 == targetOff)
       return true;
-    if (off == (dir < 0 ? 0 : maxOffset(node))) {
+    if (off2 == (dir < 0 ? 0 : maxOffset(node))) {
       if (node.nodeName == "DIV")
         return false;
       let parent = node.parentNode;
       if (!parent || !isElt(parent))
         return false;
-      off = domIndex(node) + (dir < 0 ? 0 : 1);
+      off2 = domIndex(node) + (dir < 0 ? 0 : 1);
       node = parent;
     } else if (isElt(node)) {
-      node = node.childNodes[off + (dir < 0 ? -1 : 0)];
+      node = node.childNodes[off2 + (dir < 0 ? -1 : 0)];
       if (isElt(node) && (node.nodeName == "IMG" || node.nodeName == "BR" || node.contentEditable == "false"))
         return false;
-      off = dir < 0 ? maxOffset(node) : 0;
+      off2 = dir < 0 ? maxOffset(node) : 0;
     } else {
       return false;
     }
@@ -14982,15 +19424,15 @@ function scanFor(node, off, targetNode, targetOff, dir) {
 function maxOffset(node) {
   return isText(node) ? node.nodeValue.length : node.childNodes.length;
 }
-function flattenRect(rect, toLeft) {
-  let { left, right } = rect;
+function flattenRect(rect2, toLeft) {
+  let { left, right } = rect2;
   if (left == right)
-    return rect;
+    return rect2;
   let x = toLeft ? left : right;
-  return { left: x, right: x, top: rect.top, bottom: rect.bottom };
+  return { left: x, right: x, top: rect2.top, bottom: rect2.bottom };
 }
-function clipMargins(rect, margins) {
-  let { left, right, top: top2, bottom } = rect;
+function clipMargins(rect2, margins) {
+  let { left, right, top: top2, bottom } = rect2;
   for (let margin of margins) {
     if (margin.left != null)
       left = Math.max(left, margin.left);
@@ -15003,8 +19445,8 @@ function clipMargins(rect, margins) {
   }
   return { left, right, top: top2, bottom };
 }
-function windowRect(win) {
-  let vp = win.visualViewport;
+function windowRect(win2) {
+  let vp = win2.visualViewport;
   if (vp)
     return {
       left: 0,
@@ -15014,28 +19456,28 @@ function windowRect(win) {
     };
   return {
     left: 0,
-    right: win.innerWidth,
+    right: win2.innerWidth,
     top: 0,
-    bottom: win.innerHeight
+    bottom: win2.innerHeight
   };
 }
-function getScale(elt2, rect) {
-  let scaleX = rect.width / elt2.offsetWidth;
-  let scaleY = rect.height / elt2.offsetHeight;
-  if (scaleX > 0.995 && scaleX < 1.005 || !isFinite(scaleX) || Math.abs(rect.width - elt2.offsetWidth) < 1)
+function getScale(elt2, rect2) {
+  let scaleX = rect2.width / elt2.offsetWidth;
+  let scaleY = rect2.height / elt2.offsetHeight;
+  if (scaleX > 0.995 && scaleX < 1.005 || !isFinite(scaleX) || Math.abs(rect2.width - elt2.offsetWidth) < 1)
     scaleX = 1;
-  if (scaleY > 0.995 && scaleY < 1.005 || !isFinite(scaleY) || Math.abs(rect.height - elt2.offsetHeight) < 1)
+  if (scaleY > 0.995 && scaleY < 1.005 || !isFinite(scaleY) || Math.abs(rect2.height - elt2.offsetHeight) < 1)
     scaleY = 1;
   return { scaleX, scaleY };
 }
-function scrollRectIntoView(dom, rect, margins, side, x, y, xMargin, yMargin, ltr) {
-  let doc2 = dom.ownerDocument, win = doc2.defaultView || window;
+function scrollRectIntoView(dom, rect2, margins, side, x, y, xMargin, yMargin, ltr) {
+  let doc3 = dom.ownerDocument, win2 = doc3.defaultView || window;
   for (let cur = dom, stop = false; cur && !stop; ) {
     if (isElt(cur)) {
-      let bounding, top2 = cur == doc2.body;
+      let bounding, top2 = cur == doc3.body;
       let scaleX = 1, scaleY = 1, xScroll = true, yScroll = true;
       if (top2) {
-        bounding = windowRect(win);
+        bounding = windowRect(win2);
       } else {
         let style = getComputedStyle(cur);
         if (/^(fixed|sticky)$/.test(style.position))
@@ -15061,38 +19503,38 @@ function scrollRectIntoView(dom, rect, margins, side, x, y, xMargin, yMargin, lt
       let moveX = 0, moveY = 0;
       if (!yScroll) ;
       else if (y == "nearest") {
-        if (rect.top < clip2.top + yMargin) {
-          moveY = rect.top - (clip2.top + yMargin);
-          if (side > 0 && rect.bottom > clip2.bottom + moveY)
-            moveY = rect.bottom - clip2.bottom + yMargin;
-        } else if (rect.bottom > clip2.bottom - yMargin) {
-          moveY = rect.bottom - clip2.bottom + yMargin;
-          if (side < 0 && rect.top - moveY < clip2.top)
-            moveY = rect.top - (clip2.top + yMargin);
+        if (rect2.top < clip2.top + yMargin) {
+          moveY = rect2.top - (clip2.top + yMargin);
+          if (side > 0 && rect2.bottom > clip2.bottom + moveY)
+            moveY = rect2.bottom - clip2.bottom + yMargin;
+        } else if (rect2.bottom > clip2.bottom - yMargin) {
+          moveY = rect2.bottom - clip2.bottom + yMargin;
+          if (side < 0 && rect2.top - moveY < clip2.top)
+            moveY = rect2.top - (clip2.top + yMargin);
         }
       } else {
-        let rectHeight = rect.bottom - rect.top, boundingHeight = clip2.bottom - clip2.top;
-        let targetTop = y == "center" && rectHeight <= boundingHeight ? rect.top + rectHeight / 2 - boundingHeight / 2 : y == "start" || y == "center" && side < 0 ? rect.top - yMargin : rect.bottom - boundingHeight + yMargin;
+        let rectHeight = rect2.bottom - rect2.top, boundingHeight = clip2.bottom - clip2.top;
+        let targetTop = y == "center" && rectHeight <= boundingHeight ? rect2.top + rectHeight / 2 - boundingHeight / 2 : y == "start" || y == "center" && side < 0 ? rect2.top - yMargin : rect2.bottom - boundingHeight + yMargin;
         moveY = targetTop - clip2.top;
       }
       if (!xScroll) ;
       else if (x == "nearest") {
-        if (rect.left < clip2.left + xMargin) {
-          moveX = rect.left - (clip2.left + xMargin);
-          if (side > 0 && rect.right > clip2.right + moveX)
-            moveX = rect.right - clip2.right + xMargin;
-        } else if (rect.right > clip2.right - xMargin) {
-          moveX = rect.right - clip2.right + xMargin;
-          if (side < 0 && rect.left < clip2.left + moveX)
-            moveX = rect.left - (clip2.left + xMargin);
+        if (rect2.left < clip2.left + xMargin) {
+          moveX = rect2.left - (clip2.left + xMargin);
+          if (side > 0 && rect2.right > clip2.right + moveX)
+            moveX = rect2.right - clip2.right + xMargin;
+        } else if (rect2.right > clip2.right - xMargin) {
+          moveX = rect2.right - clip2.right + xMargin;
+          if (side < 0 && rect2.left < clip2.left + moveX)
+            moveX = rect2.left - (clip2.left + xMargin);
         }
       } else {
-        let targetLeft = x == "center" ? rect.left + (rect.right - rect.left) / 2 - (clip2.right - clip2.left) / 2 : x == "start" == ltr ? rect.left - xMargin : rect.right - (clip2.right - clip2.left) + xMargin;
+        let targetLeft = x == "center" ? rect2.left + (rect2.right - rect2.left) / 2 - (clip2.right - clip2.left) / 2 : x == "start" == ltr ? rect2.left - xMargin : rect2.right - (clip2.right - clip2.left) + xMargin;
         moveX = targetLeft - clip2.left;
       }
       if (moveX || moveY) {
         if (top2) {
-          win.scrollBy(moveX, moveY);
+          win2.scrollBy(moveX, moveY);
         } else {
           let movedX = 0, movedY = 0;
           if (moveY) {
@@ -15105,11 +19547,11 @@ function scrollRectIntoView(dom, rect, margins, side, x, y, xMargin, yMargin, lt
             cur.scrollLeft += moveX / scaleX;
             movedX = (cur.scrollLeft - start) * scaleX;
           }
-          rect = {
-            left: rect.left - movedX,
-            top: rect.top - movedY,
-            right: rect.right - movedX,
-            bottom: rect.bottom - movedY
+          rect2 = {
+            left: rect2.left - movedX,
+            top: rect2.top - movedY,
+            right: rect2.right - movedX,
+            bottom: rect2.bottom - movedY
           };
           if (movedX && Math.abs(movedX - moveX) < 1)
             x = "nearest";
@@ -15119,12 +19561,12 @@ function scrollRectIntoView(dom, rect, margins, side, x, y, xMargin, yMargin, lt
       }
       if (top2)
         break;
-      if (rect.top < bounding.top || rect.bottom > bounding.bottom || rect.left < bounding.left || rect.right > bounding.right)
-        rect = {
-          left: Math.max(rect.left, bounding.left),
-          right: Math.min(rect.right, bounding.right),
-          top: Math.max(rect.top, bounding.top),
-          bottom: Math.min(rect.bottom, bounding.bottom)
+      if (rect2.top < bounding.top || rect2.bottom > bounding.bottom || rect2.left < bounding.left || rect2.right > bounding.right)
+        rect2 = {
+          left: Math.max(rect2.left, bounding.left),
+          right: Math.min(rect2.right, bounding.right),
+          top: Math.max(rect2.top, bounding.top),
+          bottom: Math.min(rect2.bottom, bounding.bottom)
         };
       margins = margins.filter((m) => !cur.contains(m.elt));
       cur = cur.assignedSlot || cur.parentNode;
@@ -15136,9 +19578,9 @@ function scrollRectIntoView(dom, rect, margins, side, x, y, xMargin, yMargin, lt
   }
 }
 function scrollableParents(dom, getX = true) {
-  let doc2 = dom.ownerDocument, x = null, y = null;
+  let doc3 = dom.ownerDocument, x = null, y = null;
   for (let cur = dom.parentNode; cur; ) {
-    if (cur == doc2.body || (!getX || x) && y) {
+    if (cur == doc3.body || (!getX || x) && y) {
       break;
     } else if (isElt(cur)) {
       if (!y && cur.scrollHeight > cur.clientHeight && /scroll|auto/.test(getComputedStyle(cur).overflowY))
@@ -15238,7 +19680,7 @@ function getRoot(node) {
   }
   return null;
 }
-function atElementStart(doc2, selection2) {
+function atElementStart(doc3, selection2) {
   let node = selection2.focusNode, offset = selection2.focusOffset;
   if (!node || selection2.anchorNode != node || selection2.anchorOffset != offset)
     return false;
@@ -15254,7 +19696,7 @@ function atElementStart(doc2, selection2) {
         node = prev;
         offset = maxOffset(node);
       }
-    } else if (node == doc2) {
+    } else if (node == doc3) {
       return true;
     } else {
       offset = domIndex(node);
@@ -15721,14 +20163,14 @@ var ScrollTarget = class _ScrollTarget {
   map(changes) {
     return changes.empty ? this : new _ScrollTarget(this.range.map(changes), this.y, this.x, this.yMargin, this.xMargin, this.isSnapshot);
   }
-  clip(state) {
-    return this.range.to <= state.doc.length ? this : new _ScrollTarget(EditorSelection.cursor(state.doc.length), this.y, this.x, this.yMargin, this.xMargin, this.isSnapshot);
+  clip(state2) {
+    return this.range.to <= state2.doc.length ? this : new _ScrollTarget(EditorSelection.cursor(state2.doc.length), this.y, this.x, this.yMargin, this.xMargin, this.isSnapshot);
   }
 };
 var scrollIntoView = /* @__PURE__ */ StateEffect.define({ map: (t2, ch) => t2.map(ch) });
 var setEditContextFormatting = /* @__PURE__ */ StateEffect.define();
-function logException(state, exception, context) {
-  let handler = state.facet(exceptionSink);
+function logException(state2, exception, context) {
+  let handler = state2.facet(exceptionSink);
   if (handler.length)
     handler[0](exception);
   else if (window.onerror && window.onerror(String(exception), context, void 0, void 0, exception)) ;
@@ -15820,7 +20262,7 @@ var PluginInstance = class {
           if (this.value.destroy)
             try {
               this.value.destroy();
-            } catch (_) {
+            } catch (_2) {
             }
           this.deactivate();
         }
@@ -15909,14 +20351,14 @@ function getCoveredMargins(view) {
   for (let f of view.state.facet(scrollMargins)) {
     let m = f(view);
     if (m) {
-      let { win } = view;
-      let left = 0, right = win.innerWidth, top2 = 0, bottom = win.innerHeight;
+      let { win: win2 } = view;
+      let left = 0, right = win2.innerWidth, top2 = 0, bottom = win2.innerHeight;
       if (view.viewState.scrollParent) {
-        let rect = view.viewState.scrollParent.getBoundingClientRect();
-        left = Math.max(rect.left, left);
-        right = Math.min(rect.right, right);
-        top2 = Math.max(rect.top, top2);
-        bottom = Math.min(rect.bottom, bottom);
+        let rect2 = view.viewState.scrollParent.getBoundingClientRect();
+        left = Math.max(rect2.left, left);
+        right = Math.min(rect2.right, right);
+        top2 = Math.max(rect2.top, top2);
+        bottom = Math.min(rect2.bottom, bottom);
       }
       let margin = { elt: view.dom };
       if (m.left != null)
@@ -15966,26 +20408,26 @@ var ChangedRange = class _ChangedRange {
     if (ranges.length == 0)
       return diff2;
     let result = [];
-    for (let dI = 0, rI = 0, off = 0; ; ) {
+    for (let dI = 0, rI = 0, off2 = 0; ; ) {
       let nextD = dI < diff2.length ? diff2[dI].fromB : 1e9;
       let nextR = rI < ranges.length ? ranges[rI] : 1e9;
       let fromB = Math.min(nextD, nextR);
       if (fromB == 1e9)
         break;
-      let fromA = fromB + off, toB = fromB, toA = fromA;
+      let fromA = fromB + off2, toB = fromB, toA = fromA;
       for (; ; ) {
         if (rI < ranges.length && ranges[rI] <= toB) {
           let end = ranges[rI + 1];
           rI += 2;
           toB = Math.max(toB, end);
           for (let i2 = dI; i2 < diff2.length && diff2[i2].fromB <= toB; i2++)
-            off = diff2[i2].toA - diff2[i2].toB;
-          toA = Math.max(toA, end + off);
+            off2 = diff2[i2].toA - diff2[i2].toB;
+          toA = Math.max(toA, end + off2);
         } else if (dI < diff2.length && diff2[dI].fromB <= toB) {
           let next = diff2[dI++];
           toB = Math.max(toB, next.toB);
           toA = Math.max(toA, next.toA);
-          off = next.toA - next.toB;
+          off2 = next.toA - next.toB;
         } else {
           break;
         }
@@ -15996,9 +20438,9 @@ var ChangedRange = class _ChangedRange {
   }
 };
 var ViewUpdate = class _ViewUpdate {
-  constructor(view, state, transactions) {
+  constructor(view, state2, transactions) {
     this.view = view;
-    this.state = state;
+    this.state = state2;
     this.transactions = transactions;
     this.flags = 0;
     this.startState = view.state;
@@ -16012,8 +20454,8 @@ var ViewUpdate = class _ViewUpdate {
   /**
   @internal
   */
-  static create(view, state, transactions) {
-    return new _ViewUpdate(view, state, transactions);
+  static create(view, state2, transactions) {
+    return new _ViewUpdate(view, state2, transactions);
   }
   /**
   Tells you whether the [viewport](https://codemirror.net/6/docs/ref/#view.EditorView.viewport) or
@@ -16150,10 +20592,10 @@ var Tile = class {
   coordsIn(pos2, side, rtl) {
     return null;
   }
-  domPosFor(off, side) {
+  domPosFor(off2, side) {
     let index = domIndex(this.dom);
-    let after = this.length ? off > 0 : side > 0;
-    return new DOMPos(this.parent.dom, index + (after ? 1 : 0), off == 0 || off == this.length);
+    let after = this.length ? off2 > 0 : side > 0;
+    return new DOMPos(this.parent.dom, index + (after ? 1 : 0), off2 == 0 || off2 == this.length);
   }
   markDirty(attrs) {
     this.flags &= -3;
@@ -16282,22 +20724,22 @@ var DocTile = class extends CompositeTile {
   // to get coordinates for positions that aren't valid cursor positions).
   resolveBlock(pos2, side) {
     let before, beforeOff = -1, after, afterOff = -1;
-    this.blockTiles((tile, off) => {
-      let end = off + tile.length;
-      if (pos2 >= off && pos2 <= end) {
+    this.blockTiles((tile, off2) => {
+      let end = off2 + tile.length;
+      if (pos2 >= off2 && pos2 <= end) {
         if (tile.isWidget() && side >= -1 && side <= 1) {
           if (tile.flags & 32)
             return true;
           if (tile.flags & 16)
             before = void 0;
         }
-        if ((off < pos2 || pos2 == end && (side < -1 ? tile.length : tile.covers(1))) && (!before || !tile.isWidget() && before.isWidget())) {
+        if ((off2 < pos2 || pos2 == end && (side < -1 ? tile.length : tile.covers(1))) && (!before || !tile.isWidget() && before.isWidget())) {
           before = tile;
-          beforeOff = pos2 - off;
+          beforeOff = pos2 - off2;
         }
-        if ((end > pos2 || pos2 == off && (side > 1 ? tile.length : tile.covers(-1))) && (!after || !tile.isWidget() && after.isWidget())) {
+        if ((end > pos2 || pos2 == off2 && (side > 1 ? tile.length : tile.covers(-1))) && (!after || !tile.isWidget() && after.isWidget())) {
           after = tile;
-          afterOff = pos2 - off;
+          afterOff = pos2 - off2;
         }
       }
     });
@@ -16353,20 +20795,20 @@ var LineTile = class _LineTile extends CompositeTile {
   resolveInline(pos2, side, forCoords = false) {
     let before = null, beforeOff = -1, after = null, afterOff = -1;
     function scan(tile, pos3) {
-      for (let i2 = 0, off = 0; i2 < tile.children.length && off <= pos3; i2++) {
-        let child = tile.children[i2], end = off + child.length;
+      for (let i2 = 0, off2 = 0; i2 < tile.children.length && off2 <= pos3; i2++) {
+        let child = tile.children[i2], end = off2 + child.length;
         if (end >= pos3) {
           if (child.isComposite()) {
-            scan(child, pos3 - off);
+            scan(child, pos3 - off2);
           } else if ((!after || forCoords && after.isHidden && (side > 0 && !(after.flags & 32) || forCoords && onSameLine(after, child))) && (end > pos3 || child.flags & 32 && side <= 1)) {
             after = child;
-            afterOff = pos3 - off;
-          } else if (off < pos3 || child.flags & 16 && !(forCoords && child.isHidden) && side >= -1) {
+            afterOff = pos3 - off2;
+          } else if (off2 < pos3 || child.flags & 16 && !(forCoords && child.isHidden) && side >= -1) {
             before = child;
-            beforeOff = pos3 - off;
+            beforeOff = pos3 - off2;
           }
         }
-        off = end;
+        off2 = end;
       }
     }
     scan(this, pos2);
@@ -16471,10 +20913,10 @@ var TextTile = class _TextTile extends Tile {
     let rects = textRange(this.dom, from, to).getClientRects();
     if (!rects.length)
       return null;
-    let rect = rects[(flatten2 ? flatten2 < 0 : side >= 0) ? 0 : rects.length - 1];
-    if (browser.safari && !flatten2 && rect.width == 0)
-      rect = Array.prototype.find.call(rects, (r) => r.width) || rect;
-    return rtl == null ? rect : flattenRect(rect, (flatten2 ? flatten2 > 0 : side < 0) == rtl);
+    let rect2 = rects[(flatten2 ? flatten2 < 0 : side >= 0) ? 0 : rects.length - 1];
+    if (browser.safari && !flatten2 && rect2.width == 0)
+      rect2 = Array.prototype.find.call(rects, (r) => r.width) || rect2;
+    return rtl == null ? rect2 : flattenRect(rect2, (flatten2 ? flatten2 > 0 : side < 0) == rtl);
   }
   static of(text, dom) {
     let tile = new _TextTile(dom || document.createTextNode(text), text);
@@ -16509,16 +20951,16 @@ var WidgetTile = class _WidgetTile extends Tile {
     if (block) {
       return flattenRect(this.dom.getBoundingClientRect(), this.length ? pos2 == 0 : side <= 0);
     } else {
-      let rects = this.dom.getClientRects(), rect = null;
+      let rects = this.dom.getClientRects(), rect2 = null;
       if (!rects.length)
         return null;
       let fromBack = this.flags & 16 ? true : this.flags & 32 ? false : pos2 > 0;
       for (let i2 = fromBack ? rects.length - 1 : 0; ; i2 += fromBack ? -1 : 1) {
-        rect = rects[i2];
-        if (pos2 > 0 ? i2 == 0 : i2 == rects.length - 1 || rect.top < rect.bottom)
+        rect2 = rects[i2];
+        if (pos2 > 0 ? i2 == 0 : i2 == rects.length - 1 || rect2.top < rect2.bottom)
           break;
       }
-      return flattenRect(rect, !fromBack);
+      return flattenRect(rect2, !fromBack);
     }
   }
   get overrideDOMText() {
@@ -16557,8 +20999,8 @@ var WidgetBufferTile = class extends Tile {
     return Text.empty;
   }
   coordsIn(pos2, side, rtl) {
-    let rect = this.dom.getBoundingClientRect();
-    return rtl == null ? rect : flattenRect(rect, side > 0 == rtl);
+    let rect2 = this.dom.getBoundingClientRect();
+    return rtl == null ? rect2 : flattenRect(rect2, side > 0 == rtl);
   }
 };
 var TilePointer = class {
@@ -16866,11 +21308,11 @@ var TileBuilder = class {
   }
 };
 var TextStream = class {
-  constructor(doc2) {
+  constructor(doc3) {
     this.skipCount = 0;
     this.text = "";
     this.textOff = 0;
-    this.cursor = doc2.iter();
+    this.cursor = doc3.iter();
   }
   skip(len) {
     if (this.textOff + len <= this.text.length) {
@@ -16921,13 +21363,13 @@ var TileCache = class {
   }
   find(cls, test, type = 2) {
     let i2 = cls.bucket;
-    let bucket = this.buckets[i2], off = this.index[i2];
+    let bucket = this.buckets[i2], off2 = this.index[i2];
     let [start, end, step] = this.dir > 0 ? [0, bucket.length, 1] : [bucket.length - 1, -1, -1];
     for (let j = start; j != end; j += step) {
-      let index = (j + off) % bucket.length, tile = bucket[index];
+      let index = (j + off2) % bucket.length, tile = bucket[index];
       if ((!test || test(tile)) && !this.reused.has(tile)) {
         bucket.splice(index, 1);
-        if (index < off)
+        if (index < off2)
           this.index[i2]--;
         this.reused.set(tile, type);
         return tile;
@@ -17385,13 +21827,13 @@ var DocView = class {
         this.forceSelection = true;
       this.tile.dom.style.height = "";
     });
-    let gaps = [];
+    let gaps2 = [];
     if (this.view.viewport.from || this.view.viewport.to < this.view.state.doc.length) {
       for (let child of this.tile.children)
         if (child.isWidget() && child.widget instanceof BlockGapWidget)
-          gaps.push(child.dom);
+          gaps2.push(child.dom);
     }
-    observer.updateGaps(gaps);
+    observer.updateGaps(gaps2);
   }
   updateEditContextFormatting(update) {
     this.editContextFormatting = this.editContextFormatting.map(update.changes);
@@ -17455,7 +21897,7 @@ var DocView = class {
           rawSel.collapse(anchor.node, anchor.offset);
           try {
             rawSel.extend(head.node, head.offset);
-          } catch (_) {
+          } catch (_2) {
           }
         } else {
           let range = document.createRange();
@@ -17563,25 +22005,25 @@ var DocView = class {
   inlineDOMNearPos(pos2, side) {
     let before, beforeOff = -1, beforeBad = false;
     let after, afterOff = -1, afterBad = false;
-    this.tile.blockTiles((tile, off) => {
+    this.tile.blockTiles((tile, off2) => {
       if (tile.isWidget()) {
-        if (tile.flags & 32 && off >= pos2)
+        if (tile.flags & 32 && off2 >= pos2)
           return true;
         if (tile.flags & 16)
           beforeBad = true;
       } else {
-        let end = off + tile.length;
-        if (off <= pos2) {
+        let end = off2 + tile.length;
+        if (off2 <= pos2) {
           before = tile;
-          beforeOff = pos2 - off;
+          beforeOff = pos2 - off2;
           beforeBad = end < pos2;
         }
         if (end >= pos2 && !after) {
           after = tile;
-          afterOff = pos2 - off;
-          afterBad = off > pos2;
+          afterOff = pos2 - off2;
+          afterBad = off2 > pos2;
         }
-        if (off > pos2 && after)
+        if (off2 > pos2 && after)
           return true;
       }
     });
@@ -17630,9 +22072,9 @@ var DocView = class {
           return null;
         let rects = textRange(tile2.dom, offset2, end).getClientRects();
         for (let i2 = 0; i2 < rects.length; i2++) {
-          let rect = rects[i2];
-          if (i2 == rects.length - 1 || rect.top < rect.bottom && rect.left < rect.right)
-            return rect;
+          let rect2 = rects[i2];
+          if (i2 == rects.length - 1 || rect2.top < rect2.bottom && rect2.left < rect2.right)
+            return rect2;
         }
       }
       return null;
@@ -17668,8 +22110,8 @@ var DocView = class {
             let last2 = child.dom.lastChild;
             let rects = last2 ? clientRectsFor(last2) : [];
             if (rects.length) {
-              let rect = rects[rects.length - 1];
-              let width = ltr ? rect.right - childRect.left : childRect.right - rect.left;
+              let rect2 = rects[rects.length - 1];
+              let width = ltr ? rect2.right - childRect.left : childRect.right - rect2.left;
               if (width > widest) {
                 widest = width;
                 this.minWidth = contentWidth;
@@ -17721,10 +22163,10 @@ var DocView = class {
     dummy.textContent = "abc def ghi jkl mno pqr stu";
     this.view.observer.ignore(() => {
       this.tile.dom.appendChild(dummy);
-      let rect = clientRectsFor(dummy.firstChild)[0];
+      let rect2 = clientRectsFor(dummy.firstChild)[0];
       lineHeight = dummy.getBoundingClientRect().height;
-      charWidth = rect && rect.width ? rect.width / 27 : 7;
-      textHeight = rect && rect.height ? rect.height : lineHeight;
+      charWidth = rect2 && rect2.width ? rect2.width / 27 : 7;
+      textHeight = rect2 && rect2.height ? rect2.height : lineHeight;
       dummy.remove();
     });
     return { lineHeight, charWidth, textHeight };
@@ -17791,19 +22233,19 @@ var DocView = class {
       }
     }
     let { range } = target;
-    let rect = this.coordsAt(range.head, range.assoc || (range.head > range.anchor ? -1 : 1)), other;
-    if (!rect)
+    let rect2 = this.coordsAt(range.head, range.assoc || (range.head > range.anchor ? -1 : 1)), other;
+    if (!rect2)
       return;
     if (!range.empty && (other = this.coordsAt(range.anchor, range.anchor > range.head ? -1 : 1)))
-      rect = {
-        left: Math.min(rect.left, other.left),
-        top: Math.min(rect.top, other.top),
-        right: Math.max(rect.right, other.right),
-        bottom: Math.max(rect.bottom, other.bottom)
+      rect2 = {
+        left: Math.min(rect2.left, other.left),
+        top: Math.min(rect2.top, other.top),
+        right: Math.max(rect2.right, other.right),
+        bottom: Math.max(rect2.bottom, other.bottom)
       };
     let { offsetWidth, offsetHeight } = this.view.scrollDOM;
-    scrollRectIntoView(this.view.scrollDOM, rect, getCoveredMargins(this.view), range.head < range.anchor ? -1 : 1, target.x, target.y, Math.max(Math.min(target.xMargin, offsetWidth), -offsetWidth), Math.max(Math.min(target.yMargin, offsetHeight), -offsetHeight), this.view.textDirection == Direction.LTR);
-    if (window.visualViewport && window.innerHeight - window.visualViewport.height > 1 && (rect.top > window.visualViewport.offsetTop + window.visualViewport.height || rect.bottom < window.visualViewport.offsetTop)) {
+    scrollRectIntoView(this.view.scrollDOM, rect2, getCoveredMargins(this.view), range.head < range.anchor ? -1 : 1, target.x, target.y, Math.max(Math.min(target.xMargin, offsetWidth), -offsetWidth), Math.max(Math.min(target.yMargin, offsetHeight), -offsetHeight), this.view.textDirection == Direction.LTR);
+    if (window.visualViewport && window.innerHeight - window.visualViewport.height > 1 && (rect2.top > window.visualViewport.offsetTop + window.visualViewport.height || rect2.bottom < window.visualViewport.offsetTop)) {
       let line = this.view.docView.lineAt(range.head, 1);
       if (line) {
         let stack = getScrollStack(line.dom);
@@ -17953,9 +22395,9 @@ var BlockGapWidget = class extends WidgetType {
     return false;
   }
 };
-function groupAt(state, pos2, bias = 1) {
-  let categorize = state.charCategorizer(pos2);
-  let line = state.doc.lineAt(pos2), linePos = pos2 - line.from;
+function groupAt(state2, pos2, bias = 1) {
+  let categorize = state2.charCategorizer(pos2);
+  let line = state2.doc.lineAt(pos2), linePos = pos2 - line.from;
   if (line.length == 0)
     return EditorSelection.cursor(pos2);
   if (linePos == 0)
@@ -18063,25 +22505,25 @@ function moveVertically(view, start, forward, distance) {
   if (startPos == (forward ? view.state.doc.length : 0))
     return EditorSelection.cursor(startPos, start.assoc);
   let goal = start.goalColumn, startY;
-  let rect = view.contentDOM.getBoundingClientRect();
+  let rect2 = view.contentDOM.getBoundingClientRect();
   let startCoords = view.coordsAtPos(startPos, start.assoc || ((start.empty ? forward : start.head == start.from) ? 1 : -1));
   let docTop = view.documentTop;
   if (startCoords) {
     if (goal == null)
-      goal = startCoords.left - rect.left;
+      goal = startCoords.left - rect2.left;
     startY = dir < 0 ? startCoords.top : startCoords.bottom;
   } else {
     let line = view.viewState.lineBlockAt(startPos);
     if (goal == null)
-      goal = Math.min(rect.right - rect.left, view.defaultCharacterWidth * (startPos - line.from));
+      goal = Math.min(rect2.right - rect2.left, view.defaultCharacterWidth * (startPos - line.from));
     startY = (dir < 0 ? line.top : line.bottom) + docTop;
   }
-  let resolvedGoal = rect.left + goal;
+  let resolvedGoal = rect2.left + goal;
   let halfText = view.viewState.heightOracle.textHeight >> 1, dist2 = distance !== null && distance !== void 0 ? distance : halfText;
   for (let scan = 0; ; scan += halfText) {
     let y = startY + (dist2 + scan) * dir;
     let pos2 = posAtCoords(view, { x: resolvedGoal, y }, false, dir);
-    if (forward ? y > rect.bottom : y < rect.top)
+    if (forward ? y > rect2.bottom : y < rect2.top)
       return EditorSelection.cursor(pos2.pos, pos2.assoc);
     let posCoords = view.coordsAtPos(pos2.pos, pos2.assoc), mid = posCoords ? (posCoords.top + posCoords.bottom) / 2 : 0;
     if (!posCoords || (forward ? mid > startY : mid < startY))
@@ -18154,8 +22596,8 @@ function posAtCoords(view, coords, precise, scanY) {
     if (block.type == BlockType.Text) {
       if (scanY < 0 ? block.to < view.viewport.from : block.from > view.viewport.to)
         break;
-      let rect = view.docView.coordsAt(scanY < 0 ? block.from : block.to, scanY > 0 ? -1 : 1);
-      if (rect && (scanY < 0 ? rect.top <= yOffset + docTop : rect.bottom >= yOffset + docTop))
+      let rect2 = view.docView.coordsAt(scanY < 0 ? block.from : block.to, scanY > 0 ? -1 : 1);
+      if (rect2 && (scanY < 0 ? rect2.top <= yOffset + docTop : rect2.bottom >= yOffset + docTop))
         break;
     }
     let halfLine = view.viewState.heightOracle.textHeight / 2;
@@ -18236,27 +22678,27 @@ var InlineCoordsScan = class {
       let rects = getRects(mid), side = 0;
       if (rects)
         for (let i2 = 0; i2 < rects.length; i2++) {
-          let rect = rects[i2];
-          if (rect.width == 0 && rects.length > 1)
+          let rect2 = rects[i2];
+          if (rect2.width == 0 && rects.length > 1)
             continue;
-          if (rect.bottom < this.y) {
-            if (!above || above.bottom < rect.bottom)
-              above = rect;
+          if (rect2.bottom < this.y) {
+            if (!above || above.bottom < rect2.bottom)
+              above = rect2;
             side = 1;
-          } else if (rect.top > this.y) {
-            if (!below || below.top > rect.top)
-              below = rect;
+          } else if (rect2.top > this.y) {
+            if (!below || below.top > rect2.top)
+              below = rect2;
             side = -1;
           } else {
-            let off = rect.left > this.x ? this.x - rect.left : rect.right < this.x ? this.x - rect.right : 0;
-            let dx = Math.abs(off);
+            let off2 = rect2.left > this.x ? this.x - rect2.left : rect2.right < this.x ? this.x - rect2.right : 0;
+            let dx = Math.abs(off2);
             if (dx < closestDx) {
               closestI = mid;
               closestDx = dx;
-              closestRect = rect;
+              closestRect = rect2;
             }
-            if (off)
-              side = off < 0 == (this.baseDir == Direction.LTR) ? -1 : 1;
+            if (off2)
+              side = off2 < 0 == (this.baseDir == Direction.LTR) ? -1 : 1;
           }
         }
       if (side == -1 && (!bidi || this.baseDirAt(positions[mid], 1)))
@@ -18295,8 +22737,8 @@ var InlineCoordsScan = class {
       positions.push(offset + i2);
     positions.push(offset + tile.length);
     let scan = this.scan(positions, (i2) => {
-      let off = positions[i2] - offset, end = positions[i2 + 1] - offset;
-      return textRange(tile.dom, off, end).getClientRects();
+      let off2 = positions[i2] - offset, end = positions[i2 + 1] - offset;
+      return textRange(tile.dom, off2, end).getClientRects();
     });
     return scan.after ? new PosAssoc(positions[scan.i + 1], -1) : new PosAssoc(positions[scan.i], 1);
   }
@@ -18329,8 +22771,8 @@ var InlineCoordsScan = class {
 };
 var LineBreakPlaceholder = "\uFFFF";
 var DOMReader = class {
-  constructor(points, view) {
-    this.points = points;
+  constructor(points2, view) {
+    this.points = points2;
     this.text = "";
     this.afterBreak = true;
     this.lineSeparator = view.state.facet(EditorState.lineSeparator);
@@ -18402,16 +22844,16 @@ var DOMReader = class {
     for (let point of this.points)
       if (point.node == node)
         point.pos = this.text.length + Math.min(point.offset, text.length);
-    for (let off = 0, re = this.lineSeparator ? null : /\r\n?|\n/g; ; ) {
+    for (let off2 = 0, re = this.lineSeparator ? null : /\r\n?|\n/g; ; ) {
       let nextBreak = -1, breakSize = 1, m;
       if (this.lineSeparator) {
-        nextBreak = text.indexOf(this.lineSeparator, off);
+        nextBreak = text.indexOf(this.lineSeparator, off2);
         breakSize = this.lineSeparator.length;
       } else if (m = re.exec(text)) {
         nextBreak = m.index;
         breakSize = m[0].length;
       }
-      this.append(text.slice(off, nextBreak < 0 ? text.length : nextBreak));
+      this.append(text.slice(off2, nextBreak < 0 ? text.length : nextBreak));
       if (nextBreak < 0)
         break;
       this.lineBreak();
@@ -18420,7 +22862,7 @@ var DOMReader = class {
           if (point.node == node && point.pos > this.text.length)
             point.pos -= breakSize - 1;
       }
-      off = nextBreak + breakSize;
+      off2 = nextBreak + breakSize;
     }
   }
   findPointBefore(node) {
@@ -18520,18 +22962,18 @@ var DOMChange = class {
 };
 function domBoundsFor(docTile, from, to) {
   let before = null, after = null;
-  let scan = (tile, off) => {
+  let scan = (tile, off2) => {
     for (let i2 = 0; i2 < tile.children.length && !after; i2++) {
-      let next = tile.children[i2], end = off + next.length;
+      let next = tile.children[i2], end = off2 + next.length;
       if (next.dom.parentNode == tile.dom) {
         if (end < from)
           before = next;
-        else if (off > to)
+        else if (off2 > to)
           after = next;
-        else if (off < from || end > to)
-          scan(next, off);
+        else if (off2 < from || end > to)
+          scan(next, off2);
       }
-      off = end + next.breakAfter;
+      off2 = end + next.breakAfter;
     }
   };
   scan(docTile, 0);
@@ -18543,8 +22985,8 @@ function domBoundsFor(docTile, from, to) {
   };
 }
 function applyDOMChange(view, domChange) {
-  let change;
-  let { newSel } = domChange, { state } = view, sel = state.selection.main;
+  let change2;
+  let { newSel } = domChange, { state: state2 } = view, sel = state2.selection.main;
   let lastKey = view.inputState.lastKeyTime > Date.now() - 100 ? view.inputState.lastKeyCode : -1;
   if (domChange.bounds) {
     let { from, to } = domChange.bounds;
@@ -18553,9 +22995,9 @@ function applyDOMChange(view, domChange) {
       preferredPos = sel.to;
       preferredSide = "end";
     }
-    let cmp2 = state.doc.sliceString(from, to, LineBreakPlaceholder), selEnd, diff2;
+    let cmp2 = state2.doc.sliceString(from, to, LineBreakPlaceholder), selEnd, diff2;
     if (!sel.empty && sel.from >= from && sel.to <= to && (domChange.typeOver || cmp2 != domChange.text) && cmp2.slice(0, sel.from - from) == domChange.text.slice(0, sel.from - from) && cmp2.slice(sel.to - from) == domChange.text.slice(selEnd = domChange.text.length - (cmp2.length - (sel.to - from)))) {
-      change = {
+      change2 = {
         from: sel.from,
         to: sel.to,
         insert: Text.of(domChange.text.slice(sel.from - from, selEnd).split(LineBreakPlaceholder))
@@ -18563,34 +23005,34 @@ function applyDOMChange(view, domChange) {
     } else if (diff2 = findDiff(cmp2, domChange.text, preferredPos - from, preferredSide)) {
       if (browser.chrome && lastKey == 13 && diff2.toB == diff2.from + 2 && domChange.text.slice(diff2.from, diff2.toB) == LineBreakPlaceholder + LineBreakPlaceholder)
         diff2.toB--;
-      change = {
+      change2 = {
         from: from + diff2.from,
         to: from + diff2.toA,
         insert: Text.of(domChange.text.slice(diff2.from, diff2.toB).split(LineBreakPlaceholder))
       };
     }
-  } else if (newSel && (!view.hasFocus && state.facet(editable) || sameSelPos(newSel, sel))) {
+  } else if (newSel && (!view.hasFocus && state2.facet(editable) || sameSelPos(newSel, sel))) {
     newSel = null;
   }
-  if (!change && !newSel)
+  if (!change2 && !newSel)
     return false;
-  if ((browser.mac || browser.android) && change && change.from == change.to && change.from == sel.head - 1 && /^\. ?$/.test(change.insert.toString()) && view.contentDOM.getAttribute("autocorrect") == "off") {
-    if (newSel && change.insert.length == 2)
+  if ((browser.mac || browser.android) && change2 && change2.from == change2.to && change2.from == sel.head - 1 && /^\. ?$/.test(change2.insert.toString()) && view.contentDOM.getAttribute("autocorrect") == "off") {
+    if (newSel && change2.insert.length == 2)
       newSel = EditorSelection.single(newSel.main.anchor - 1, newSel.main.head - 1);
-    change = { from: change.from, to: change.to, insert: Text.of([change.insert.toString().replace(".", " ")]) };
-  } else if (state.doc.lineAt(sel.from).to < sel.to && view.docView.lineHasWidget(sel.to) && view.inputState.insertingTextAt > Date.now() - 50) {
-    change = {
+    change2 = { from: change2.from, to: change2.to, insert: Text.of([change2.insert.toString().replace(".", " ")]) };
+  } else if (state2.doc.lineAt(sel.from).to < sel.to && view.docView.lineHasWidget(sel.to) && view.inputState.insertingTextAt > Date.now() - 50) {
+    change2 = {
       from: sel.from,
       to: sel.to,
-      insert: state.toText(view.inputState.insertingText)
+      insert: state2.toText(view.inputState.insertingText)
     };
-  } else if (browser.chrome && change && change.from == change.to && change.from == sel.head && change.insert.toString() == "\n " && view.lineWrapping) {
+  } else if (browser.chrome && change2 && change2.from == change2.to && change2.from == sel.head && change2.insert.toString() == "\n " && view.lineWrapping) {
     if (newSel)
       newSel = EditorSelection.single(newSel.main.anchor - 1, newSel.main.head - 1);
-    change = { from: sel.from, to: sel.to, insert: Text.of([" "]) };
+    change2 = { from: sel.from, to: sel.to, insert: Text.of([" "]) };
   }
-  if (change) {
-    return applyDOMChangeInner(view, change, newSel, lastKey);
+  if (change2) {
+    return applyDOMChangeInner(view, change2, newSel, lastKey);
   } else if (newSel && !sameSelPos(newSel, sel)) {
     let scrollIntoView2 = false, userEvent = "select";
     if (view.inputState.lastSelectionTime > Date.now() - 50) {
@@ -18598,7 +23040,7 @@ function applyDOMChange(view, domChange) {
         scrollIntoView2 = true;
       userEvent = view.inputState.lastSelectionOrigin;
       if (userEvent == "select.pointer")
-        newSel = skipAtomsForSelection(state.facet(atomicRanges).map((f) => f(view)), newSel);
+        newSel = skipAtomsForSelection(state2.facet(atomicRanges).map((f) => f(view)), newSel);
     }
     view.dispatch({ selection: newSel, scrollIntoView: scrollIntoView2, userEvent });
     return true;
@@ -18606,53 +23048,53 @@ function applyDOMChange(view, domChange) {
     return false;
   }
 }
-function applyDOMChangeInner(view, change, newSel, lastKey = -1) {
-  if (browser.ios && view.inputState.flushIOSKey(change))
+function applyDOMChangeInner(view, change2, newSel, lastKey = -1) {
+  if (browser.ios && view.inputState.flushIOSKey(change2))
     return true;
   let sel = view.state.selection.main;
-  if (browser.android && (change.to == sel.to && // GBoard will sometimes remove a space it just inserted
+  if (browser.android && (change2.to == sel.to && // GBoard will sometimes remove a space it just inserted
   // after a completion when you press enter
-  (change.from == sel.from || change.from == sel.from - 1 && view.state.sliceDoc(change.from, sel.from) == " ") && change.insert.length == 1 && change.insert.lines == 2 && dispatchKey(view.contentDOM, "Enter", 13) || (change.from == sel.from - 1 && change.to == sel.to && change.insert.length == 0 || lastKey == 8 && change.insert.length < change.to - change.from && change.to > sel.head) && dispatchKey(view.contentDOM, "Backspace", 8) || change.from == sel.from && change.to == sel.to + 1 && change.insert.length == 0 && dispatchKey(view.contentDOM, "Delete", 46)))
+  (change2.from == sel.from || change2.from == sel.from - 1 && view.state.sliceDoc(change2.from, sel.from) == " ") && change2.insert.length == 1 && change2.insert.lines == 2 && dispatchKey(view.contentDOM, "Enter", 13) || (change2.from == sel.from - 1 && change2.to == sel.to && change2.insert.length == 0 || lastKey == 8 && change2.insert.length < change2.to - change2.from && change2.to > sel.head) && dispatchKey(view.contentDOM, "Backspace", 8) || change2.from == sel.from && change2.to == sel.to + 1 && change2.insert.length == 0 && dispatchKey(view.contentDOM, "Delete", 46)))
     return true;
-  let text = change.insert.toString();
+  let text = change2.insert.toString();
   if (view.inputState.composing >= 0)
     view.inputState.composing++;
   let defaultTr;
-  let defaultInsert = () => defaultTr || (defaultTr = applyDefaultInsert(view, change, newSel));
-  if (!view.state.facet(inputHandler).some((h) => h(view, change.from, change.to, text, defaultInsert)))
+  let defaultInsert = () => defaultTr || (defaultTr = applyDefaultInsert(view, change2, newSel));
+  if (!view.state.facet(inputHandler).some((h) => h(view, change2.from, change2.to, text, defaultInsert)))
     view.dispatch(defaultInsert());
   return true;
 }
-function applyDefaultInsert(view, change, newSel) {
+function applyDefaultInsert(view, change2, newSel) {
   let tr, startState = view.state, sel = startState.selection.main, inAtomic = -1;
-  if (change.from == change.to && change.from < sel.from || change.from > sel.to) {
-    let side = change.from < sel.from ? -1 : 1, pos2 = side < 0 ? sel.from : sel.to;
+  if (change2.from == change2.to && change2.from < sel.from || change2.from > sel.to) {
+    let side = change2.from < sel.from ? -1 : 1, pos2 = side < 0 ? sel.from : sel.to;
     let moved = skipAtomicRanges(startState.facet(atomicRanges).map((f) => f(view)), pos2, side);
-    if (change.from == moved)
+    if (change2.from == moved)
       inAtomic = moved;
   }
   if (inAtomic > -1) {
     tr = {
-      changes: change,
-      selection: EditorSelection.cursor(change.from + change.insert.length, -1)
+      changes: change2,
+      selection: EditorSelection.cursor(change2.from + change2.insert.length, -1)
     };
-  } else if (change.from >= sel.from && change.to <= sel.to && change.to - change.from >= (sel.to - sel.from) / 3 && (!newSel || newSel.main.empty && newSel.main.from == change.from + change.insert.length) && view.inputState.composing < 0) {
-    let before = sel.from < change.from ? startState.sliceDoc(sel.from, change.from) : "";
-    let after = sel.to > change.to ? startState.sliceDoc(change.to, sel.to) : "";
-    tr = startState.replaceSelection(view.state.toText(before + change.insert.sliceString(0, void 0, view.state.lineBreak) + after));
+  } else if (change2.from >= sel.from && change2.to <= sel.to && change2.to - change2.from >= (sel.to - sel.from) / 3 && (!newSel || newSel.main.empty && newSel.main.from == change2.from + change2.insert.length) && view.inputState.composing < 0) {
+    let before = sel.from < change2.from ? startState.sliceDoc(sel.from, change2.from) : "";
+    let after = sel.to > change2.to ? startState.sliceDoc(change2.to, sel.to) : "";
+    tr = startState.replaceSelection(view.state.toText(before + change2.insert.sliceString(0, void 0, view.state.lineBreak) + after));
   } else {
-    let changes = startState.changes(change);
+    let changes = startState.changes(change2);
     let mainSel = newSel && newSel.main.to <= changes.newLength ? newSel.main : void 0;
-    if (startState.selection.ranges.length > 1 && (view.inputState.composing >= 0 || view.inputState.compositionPendingChange) && change.to <= sel.to + 10 && change.to >= sel.to - 10) {
-      let replaced = view.state.sliceDoc(change.from, change.to);
+    if (startState.selection.ranges.length > 1 && (view.inputState.composing >= 0 || view.inputState.compositionPendingChange) && change2.to <= sel.to + 10 && change2.to >= sel.to - 10) {
+      let replaced = view.state.sliceDoc(change2.from, change2.to);
       let compositionRange, composition = newSel && findCompositionNode(view, newSel.main.head);
       if (composition) {
-        let dLen = change.insert.length - (change.to - change.from);
+        let dLen = change2.insert.length - (change2.to - change2.from);
         compositionRange = { from: composition.from, to: composition.to - dLen };
       } else {
         compositionRange = view.state.doc.lineAt(sel.head);
       }
-      let offset = sel.to - change.to;
+      let offset = sel.to - change2.to;
       tr = startState.changeByRange((range) => {
         if (range.from == sel.from && range.to == sel.to)
           return { changes, range: mainSel || range.map(changes) };
@@ -18663,7 +23105,7 @@ function applyDefaultInsert(view, change, newSel) {
         // ignored.
         to >= compositionRange.from && from <= compositionRange.to)
           return { range };
-        let rangeChanges = startState.changes({ from, to, insert: change.insert }), selOff = range.to - sel.to;
+        let rangeChanges = startState.changes({ from, to, insert: change2.insert }), selOff = range.to - sel.to;
         return {
           changes: rangeChanges,
           range: !mainSel ? range.map(rangeChanges) : EditorSelection.range(Math.max(0, mainSel.anchor + selOff), Math.max(0, mainSel.head + selOff))
@@ -18728,10 +23170,10 @@ function selectionPoints(view) {
   }
   return result;
 }
-function selectionFromPoints(points, base3) {
-  if (points.length == 0)
+function selectionFromPoints(points2, base3) {
+  if (points2.length == 0)
     return null;
-  let anchor = points[0].pos, head = points.length == 2 ? points[1].pos : anchor;
+  let anchor = points2[0].pos, head = points2.length == 2 ? points2[1].pos : anchor;
   return anchor < 0 || head < 0 ? null : anchor == head ? EditorSelection.create([EditorSelection.cursor(head + base3, -1)]) : EditorSelection.single(anchor + base3, head + base3);
 }
 function sameSelPos(selection2, range) {
@@ -18851,11 +23293,11 @@ var InputState = class {
       this.view.observer.forceFlush();
     return false;
   }
-  flushIOSKey(change) {
+  flushIOSKey(change2) {
     let key = this.pendingIOSKey;
     if (!key || this.view.observer.pendingRecords().length)
       return false;
-    if (key.key == "Enter" && change && change.from < change.to && /^\S+$/.test(change.insert.toString()))
+    if (key.key == "Enter" && change2 && change2.from < change2.to && /^\S+$/.test(change2.insert.toString()))
       return false;
     this.pendingIOSKey = void 0;
     return dispatchKey(this.view.contentDOM, key.key, key.keyCode, key.mods);
@@ -18911,10 +23353,10 @@ var InputState = class {
     }
   }
 };
-function iosVirtualKeyboardOpen(win) {
-  if (!win.visualViewport)
+function iosVirtualKeyboardOpen(win2) {
+  if (!win2.visualViewport)
     return false;
-  return win.visualViewport.height * win.visualViewport.scale / win.document.documentElement.clientHeight < 0.85;
+  return win2.visualViewport.height * win2.visualViewport.scale / win2.document.documentElement.clientHeight < 0.85;
 }
 function bindHandler(plugin, handler) {
   return (view, event) => {
@@ -18977,9 +23419,9 @@ var MouseSelection = class {
     this.lastEvent = startEvent;
     this.scrollParents = scrollableParents(view.contentDOM);
     this.atoms = view.state.facet(atomicRanges).map((f) => f(view));
-    let doc2 = view.contentDOM.ownerDocument;
-    doc2.addEventListener("mousemove", this.move = this.move.bind(this));
-    doc2.addEventListener("mouseup", this.up = this.up.bind(this));
+    let doc3 = view.contentDOM.ownerDocument;
+    doc3.addEventListener("mousemove", this.move = this.move.bind(this));
+    doc3.addEventListener("mouseup", this.up = this.up.bind(this));
     this.extend = startEvent.shiftKey;
     this.multiple = view.state.facet(EditorState.allowMultipleSelections) && addsSelectionRange(view, startEvent);
     this.dragging = isInPrimarySelection(view, startEvent) && getClickType(startEvent) == 1 ? null : false;
@@ -19020,9 +23462,9 @@ var MouseSelection = class {
   }
   destroy() {
     this.setScrollSpeed(0, 0);
-    let doc2 = this.view.contentDOM.ownerDocument;
-    doc2.removeEventListener("mousemove", this.move);
-    doc2.removeEventListener("mouseup", this.up);
+    let doc3 = this.view.contentDOM.ownerDocument;
+    doc3.removeEventListener("mousemove", this.move);
+    doc3.removeEventListener("mouseup", this.up);
     this.view.inputState.mouseSelection = this.view.inputState.draggedContent = null;
   }
   setScrollSpeed(sx, sy) {
@@ -19067,12 +23509,12 @@ var MouseSelection = class {
   }
 };
 function addsSelectionRange(view, event) {
-  let facet = view.state.facet(clickAddsSelectionRange);
-  return facet.length ? facet[0](event) : browser.mac ? event.metaKey : event.ctrlKey;
+  let facet2 = view.state.facet(clickAddsSelectionRange);
+  return facet2.length ? facet2[0](event) : browser.mac ? event.metaKey : event.ctrlKey;
 }
 function dragMovesSelection(view, event) {
-  let facet = view.state.facet(dragMovesSelection$1);
-  return facet.length ? facet[0](event) : browser.mac ? !event.altKey : !event.ctrlKey;
+  let facet2 = view.state.facet(dragMovesSelection$1);
+  return facet2.length ? facet2[0](event) : browser.mac ? !event.altKey : !event.ctrlKey;
 }
 function isInPrimarySelection(view, event) {
   let { main } = view.state.selection;
@@ -19083,8 +23525,8 @@ function isInPrimarySelection(view, event) {
     return true;
   let rects = sel.getRangeAt(0).getClientRects();
   for (let i2 = 0; i2 < rects.length; i2++) {
-    let rect = rects[i2];
-    if (rect.left <= event.clientX && rect.right >= event.clientX && rect.top <= event.clientY && rect.bottom >= event.clientY)
+    let rect2 = rects[i2];
+    if (rect2.left <= event.clientX && rect2.right >= event.clientX && rect2.top <= event.clientY && rect2.bottom >= event.clientY)
       return true;
   }
   return false;
@@ -19115,31 +23557,31 @@ function capturePaste(view) {
     doPaste(view, target.value);
   }, 50);
 }
-function textFilter(state, facet, text) {
-  for (let filter of state.facet(facet))
-    text = filter(text, state);
+function textFilter(state2, facet2, text) {
+  for (let filter of state2.facet(facet2))
+    text = filter(text, state2);
   return text;
 }
 function doPaste(view, input) {
   input = textFilter(view.state, clipboardInputFilter, input);
-  let { state } = view, changes, i2 = 1, text = state.toText(input);
-  let byLine = text.lines == state.selection.ranges.length;
-  let linewise = lastLinewiseCopy != null && state.selection.ranges.every((r) => r.empty) && lastLinewiseCopy == text.toString();
+  let { state: state2 } = view, changes, i2 = 1, text = state2.toText(input);
+  let byLine = text.lines == state2.selection.ranges.length;
+  let linewise = lastLinewiseCopy != null && state2.selection.ranges.every((r) => r.empty) && lastLinewiseCopy == text.toString();
   if (linewise) {
     let lastLine = -1;
-    changes = state.changeByRange((range) => {
-      let line = state.doc.lineAt(range.from);
+    changes = state2.changeByRange((range) => {
+      let line = state2.doc.lineAt(range.from);
       if (line.from == lastLine)
         return { range };
       lastLine = line.from;
-      let insert2 = state.toText((byLine ? text.line(i2++).text : input) + state.lineBreak);
+      let insert2 = state2.toText((byLine ? text.line(i2++).text : input) + state2.lineBreak);
       return {
         changes: { from: line.from, insert: insert2 },
         range: EditorSelection.cursor(range.from + insert2.length, -1)
       };
     });
   } else if (byLine) {
-    changes = state.changeByRange((range) => {
+    changes = state2.changeByRange((range) => {
       let line = text.line(i2++);
       return {
         changes: { from: range.from, to: range.to, insert: line.text },
@@ -19147,7 +23589,7 @@ function doPaste(view, input) {
       };
     });
   } else {
-    changes = state.replaceSelection(text);
+    changes = state2.replaceSelection(text);
   }
   view.dispatch(changes, {
     userEvent: "input.paste",
@@ -19383,26 +23825,26 @@ function captureCopy(view, text) {
     view.focus();
   }, 50);
 }
-function copiedRange(state) {
+function copiedRange(state2) {
   let content2 = [], ranges = [], linewise = false;
-  for (let range of state.selection.ranges)
+  for (let range of state2.selection.ranges)
     if (!range.empty) {
-      content2.push(state.sliceDoc(range.from, range.to));
+      content2.push(state2.sliceDoc(range.from, range.to));
       ranges.push(range);
     }
   if (!content2.length) {
     let upto = -1;
-    for (let { from } of state.selection.ranges) {
-      let line = state.doc.lineAt(from);
+    for (let { from } of state2.selection.ranges) {
+      let line = state2.doc.lineAt(from);
       if (line.number > upto) {
         content2.push(line.text);
-        ranges.push({ from: line.from, to: Math.min(state.doc.length, line.to + 1) });
+        ranges.push({ from: line.from, to: Math.min(state2.doc.length, line.to + 1) });
       }
       upto = line.number;
     }
     linewise = true;
   }
-  return { text: textFilter(state, clipboardOutputFilter, content2.join(state.lineBreak)), ranges, linewise };
+  return { text: textFilter(state2, clipboardOutputFilter, content2.join(state2.lineBreak)), ranges, linewise };
 }
 var lastLinewiseCopy = null;
 handlers.copy = handlers.cut = (view, event) => {
@@ -19429,14 +23871,14 @@ handlers.copy = handlers.cut = (view, event) => {
   }
 };
 var isFocusChange = /* @__PURE__ */ Annotation.define();
-function focusChangeTransaction(state, focus) {
+function focusChangeTransaction(state2, focus) {
   let effects = [];
-  for (let getEffect of state.facet(focusChangeEffect)) {
-    let effect = getEffect(state, focus);
+  for (let getEffect of state2.facet(focusChangeEffect)) {
+    let effect = getEffect(state2, focus);
     if (effect)
       effects.push(effect);
   }
-  return effects.length ? state.update({ effects, annotations: isFocusChange.of(true) }) : null;
+  return effects.length ? state2.update({ effects, annotations: isFocusChange.of(true) }) : null;
 }
 function updateForFocusChange(view) {
   setTimeout(() => {
@@ -19541,12 +23983,12 @@ handlers.beforeinput = (view, event) => {
   return false;
 };
 var appliedFirefoxHack = /* @__PURE__ */ new Set();
-function firefoxCopyCutHack(doc2) {
-  if (!appliedFirefoxHack.has(doc2)) {
-    appliedFirefoxHack.add(doc2);
-    doc2.addEventListener("copy", () => {
+function firefoxCopyCutHack(doc3) {
+  if (!appliedFirefoxHack.has(doc3)) {
+    appliedFirefoxHack.add(doc3);
+    doc3.addEventListener("copy", () => {
     });
-    doc2.addEventListener("cut", () => {
+    doc3.addEventListener("cut", () => {
     });
   }
 }
@@ -19577,8 +24019,8 @@ var HeightOracle = class {
     let lines2 = 1 + Math.max(0, Math.ceil((length - this.lineLength) / Math.max(1, this.lineLength - 5)));
     return lines2 * this.lineHeight;
   }
-  setDoc(doc2) {
-    this.doc = doc2;
+  setDoc(doc3) {
+    this.doc = doc3;
     return this;
   }
   mustRefreshForWrapping(whiteSpace) {
@@ -19619,10 +24061,10 @@ var HeightOracle = class {
   }
 };
 var MeasuredHeights = class {
-  constructor(from, heights, gaps) {
+  constructor(from, heights, gaps2) {
     this.from = from;
     this.heights = heights;
-    this.gaps = gaps;
+    this.gaps = gaps2;
     this.index = 0;
   }
   get more() {
@@ -19729,7 +24171,7 @@ var HeightMap = class _HeightMap {
     result.push(this);
   }
   applyChanges(decorations2, oldDoc, oracle, changes) {
-    let me = this, doc2 = oracle.doc;
+    let me = this, doc3 = oracle.doc;
     for (let i2 = changes.length - 1; i2 >= 0; i2--) {
       let { fromA, toA, fromB, toB } = changes[i2];
       let start = me.lineAt(fromA, QueryType.ByPosNoHeight, oracle.setDoc(oldDoc), 0, 0);
@@ -19745,7 +24187,7 @@ var HeightMap = class _HeightMap {
       }
       fromB += start.from - fromA;
       fromA = start.from;
-      let nodes = NodeBuilder.build(oracle.setDoc(doc2), decorations2, fromB, toB);
+      let nodes = NodeBuilder.build(oracle.setDoc(doc3), decorations2, fromB, toB);
       me = replace(me, me.replace(fromA, toA, nodes));
     }
     return me.updateHeight(oracle, 0);
@@ -20282,11 +24724,11 @@ var DecorationComparator2 = class {
   }
 };
 function visiblePixelRange(dom, paddingTop) {
-  let rect = dom.getBoundingClientRect();
-  let doc2 = dom.ownerDocument, win = doc2.defaultView || window;
-  let left = Math.max(0, rect.left), right = Math.min(win.innerWidth, rect.right);
-  let top2 = Math.max(0, rect.top), bottom = Math.min(win.innerHeight, rect.bottom);
-  for (let parent = dom.parentNode; parent && parent != doc2.body; ) {
+  let rect2 = dom.getBoundingClientRect();
+  let doc3 = dom.ownerDocument, win2 = doc3.defaultView || window;
+  let left = Math.max(0, rect2.left), right = Math.min(win2.innerWidth, rect2.right);
+  let top2 = Math.max(0, rect2.top), bottom = Math.min(win2.innerHeight, rect2.bottom);
+  for (let parent = dom.parentNode; parent && parent != doc3.body; ) {
     if (isElt(parent)) {
       let style = window.getComputedStyle(parent);
       if ((parent.scrollHeight > parent.clientHeight || parent.scrollWidth > parent.clientWidth) && style.overflow != "visible") {
@@ -20294,7 +24736,7 @@ function visiblePixelRange(dom, paddingTop) {
         left = Math.max(left, parentRect.left);
         right = Math.min(right, parentRect.right);
         top2 = Math.max(top2, parentRect.top);
-        bottom = Math.min(parent == dom.parentNode ? win.innerHeight : bottom, parentRect.bottom);
+        bottom = Math.min(parent == dom.parentNode ? win2.innerHeight : bottom, parentRect.bottom);
       }
       parent = style.position == "absolute" || style.position == "fixed" ? parent.offsetParent : parent.parentNode;
     } else if (parent.nodeType == 11) {
@@ -20304,23 +24746,23 @@ function visiblePixelRange(dom, paddingTop) {
     }
   }
   return {
-    left: left - rect.left,
-    right: Math.max(left, right) - rect.left,
-    top: top2 - (rect.top + paddingTop),
-    bottom: Math.max(top2, bottom) - (rect.top + paddingTop)
+    left: left - rect2.left,
+    right: Math.max(left, right) - rect2.left,
+    top: top2 - (rect2.top + paddingTop),
+    bottom: Math.max(top2, bottom) - (rect2.top + paddingTop)
   };
 }
 function inWindow(elt2) {
-  let rect = elt2.getBoundingClientRect(), win = elt2.ownerDocument.defaultView || window;
-  return rect.left < win.innerWidth && rect.right > 0 && rect.top < win.innerHeight && rect.bottom > 0;
+  let rect2 = elt2.getBoundingClientRect(), win2 = elt2.ownerDocument.defaultView || window;
+  return rect2.left < win2.innerWidth && rect2.right > 0 && rect2.top < win2.innerHeight && rect2.bottom > 0;
 }
 function fullPixelRange(dom, paddingTop) {
-  let rect = dom.getBoundingClientRect();
+  let rect2 = dom.getBoundingClientRect();
   return {
     left: 0,
-    right: rect.right - rect.left,
+    right: rect2.right - rect2.left,
     top: paddingTop,
-    bottom: rect.bottom - (rect.top + paddingTop)
+    bottom: rect2.bottom - (rect2.top + paddingTop)
   };
 }
 var LineGap = class {
@@ -20371,9 +24813,9 @@ var LineGapWidget = class extends WidgetType {
   }
 };
 var ViewState = class {
-  constructor(view, state) {
+  constructor(view, state2) {
     this.view = view;
-    this.state = state;
+    this.state = state2;
     this.pixelViewport = { left: 0, right: window.innerWidth, top: 0, bottom: 0 };
     this.inView = true;
     this.paddingTop = 0;
@@ -20395,10 +24837,10 @@ var ViewState = class {
     this.defaultTextDirection = Direction.LTR;
     this.visibleRanges = [];
     this.mustEnforceCursorAssoc = false;
-    let guessWrapping = state.facet(contentAttributes).some((v) => typeof v != "function" && v.class == "cm-lineWrapping");
+    let guessWrapping = state2.facet(contentAttributes).some((v) => typeof v != "function" && v.class == "cm-lineWrapping");
     this.heightOracle = new HeightOracle(guessWrapping);
-    this.stateDeco = staticDeco(state);
-    this.heightMap = HeightMap.empty().applyChanges(this.stateDeco, Text.empty, this.heightOracle.setDoc(state.doc), [new ChangedRange(0, 0, 0, state.doc.length)]);
+    this.stateDeco = staticDeco(state2);
+    this.heightMap = HeightMap.empty().applyChanges(this.stateDeco, Text.empty, this.heightOracle.setDoc(state2.doc), [new ChangedRange(0, 0, 0, state2.doc.length)]);
     for (let i2 = 0; i2 < 2; i2++) {
       this.viewport = this.getViewport(0, null);
       if (!this.updateForViewport())
@@ -20626,11 +25068,11 @@ var ViewState = class {
       /* VP.MaxCoverMargin */
     ))) && (top2 > visibleTop - 2 * 1e3 && bottom < visibleBottom + 2 * 1e3);
   }
-  mapLineGaps(gaps, changes) {
-    if (!gaps.length || changes.empty)
-      return gaps;
+  mapLineGaps(gaps2, changes) {
+    if (!gaps2.length || changes.empty)
+      return gaps2;
     let mapped = [];
-    for (let gap of gaps)
+    for (let gap of gaps2)
       if (!changes.touchesRange(gap.from, gap.to))
         mapped.push(new LineGap(changes.mapPos(gap.from), changes.mapPos(gap.to), gap.size, gap.displaySize));
     return mapped;
@@ -20647,8 +25089,8 @@ var ViewState = class {
     let margin = wrapping ? 1e4 : 2e3, halfMargin = margin >> 1, doubleMargin = margin << 1;
     if (this.defaultTextDirection != Direction.LTR && !wrapping)
       return [];
-    let gaps = [];
-    let addGap = (from, to, line, structure) => {
+    let gaps2 = [];
+    let addGap2 = (from, to, line, structure) => {
       if (to - from < halfMargin)
         return;
       let sel = this.state.selection.main, avoid = [sel.from];
@@ -20656,8 +25098,8 @@ var ViewState = class {
         avoid.push(sel.to);
       for (let pos2 of avoid) {
         if (pos2 > from && pos2 < to) {
-          addGap(from, pos2 - 10, line, structure);
-          addGap(pos2 + 10, to, line, structure);
+          addGap2(from, pos2 - 10, line, structure);
+          addGap2(pos2 + 10, to, line, structure);
           return;
         }
       }
@@ -20672,7 +25114,7 @@ var ViewState = class {
         let displaySize = wrapping || size < 2e6 ? size : 2e6;
         gap = new LineGap(from, to, size, displaySize);
       }
-      gaps.push(gap);
+      gaps2.push(gap);
     };
     let checkLine = (line) => {
       if (line.length < doubleMargin || line.type != BlockType.Text)
@@ -20720,9 +25162,9 @@ var ViewState = class {
         viewTo = findPosition(structure, right);
       }
       if (viewFrom > line.from)
-        addGap(line.from, viewFrom, line, structure);
+        addGap2(line.from, viewFrom, line, structure);
       if (viewTo < line.to)
-        addGap(viewTo, line.to, line, structure);
+        addGap2(viewTo, line.to, line, structure);
     };
     for (let line of this.viewportLines) {
       if (Array.isArray(line.type))
@@ -20730,7 +25172,7 @@ var ViewState = class {
       else
         checkLine(line);
     }
-    return gaps;
+    return gaps2;
   }
   gapSize(line, from, to, structure) {
     let fraction = findFraction(structure, to) - findFraction(structure, from);
@@ -20740,10 +25182,10 @@ var ViewState = class {
       return structure.total * this.heightOracle.charWidth * fraction;
     }
   }
-  updateLineGaps(gaps) {
-    if (!LineGap.same(gaps, this.lineGaps)) {
-      this.lineGaps = gaps;
-      this.lineGapDeco = Decoration.set(gaps.map((gap) => gap.draw(this, this.heightOracle.lineWrapping)));
+  updateLineGaps(gaps2) {
+    if (!LineGap.same(gaps2, this.lineGaps)) {
+      this.lineGaps = gaps2;
+      this.lineGapDeco = Decoration.set(gaps2.map((gap) => gap.draw(this, this.heightOracle.lineWrapping)));
     }
   }
   computeVisibleRanges(changes) {
@@ -20864,9 +25306,9 @@ var IdScaler = {
     return other == this;
   }
 };
-function staticDeco(state) {
-  let deco = state.facet(decorations).filter((d) => typeof d != "function");
-  let outer = state.facet(outerDecorations).filter((d) => typeof d != "function");
+function staticDeco(state2) {
+  let deco = state2.facet(decorations).filter((d) => typeof d != "function");
+  let outer = state2.facet(outerDecorations).filter((d) => typeof d != "function");
   if (outer.length)
     deco.push(RangeSet.join(outer));
   return deco;
@@ -21355,12 +25797,12 @@ var DOMObserver = class {
       this.view.requestMeasure();
     }, 500);
   }
-  updateGaps(gaps) {
-    if (this.gapIntersection && (gaps.length != this.gaps.length || this.gaps.some((g, i2) => g != gaps[i2]))) {
+  updateGaps(gaps2) {
+    if (this.gapIntersection && (gaps2.length != this.gaps.length || this.gaps.some((g, i2) => g != gaps2[i2]))) {
       this.gapIntersection.disconnect();
-      for (let gap of gaps)
+      for (let gap of gaps2)
         this.gapIntersection.observe(gap);
-      this.gaps = gaps;
+      this.gaps = gaps2;
     }
   }
   onSelectionChange(event) {
@@ -21562,9 +26004,9 @@ var DOMObserver = class {
       this.lastChange = Date.now();
     this.view.inputState.lastFocusTime = 0;
     this.selectionChanged = false;
-    let change = new DOMChange(this.view, from, to, typeOver);
-    this.view.docView.domChanged = { newSel: change.newSel ? change.newSel.main : null };
-    return change;
+    let change2 = new DOMChange(this.view, from, to, typeOver);
+    this.view.docView.domChanged = { newSel: change2.newSel ? change2.newSel.main : null };
+    return change2;
   }
   // Apply pending changes, if any
   flush(readSelection = true) {
@@ -21602,36 +26044,36 @@ var DOMObserver = class {
       return null;
     }
   }
-  setWindow(win) {
-    if (win != this.win) {
+  setWindow(win2) {
+    if (win2 != this.win) {
       this.removeWindowListeners(this.win);
-      this.win = win;
+      this.win = win2;
       this.addWindowListeners(this.win);
     }
   }
-  addWindowListeners(win) {
-    win.addEventListener("resize", this.onResize);
+  addWindowListeners(win2) {
+    win2.addEventListener("resize", this.onResize);
     if (this.printQuery) {
       if (this.printQuery.addEventListener)
         this.printQuery.addEventListener("change", this.onPrint);
       else
         this.printQuery.addListener(this.onPrint);
     } else
-      win.addEventListener("beforeprint", this.onPrint);
-    win.addEventListener("scroll", this.onScroll);
-    win.document.addEventListener("selectionchange", this.onSelectionChange);
+      win2.addEventListener("beforeprint", this.onPrint);
+    win2.addEventListener("scroll", this.onScroll);
+    win2.document.addEventListener("selectionchange", this.onSelectionChange);
   }
-  removeWindowListeners(win) {
-    win.removeEventListener("scroll", this.onScroll);
-    win.removeEventListener("resize", this.onResize);
+  removeWindowListeners(win2) {
+    win2.removeEventListener("scroll", this.onScroll);
+    win2.removeEventListener("resize", this.onResize);
     if (this.printQuery) {
       if (this.printQuery.removeEventListener)
         this.printQuery.removeEventListener("change", this.onPrint);
       else
         this.printQuery.removeListener(this.onPrint);
     } else
-      win.removeEventListener("beforeprint", this.onPrint);
-    win.document.removeEventListener("selectionchange", this.onSelectionChange);
+      win2.removeEventListener("beforeprint", this.onPrint);
+    win2.document.removeEventListener("selectionchange", this.onSelectionChange);
   }
   update(update) {
     if (this.editContext) {
@@ -21724,30 +26166,30 @@ var EditContextManager = class {
           view.dispatch({ selection: newSel, userEvent: "select" });
         return;
       }
-      let change = {
+      let change2 = {
         from: diff2.from + from,
         to: diff2.toA + from,
         insert: Text.of(e.text.slice(diff2.from, diff2.toB).split("\n"))
       };
-      if ((browser.mac || browser.android) && change.from == head - 1 && /^\. ?$/.test(e.text) && view.contentDOM.getAttribute("autocorrect") == "off")
-        change = { from, to, insert: Text.of([e.text.replace(".", " ")]) };
-      this.pendingContextChange = change;
+      if ((browser.mac || browser.android) && change2.from == head - 1 && /^\. ?$/.test(e.text) && view.contentDOM.getAttribute("autocorrect") == "off")
+        change2 = { from, to, insert: Text.of([e.text.replace(".", " ")]) };
+      this.pendingContextChange = change2;
       if (!view.state.readOnly) {
-        let newLen = this.to - this.from + (change.to - change.from + change.insert.length);
-        applyDOMChangeInner(view, change, EditorSelection.single(this.toEditorPos(e.selectionStart, newLen), this.toEditorPos(e.selectionEnd, newLen)));
+        let newLen = this.to - this.from + (change2.to - change2.from + change2.insert.length);
+        applyDOMChangeInner(view, change2, EditorSelection.single(this.toEditorPos(e.selectionStart, newLen), this.toEditorPos(e.selectionEnd, newLen)));
       }
       if (this.pendingContextChange) {
         this.revertPending(view.state);
         this.setSelection(view.state);
       }
-      if (change.from < change.to && !change.insert.length && view.inputState.composing >= 0 && !/[\\p{Alphabetic}\\p{Number}_]/.test(context.text.slice(Math.max(0, e.updateRangeStart - 1), Math.min(context.text.length, e.updateRangeStart + 1))))
+      if (change2.from < change2.to && !change2.insert.length && view.inputState.composing >= 0 && !/[\\p{Alphabetic}\\p{Number}_]/.test(context.text.slice(Math.max(0, e.updateRangeStart - 1), Math.min(context.text.length, e.updateRangeStart + 1))))
         this.handlers.compositionend(e);
     };
     this.handlers.characterboundsupdate = (e) => {
       let rects = [], prev = null;
       for (let i2 = this.toEditorPos(e.rangeStart), end = this.toEditorPos(e.rangeEnd); i2 < end; i2++) {
-        let rect = view.coordsForChar(i2);
-        prev = rect && new DOMRect(rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top) || prev || new DOMRect();
+        let rect2 = view.coordsForChar(i2);
+        prev = rect2 && new DOMRect(rect2.left, rect2.top, rect2.right - rect2.left, rect2.bottom - rect2.top) || prev || new DOMRect();
         rects.push(prev);
       }
       context.updateCharacterBounds(e.rangeStart, rects);
@@ -21791,7 +26233,7 @@ var EditContextManager = class {
     } };
   }
   applyEdits(update) {
-    let off = 0, abort = false, pending = this.pendingContextChange;
+    let off2 = 0, abort = false, pending = this.pendingContextChange;
     update.changes.iterChanges((fromA, toA, _fromB, _toB, insert2) => {
       if (abort)
         return;
@@ -21799,7 +26241,7 @@ var EditContextManager = class {
       if (pending && toA >= pending.to) {
         if (pending.from == fromA && pending.to == toA && pending.insert.eq(insert2)) {
           pending = this.pendingContextChange = null;
-          off += dLen;
+          off2 += dLen;
           this.to += dLen;
           return;
         } else {
@@ -21807,8 +26249,8 @@ var EditContextManager = class {
           this.revertPending(update.state);
         }
       }
-      fromA += off;
-      toA += off;
+      fromA += off2;
+      toA += off2;
       if (toA <= this.from) {
         this.from += dLen;
         this.to += dLen;
@@ -21820,7 +26262,7 @@ var EditContextManager = class {
         this.editContext.updateText(this.toContextPos(fromA), this.toContextPos(toA), insert2.toString());
         this.to += dLen;
       }
-      off += dLen;
+      off2 += dLen;
     });
     if (pending && !abort)
       this.revertPending(update.state);
@@ -21840,39 +26282,39 @@ var EditContextManager = class {
     if (update.geometryChanged || update.docChanged || update.selectionSet)
       update.view.requestMeasure(this.measureReq);
   }
-  resetRange(state) {
-    let { head } = state.selection.main;
+  resetRange(state2) {
+    let { head } = state2.selection.main;
     this.from = Math.max(
       0,
       head - 1e4
       /* CxVp.Margin */
     );
     this.to = Math.min(
-      state.doc.length,
+      state2.doc.length,
       head + 1e4
       /* CxVp.Margin */
     );
   }
-  reset(state) {
-    this.resetRange(state);
-    this.editContext.updateText(0, this.editContext.text.length, state.doc.sliceString(this.from, this.to));
-    this.setSelection(state);
+  reset(state2) {
+    this.resetRange(state2);
+    this.editContext.updateText(0, this.editContext.text.length, state2.doc.sliceString(this.from, this.to));
+    this.setSelection(state2);
   }
-  revertPending(state) {
+  revertPending(state2) {
     let pending = this.pendingContextChange;
     this.pendingContextChange = null;
-    this.editContext.updateText(this.toContextPos(pending.from), this.toContextPos(pending.from + pending.insert.length), state.doc.sliceString(pending.from, pending.to));
+    this.editContext.updateText(this.toContextPos(pending.from), this.toContextPos(pending.from + pending.insert.length), state2.doc.sliceString(pending.from, pending.to));
   }
-  setSelection(state) {
-    let { main } = state.selection;
+  setSelection(state2) {
+    let { main } = state2.selection;
     let start = this.toContextPos(Math.max(this.from, Math.min(this.to, main.anchor)));
     let end = this.toContextPos(main.head);
     if (this.editContext.selectionStart != start || this.editContext.selectionEnd != end)
       this.editContext.updateSelection(start, end);
   }
-  rangeIsValid(state) {
-    let { head } = state.selection.main;
-    return !(this.from > 0 && head - this.from < 500 || this.to < state.doc.length && this.to - head < 500 || this.to - this.from > 1e4 * 3);
+  rangeIsValid(state2) {
+    let { head } = state2.selection.main;
+    return !(this.from > 0 && head - this.from < 500 || this.to < state2.doc.length && this.to - head < 500 || this.to - this.from > 1e4 * 3);
   }
   toEditorPos(contextPos, clipLen = this.to - this.from) {
     contextPos = Math.min(contextPos, clipLen);
@@ -22022,14 +26464,14 @@ var EditorView = class _EditorView {
     if (this.updateState != 0)
       throw new Error("Calls to EditorView.update are not allowed while an update is in progress");
     let redrawn = false, attrsChanged = false, update;
-    let state = this.state;
+    let state2 = this.state;
     for (let tr of transactions) {
-      if (tr.startState != state)
+      if (tr.startState != state2)
         throw new RangeError("Trying to update state with a transaction that doesn't start from the previous state.");
-      state = tr.state;
+      state2 = tr.state;
     }
     if (this.destroyed) {
-      this.viewState.state = state;
+      this.viewState.state = state2;
       return;
     }
     let focus = this.hasFocus, focusFlag = 0, dispatchFocus = null;
@@ -22038,7 +26480,7 @@ var EditorView = class _EditorView {
       focusFlag = 1;
     } else if (focus != this.inputState.notifiedFocused) {
       this.inputState.notifiedFocused = focus;
-      dispatchFocus = focusChangeTransaction(state, focus);
+      dispatchFocus = focusChangeTransaction(state2, focus);
       if (!dispatchFocus)
         focusFlag = 1;
     }
@@ -22052,11 +26494,11 @@ var EditorView = class _EditorView {
     } else {
       this.observer.clear();
     }
-    if (domChange && !this.state.doc.eq(state.doc) || !this.state.selection.eq(state.selection))
+    if (domChange && !this.state.doc.eq(state2.doc) || !this.state.selection.eq(state2.selection))
       domChange = null;
-    if (state.facet(EditorState.phrases) != this.state.facet(EditorState.phrases))
-      return this.setState(state);
-    update = ViewUpdate.create(this, state, transactions);
+    if (state2.facet(EditorState.phrases) != this.state.facet(EditorState.phrases))
+      return this.setState(state2);
+    update = ViewUpdate.create(this, state2, transactions);
     update.flags |= focusFlag;
     let scrollTarget = this.viewState.scrollTarget;
     try {
@@ -22206,7 +26648,7 @@ var EditorView = class _EditorView {
     if (flush)
       this.observer.forceFlush();
     let updated = null;
-    let scroll = this.viewState.scrollParent, scrollOffset = this.viewState.getScrollOffset();
+    let scroll2 = this.viewState.scrollParent, scrollOffset = this.viewState.getScrollOffset();
     let { scrollAnchorPos, scrollAnchorHeight, scaleY: scrollScale } = this.viewState;
     if (Math.abs(scrollOffset - this.viewState.scrollOffset) > 1)
       scrollAnchorHeight = -1;
@@ -22214,7 +26656,7 @@ var EditorView = class _EditorView {
     try {
       for (let i2 = 0; ; i2++) {
         if (scrollAnchorHeight < 0) {
-          if (isScrolledToBottom(scroll || this.win)) {
+          if (isScrolledToBottom(scroll2 || this.win)) {
             scrollAnchorPos = -1;
             scrollAnchorHeight = this.viewState.heightMap.height / this.viewState.scaleY;
           } else {
@@ -22280,14 +26722,14 @@ var EditorView = class _EditorView {
             } else {
               let newAnchorHeight = scrollAnchorPos < 0 ? this.viewState.heightMap.height : this.viewState.lineBlockAt(scrollAnchorPos).top;
               let diff2 = newAnchorHeight / this.viewState.scaleY - scrollAnchorHeight / scrollScale;
-              if ((diff2 > 1 || diff2 < -1) && !(browser.ios && this.inputState.lastIOSMomentumScroll > Date.now() - 100) && (scroll == this.scrollDOM || this.hasFocus || Math.max(this.inputState.lastWheelEvent, this.inputState.lastTouchTime) > Date.now() - 100)) {
+              if ((diff2 > 1 || diff2 < -1) && !(browser.ios && this.inputState.lastIOSMomentumScroll > Date.now() - 100) && (scroll2 == this.scrollDOM || this.hasFocus || Math.max(this.inputState.lastWheelEvent, this.inputState.lastTouchTime) > Date.now() - 100)) {
                 scrollOffset = scrollOffset + diff2;
-                if (!scroll)
+                if (!scroll2)
                   this.win.scrollBy(0, diff2);
                 else if (scrollAnchorPos < 0)
-                  scroll.scrollTop = scroll.scrollHeight;
+                  scroll2.scrollTop = scroll2.scrollHeight;
                 else
-                  scroll.scrollTop += diff2;
+                  scroll2.scrollTop += diff2;
                 scrollAnchorHeight = -1;
                 continue;
               }
@@ -22894,8 +27336,8 @@ var CachedOrder = class _CachedOrder {
     return result;
   }
 };
-function attrsFromFacet(view, facet, base3) {
-  for (let sources = view.state.facet(facet), i2 = sources.length - 1; i2 >= 0; i2--) {
+function attrsFromFacet(view, facet2, base3) {
+  for (let sources = view.state.facet(facet2), i2 = sources.length - 1; i2 >= 0; i2--) {
     let source = sources[i2], value = typeof source == "function" ? source(view) : source;
     if (value)
       combineAttrs(value, base3);
@@ -22955,8 +27397,8 @@ var handleKeyEvents = /* @__PURE__ */ Prec.default(/* @__PURE__ */ EditorView.do
 }));
 var keymap = /* @__PURE__ */ Facet.define({ enables: handleKeyEvents });
 var Keymaps = /* @__PURE__ */ new WeakMap();
-function getKeymap(state) {
-  let bindings = state.facet(keymap);
+function getKeymap(state2) {
+  let bindings = state2.facet(keymap);
   let map = Keymaps.get(bindings);
   if (!map)
     Keymaps.set(bindings, map = buildKeymap(bindings.reduce((a2, b) => a2.concat(b), [])));
@@ -23146,9 +27588,9 @@ var RectangleMarker = class _RectangleMarker {
   }
 };
 function getBase(view) {
-  let rect = view.scrollDOM.getBoundingClientRect();
-  let left = view.textDirection == Direction.LTR ? rect.left : rect.right - view.scrollDOM.clientWidth * view.scaleX;
-  return { left: left - view.scrollDOM.scrollLeft * view.scaleX, top: rect.top - view.scrollDOM.scrollTop * view.scaleY };
+  let rect2 = view.scrollDOM.getBoundingClientRect();
+  let left = view.textDirection == Direction.LTR ? rect2.left : rect2.right - view.scrollDOM.clientWidth * view.scaleX;
+  return { left: left - view.scrollDOM.scrollLeft * view.scaleX, top: rect2.top - view.scrollDOM.scrollTop * view.scaleY };
 }
 function wrappedLine(view, pos2, side, inside) {
   let coords = view.coordsAtPos(pos2, side * 2);
@@ -23275,8 +27717,8 @@ var LayerView = class {
     if (this.layer.updateOnDocViewUpdate !== false)
       view.requestMeasure(this.measureReq);
   }
-  setOrder(state) {
-    let pos2 = 0, order = state.facet(layerOrder);
+  setOrder(state2) {
+    let pos2 = 0, order = state2.facet(layerOrder);
     while (pos2 < order.length && order[pos2] != this.layer)
       pos2++;
     this.dom.style.zIndex = String((this.layer.above ? 150 : -1) - pos2);
@@ -23354,10 +27796,10 @@ function configChanged(update) {
 var cursorLayer = /* @__PURE__ */ layer({
   above: true,
   markers(view) {
-    let { state } = view, conf = state.facet(selectionConfig);
+    let { state: state2 } = view, conf = state2.facet(selectionConfig);
     let cursors = [];
-    for (let r of state.selection.ranges) {
-      let prim = r == state.selection.main;
+    for (let r of state2.selection.ranges) {
+      let prim = r == state2.selection.main;
       if (r.empty || conf.drawRangeCursor && !(prim && browser.ios && conf.iosSelectionHandles)) {
         let className = prim ? "cm-cursor cm-cursor-primary" : "cm-cursor cm-cursor-secondary";
         let cursor2 = r.empty ? r : EditorSelection.cursor(r.head, r.assoc);
@@ -23380,8 +27822,8 @@ var cursorLayer = /* @__PURE__ */ layer({
   },
   class: "cm-cursorLayer"
 });
-function setBlinkRate(state, dom) {
-  dom.style.animationDuration = state.facet(selectionConfig).cursorBlinkRate + "ms";
+function setBlinkRate(state2, dom) {
+  dom.style.animationDuration = state2.facet(selectionConfig).cursorBlinkRate + "ms";
 }
 var selectionLayer = /* @__PURE__ */ layer({
   above: false,
@@ -23714,7 +28156,7 @@ var dialogField = /* @__PURE__ */ StateField.define({
     }
     return dialogs;
   },
-  provide: (f) => showPanel.computeN([f], (state) => state.field(f))
+  provide: (f) => showPanel.computeN([f], (state2) => state2.field(f))
 });
 var openDialogEffect = /* @__PURE__ */ StateEffect.define();
 var closeDialogEffect = /* @__PURE__ */ StateEffect.define();
@@ -23877,10 +28319,10 @@ var gutterView = /* @__PURE__ */ ViewPlugin.fromClass(class {
       this.syncGutters(vpOverlap < (vpB.to - vpB.from) * 0.8);
     }
     if (update.geometryChanged) {
-      let min = this.view.contentHeight / this.view.scaleY + "px";
-      this.dom.style.minHeight = min;
+      let min2 = this.view.contentHeight / this.view.scaleY + "px";
+      this.dom.style.minHeight = min2;
       if (this.domAfter)
-        this.domAfter.style.minHeight = min;
+        this.domAfter.style.minHeight = min2;
     }
     if (this.view.state.facet(unfixGutters) != !this.fixed) {
       this.fixed = !this.fixed;
@@ -23935,13 +28377,13 @@ var gutterView = /* @__PURE__ */ ViewPlugin.fromClass(class {
   }
   updateGutters(update) {
     let prev = update.startState.facet(activeGutters), cur = update.state.facet(activeGutters);
-    let change = update.docChanged || update.heightChanged || update.viewportChanged || !RangeSet.eq(update.startState.facet(gutterLineClass), update.state.facet(gutterLineClass), update.view.viewport.from, update.view.viewport.to);
+    let change2 = update.docChanged || update.heightChanged || update.viewportChanged || !RangeSet.eq(update.startState.facet(gutterLineClass), update.state.facet(gutterLineClass), update.view.viewport.from, update.view.viewport.to);
     if (prev == cur) {
       for (let gutter2 of this.gutters)
         if (gutter2.update(update))
-          change = true;
+          change2 = true;
     } else {
-      change = true;
+      change2 = true;
       let gutters2 = [];
       for (let conf of cur) {
         let known = prev.indexOf(conf);
@@ -23965,7 +28407,7 @@ var gutterView = /* @__PURE__ */ ViewPlugin.fromClass(class {
       }
       this.gutters = gutters2;
     }
-    return change;
+    return change2;
   }
   destroy() {
     for (let view of this.gutters)
@@ -24060,8 +28502,8 @@ var SingleGutterView = class {
         if (target != this.dom && this.dom.contains(target)) {
           while (target.parentNode != this.dom)
             target = target.parentNode;
-          let rect = target.getBoundingClientRect();
-          y = (rect.top + rect.bottom) / 2;
+          let rect2 = target.getBoundingClientRect();
+          y = (rect2.top + rect2.bottom) / 2;
         } else {
           y = event.clientY;
         }
@@ -24195,7 +28637,7 @@ var NumberMarker = class extends GutterMarker {
 function formatNumber(view, number3) {
   return view.state.facet(lineNumberConfig).formatNumber(number3, view.state);
 }
-var lineNumberGutter = /* @__PURE__ */ activeGutters.compute([lineNumberConfig], (state) => ({
+var lineNumberGutter = /* @__PURE__ */ activeGutters.compute([lineNumberConfig], (state2) => ({
   class: "cm-lineNumbers",
   renderEmptyElements: false,
   markers(view) {
@@ -24219,10 +28661,10 @@ var lineNumberGutter = /* @__PURE__ */ activeGutters.compute([lineNumberConfig],
     return new NumberMarker(formatNumber(view, maxLineNumber(view.state.doc.lines)));
   },
   updateSpacer(spacer, update) {
-    let max = formatNumber(update.view, maxLineNumber(update.view.state.doc.lines));
-    return max == spacer.number ? spacer : new NumberMarker(max);
+    let max2 = formatNumber(update.view, maxLineNumber(update.view.state.doc.lines));
+    return max2 == spacer.number ? spacer : new NumberMarker(max2);
   },
-  domEventHandlers: state.facet(lineNumberConfig).domEventHandlers,
+  domEventHandlers: state2.facet(lineNumberConfig).domEventHandlers,
   side: "before"
 }));
 function lineNumbers(config = {}) {
@@ -24708,15 +29150,15 @@ var TreeBuffer = class _TreeBuffer {
   */
   slice(startI, endI, from) {
     let b = this.buffer;
-    let copy2 = new Uint16Array(endI - startI), len = 0;
+    let copy3 = new Uint16Array(endI - startI), len = 0;
     for (let i2 = startI, j = 0; i2 < endI; ) {
-      copy2[j++] = b[i2++];
-      copy2[j++] = b[i2++] - from;
-      let to = copy2[j++] = b[i2++] - from;
-      copy2[j++] = b[i2++] - startI;
+      copy3[j++] = b[i2++];
+      copy3[j++] = b[i2++] - from;
+      let to = copy3[j++] = b[i2++] - from;
+      copy3[j++] = b[i2++] - startI;
       len = Math.max(len, to);
     }
-    return new _TreeBuffer(copy2, len, this.set);
+    return new _TreeBuffer(copy3, len, this.set);
   }
 };
 function checkSide(side, pos2, from, to) {
@@ -25852,15 +30294,15 @@ var TreeFragment = class _TreeFragment {
       return fragments;
     let result = [];
     let fI = 1, nextF = fragments.length ? fragments[0] : null;
-    for (let cI = 0, pos2 = 0, off = 0; ; cI++) {
+    for (let cI = 0, pos2 = 0, off2 = 0; ; cI++) {
       let nextC = cI < changes.length ? changes[cI] : null;
       let nextPos = nextC ? nextC.fromA : 1e9;
       if (nextPos - pos2 >= minGap)
         while (nextF && nextF.from < nextPos) {
           let cut = nextF;
-          if (pos2 >= cut.from || nextPos <= cut.to || off) {
-            let fFrom = Math.max(cut.from, pos2) - off, fTo = Math.min(cut.to, nextPos) - off;
-            cut = fFrom >= fTo ? null : new _TreeFragment(fFrom, fTo, cut.tree, cut.offset + off, cut.openStart || cI > 0, cut.openEnd || !!nextC);
+          if (pos2 >= cut.from || nextPos <= cut.to || off2) {
+            let fFrom = Math.max(cut.from, pos2) - off2, fTo = Math.min(cut.to, nextPos) - off2;
+            cut = fFrom >= fTo ? null : new _TreeFragment(fFrom, fTo, cut.tree, cut.offset + off2, cut.openStart || cI > 0, cut.openEnd || !!nextC);
           }
           if (cut)
             result.push(cut);
@@ -25871,7 +30313,7 @@ var TreeFragment = class _TreeFragment {
       if (!nextC)
         break;
       pos2 = nextC.toA;
-      off = nextC.toA - nextC.toB;
+      off2 = nextC.toA - nextC.toB;
     }
     return result;
   }
@@ -26131,11 +30573,11 @@ function checkCover(covered, from, to) {
   }
   return 0;
 }
-function sliceBuf(buf, startI, endI, nodes, positions, off) {
+function sliceBuf(buf, startI, endI, nodes, positions, off2) {
   if (startI < endI) {
     let from = buf.buffer[startI + 1];
     nodes.push(buf.slice(startI, endI, from));
-    positions.push(from - off);
+    positions.push(from - off2);
   }
 }
 function materialize(cursor2) {
@@ -26257,7 +30699,7 @@ var FragmentCursor = class {
   }
 };
 function punchRanges(outer, ranges) {
-  let copy2 = null, current = ranges;
+  let copy3 = null, current = ranges;
   for (let i2 = 1, j = 0; i2 < outer.length; i2++) {
     let gapFrom = outer[i2 - 1].to, gapTo = outer[i2].from;
     for (; j < current.length; j++) {
@@ -26266,16 +30708,16 @@ function punchRanges(outer, ranges) {
         break;
       if (r.to <= gapFrom)
         continue;
-      if (!copy2)
-        current = copy2 = ranges.slice();
+      if (!copy3)
+        current = copy3 = ranges.slice();
       if (r.from < gapFrom) {
-        copy2[j] = new Range2(r.from, gapFrom);
+        copy3[j] = new Range2(r.from, gapFrom);
         if (r.to > gapTo)
-          copy2.splice(j + 1, 0, new Range2(gapTo, r.to));
+          copy3.splice(j + 1, 0, new Range2(gapTo, r.to));
       } else if (r.to > gapTo) {
-        copy2[j--] = new Range2(gapTo, r.to);
+        copy3[j--] = new Range2(gapTo, r.to);
       } else {
-        copy2.splice(j--, 1);
+        copy3.splice(j--, 1);
       }
     }
   }
@@ -26479,12 +30921,12 @@ var ruleNodeProp = new NodeProp({
       }
       if (cur && cur.mode == take.mode && !take.context && !cur.context)
         continue;
-      let copy2 = new Rule(take.tags, take.mode, take.context);
+      let copy3 = new Rule(take.tags, take.mode, take.context);
       if (cur)
-        cur.next = copy2;
+        cur.next = copy3;
       else
-        root = copy2;
-      cur = copy2;
+        root = copy3;
+      cur = copy3;
     }
     return root;
   }
@@ -27259,16 +31701,16 @@ var Language = class {
     this.parser = parser11;
     this.extension = [
       language.of(this),
-      EditorState.languageData.of((state, pos2, side) => {
-        let top2 = topNodeAt(state, pos2, side), data3 = top2.type.prop(languageDataProp);
+      EditorState.languageData.of((state2, pos2, side) => {
+        let top2 = topNodeAt(state2, pos2, side), data3 = top2.type.prop(languageDataProp);
         if (!data3)
           return [];
-        let base3 = state.facet(data3), sub = top2.type.prop(sublanguageProp);
+        let base3 = state2.facet(data3), sub = top2.type.prop(sublanguageProp);
         if (sub) {
           let innerNode = top2.resolve(pos2 - top2.from, side);
           for (let sublang of sub)
-            if (sublang.test(innerNode, state)) {
-              let data4 = state.facet(sublang.facet);
+            if (sublang.test(innerNode, state2)) {
+              let data4 = state2.facet(sublang.facet);
               return sublang.type == "replace" ? data4 : data4.concat(base3);
             }
         }
@@ -27279,18 +31721,18 @@ var Language = class {
   /**
   Query whether this language is active at the given position.
   */
-  isActiveAt(state, pos2, side = -1) {
-    return topNodeAt(state, pos2, side).type.prop(languageDataProp) == this.data;
+  isActiveAt(state2, pos2, side = -1) {
+    return topNodeAt(state2, pos2, side).type.prop(languageDataProp) == this.data;
   }
   /**
   Find the document regions that were parsed using this language.
   The returned regions will _include_ any nested languages rooted
   in this language, when those exist.
   */
-  findRegions(state) {
-    let lang = state.facet(language);
+  findRegions(state2) {
+    let lang = state2.facet(language);
     if ((lang === null || lang === void 0 ? void 0 : lang.data) == this.data)
-      return [{ from: 0, to: state.doc.length }];
+      return [{ from: 0, to: state2.doc.length }];
     if (!lang || !lang.allowsNesting)
       return [];
     let result = [];
@@ -27321,7 +31763,7 @@ var Language = class {
           explore(ch, tree.positions[i2] + from);
       }
     };
-    explore(syntaxTree(state), 0);
+    explore(syntaxTree(state2), 0);
     return result;
   }
   /**
@@ -27333,8 +31775,8 @@ var Language = class {
   }
 };
 Language.setState = /* @__PURE__ */ StateEffect.define();
-function topNodeAt(state, pos2, side) {
-  let topLang = state.facet(language), tree = syntaxTree(state).topNode;
+function topNodeAt(state2, pos2, side) {
+  let topLang = state2.facet(language), tree = syntaxTree(state2).topNode;
   if (!topLang || topLang.allowsNesting) {
     for (let node = tree; node; node = node.enter(pos2, side, IterMode.ExcludeBuffers | IterMode.EnterBracketed))
       if (node.type.isTop)
@@ -27367,19 +31809,19 @@ var LRLanguage = class _LRLanguage extends Language {
     return this.parser.hasWrappers();
   }
 };
-function syntaxTree(state) {
-  let field = state.field(Language.state, false);
+function syntaxTree(state2) {
+  let field = state2.field(Language.state, false);
   return field ? field.tree : Tree.empty;
 }
 var DocInput = class {
   /**
   Create an input object for the given document.
   */
-  constructor(doc2) {
-    this.doc = doc2;
+  constructor(doc3) {
+    this.doc = doc3;
     this.cursorPos = 0;
     this.string = "";
-    this.cursor = doc2.iter();
+    this.cursor = doc3.iter();
   }
   get length() {
     return this.doc.length;
@@ -27406,9 +31848,9 @@ var DocInput = class {
 };
 var currentContext = null;
 var ParseContext = class _ParseContext {
-  constructor(parser11, state, fragments = [], tree, treeLen, viewport, skipped, scheduleOn) {
+  constructor(parser11, state2, fragments = [], tree, treeLen, viewport, skipped, scheduleOn) {
     this.parser = parser11;
-    this.state = state;
+    this.state = state2;
     this.fragments = fragments;
     this.tree = tree;
     this.treeLen = treeLen;
@@ -27421,8 +31863,8 @@ var ParseContext = class _ParseContext {
   /**
   @internal
   */
-  static create(parser11, state, viewport) {
-    return new _ParseContext(parser11, state, [], Tree.empty, 0, viewport, [], null);
+  static create(parser11, state2, viewport) {
+    return new _ParseContext(parser11, state2, [], Tree.empty, 0, viewport, [], null);
   }
   startParse() {
     return this.parser.startParse(new DocInput(this.state.doc), this.fragments);
@@ -27624,9 +32066,9 @@ var LanguageState = class _LanguageState {
       newCx.takeTree();
     return new _LanguageState(newCx);
   }
-  static init(state) {
-    let vpTo = Math.min(3e3, state.doc.length);
-    let parseState = ParseContext.create(state.facet(language).parser, state, { from: 0, to: vpTo });
+  static init(state2) {
+    let vpTo = Math.min(3e3, state2.doc.length);
+    let parseState = ParseContext.create(state2.facet(language).parser, state2, { from: 0, to: vpTo });
     if (!parseState.work(20, vpTo))
       parseState.takeTree();
     return new _LanguageState(parseState);
@@ -27690,8 +32132,8 @@ var parseWorker = /* @__PURE__ */ ViewPlugin.fromClass(class ParseWorker {
   scheduleWork() {
     if (this.working)
       return;
-    let { state } = this.view, field = state.field(Language.state);
-    if (field.tree != field.context.tree || !field.context.isDone(state.doc.length))
+    let { state: state2 } = this.view, field = state2.field(Language.state);
+    if (field.tree != field.context.tree || !field.context.isDone(state2.doc.length))
       this.working = requestIdle(this.work);
   }
   work(deadline2) {
@@ -27703,14 +32145,14 @@ var parseWorker = /* @__PURE__ */ ViewPlugin.fromClass(class ParseWorker {
     }
     if (this.chunkBudget <= 0)
       return;
-    let { state, viewport: { to: vpTo } } = this.view, field = state.field(Language.state);
+    let { state: state2, viewport: { to: vpTo } } = this.view, field = state2.field(Language.state);
     if (field.tree == field.context.tree && field.context.isDone(
       vpTo + 1e5
       /* Work.MaxParseAhead */
     ))
       return;
     let endTime = Date.now() + Math.min(this.chunkBudget, 100, deadline2 && !isInputPending ? Math.max(25, deadline2.timeRemaining() - 5) : 1e9);
-    let viewportFirst = field.context.treeLen < vpTo && state.doc.length > vpTo + 1e3;
+    let viewportFirst = field.context.treeLen < vpTo && state2.doc.length > vpTo + 1e3;
     let done = field.context.work(() => {
       return isInputPending && isInputPending() || Date.now() > endTime;
     }, vpTo + (viewportFirst ? 0 : 1e5));
@@ -27749,8 +32191,8 @@ var language = /* @__PURE__ */ Facet.define({
   enables: (language2) => [
     Language.state,
     parseWorker,
-    EditorView.contentAttributes.compute([language2], (state) => {
-      let lang = state.facet(language2);
+    EditorView.contentAttributes.compute([language2], (state2) => {
+      let lang = state2.facet(language2);
       return lang && lang.name ? { "data-language": lang.name } : {};
     })
   ]
@@ -27850,12 +32292,12 @@ var indentUnit = /* @__PURE__ */ Facet.define({
     return unit;
   }
 });
-function getIndentUnit(state) {
-  let unit = state.facet(indentUnit);
-  return unit.charCodeAt(0) == 9 ? state.tabSize * unit.length : unit.length;
+function getIndentUnit(state2) {
+  let unit = state2.facet(indentUnit);
+  return unit.charCodeAt(0) == 9 ? state2.tabSize * unit.length : unit.length;
 }
-function indentString(state, cols) {
-  let result = "", ts = state.tabSize, ch = state.facet(indentUnit)[0];
+function indentString(state2, cols) {
+  let result = "", ts = state2.tabSize, ch = state2.facet(indentUnit)[0];
   if (ch == "	") {
     while (cols >= ts) {
       result += "	";
@@ -27882,10 +32324,10 @@ var IndentContext = class {
   /**
   Create an indent context.
   */
-  constructor(state, options = {}) {
-    this.state = state;
+  constructor(state2, options = {}) {
+    this.state = state2;
     this.options = options;
-    this.unit = getIndentUnit(state);
+    this.unit = getIndentUnit(state2);
   }
   /**
   Get a description of the line at the given position, taking
@@ -28108,8 +32550,8 @@ function foldInside(node) {
   let first = node.firstChild, last2 = node.lastChild;
   return first && first.to < last2.from ? { from: first.to, to: last2.type.isError ? node.to : last2.from } : null;
 }
-function syntaxFolding(state, start, end) {
-  let tree = syntaxTree(state);
+function syntaxFolding(state2, start, end) {
+  let tree = syntaxTree(state2);
   if (tree.length < end)
     return null;
   let stack = tree.resolveStack(end, 1);
@@ -28121,8 +32563,8 @@ function syntaxFolding(state, start, end) {
     if (found && cur.from < start)
       break;
     let prop = cur.type.prop(foldNodeProp);
-    if (prop && (cur.to < tree.length - 50 || tree.length == state.doc.length || !isUnfinished(cur))) {
-      let value = prop(cur, state);
+    if (prop && (cur.to < tree.length - 50 || tree.length == state2.doc.length || !isUnfinished(cur))) {
+      let value = prop(cur, state2);
       if (value && value.from <= end && value.from >= start && value.to > end)
         found = value;
     }
@@ -28133,13 +32575,13 @@ function isUnfinished(node) {
   let ch = node.lastChild;
   return ch && ch.to == node.to && ch.type.isError;
 }
-function foldable(state, lineStart, lineEnd2) {
-  for (let service of state.facet(foldService)) {
-    let result = service(state, lineStart, lineEnd2);
+function foldable(state2, lineStart, lineEnd2) {
+  for (let service of state2.facet(foldService)) {
+    let result = service(state2, lineStart, lineEnd2);
     if (result)
       return result;
   }
-  return syntaxFolding(state, lineStart, lineEnd2);
+  return syntaxFolding(state2, lineStart, lineEnd2);
 }
 function mapRange(range, mapping) {
   let from = mapping.mapPos(range.from, 1), to = mapping.mapPos(range.to, -1);
@@ -28189,9 +32631,9 @@ var foldState = /* @__PURE__ */ StateField.define({
     return folded;
   },
   provide: (f) => EditorView.decorations.from(f),
-  toJSON(folded, state) {
+  toJSON(folded, state2) {
     let ranges = [];
-    folded.between(0, state.doc.length, (from, to) => {
+    folded.between(0, state2.doc.length, (from, to) => {
       ranges.push(from, to);
     });
     return ranges;
@@ -28221,10 +32663,10 @@ function clearTouchedFolds(folded, from, to = from) {
     filter: (a2, b) => a2 >= to || b <= from
   });
 }
-function findFold(state, from, to) {
+function findFold(state2, from, to) {
   var _a2;
   let found = null;
-  (_a2 = state.field(foldState, false)) === null || _a2 === void 0 ? void 0 : _a2.between(from, to, (from2, to2) => {
+  (_a2 = state2.field(foldState, false)) === null || _a2 === void 0 ? void 0 : _a2.between(from, to, (from2, to2) => {
     if (!found || found.from > from2)
       found = { from: from2, to: to2 };
   });
@@ -28238,8 +32680,8 @@ function foldExists(folded, from, to) {
   });
   return found;
 }
-function maybeEnable(state, other) {
-  return state.field(foldState, false) ? other : other.concat(StateEffect.appendConfig.of(codeFolding()));
+function maybeEnable(state2, other) {
+  return state2.field(foldState, false) ? other : other.concat(StateEffect.appendConfig.of(codeFolding()));
 }
 var foldCode = (view) => {
   for (let line of selectedLines(view)) {
@@ -28269,9 +32711,9 @@ function announceFold(view, range, fold = true) {
   return EditorView.announce.of(`${view.state.phrase(fold ? "Folded lines" : "Unfolded lines")} ${lineFrom} ${view.state.phrase("to")} ${lineTo}.`);
 }
 var foldAll = (view) => {
-  let { state } = view, effects = [];
-  for (let pos2 = 0; pos2 < state.doc.length; ) {
-    let line = view.lineBlockAt(pos2), range = foldable(state, line.from, line.to);
+  let { state: state2 } = view, effects = [];
+  for (let pos2 = 0; pos2 < state2.doc.length; ) {
+    let line = view.lineBlockAt(pos2), range = foldable(state2, line.from, line.to);
     if (range)
       effects.push(foldEffect.of(range));
     pos2 = (range ? view.lineBlockAt(range.to) : line).to + 1;
@@ -28314,7 +32756,7 @@ function codeFolding(config) {
   return result;
 }
 function widgetToDOM(view, prepared) {
-  let { state } = view, conf = state.facet(foldConfig);
+  let { state: state2 } = view, conf = state2.facet(foldConfig);
   let onclick = (event) => {
     let line = view.lineBlockAt(view.posAtDOM(event.target));
     let folded = findFold(view.state, line.from, line.to);
@@ -28326,8 +32768,8 @@ function widgetToDOM(view, prepared) {
     return conf.placeholderDOM(view, onclick, prepared);
   let element = document.createElement("span");
   element.textContent = conf.placeholderText;
-  element.setAttribute("aria-label", state.phrase("folded code"));
-  element.title = state.phrase("unfold");
+  element.setAttribute("aria-label", state2.phrase("folded code"));
+  element.title = state2.phrase("unfold");
   element.className = "cm-foldPlaceholder";
   element.onclick = onclick;
   return element;
@@ -28491,9 +32933,9 @@ var fallbackHighlighter = /* @__PURE__ */ Facet.define({
     return values2.length ? [values2[0]] : null;
   }
 });
-function getHighlighters(state) {
-  let main = state.facet(highlighterFacet);
-  return main.length ? main : state.facet(fallbackHighlighter);
+function getHighlighters(state2) {
+  let main = state2.facet(highlighterFacet);
+  return main.length ? main : state2.facet(fallbackHighlighter);
 }
 function syntaxHighlighting(highlighter, options) {
   let ext = [treeHighlighter], themeType;
@@ -28505,8 +32947,8 @@ function syntaxHighlighting(highlighter, options) {
   if (options === null || options === void 0 ? void 0 : options.fallback)
     ext.push(fallbackHighlighter.of(highlighter));
   else if (themeType)
-    ext.push(highlighterFacet.computeN([EditorView.darkTheme], (state) => {
-      return state.facet(EditorView.darkTheme) == (themeType == "dark") ? [highlighter] : [];
+    ext.push(highlighterFacet.computeN([EditorView.darkTheme], (state2) => {
+      return state2.facet(EditorView.darkTheme) == (themeType == "dark") ? [highlighter] : [];
     }));
   else
     ext.push(highlighterFacet.of(highlighter));
@@ -28652,15 +33094,15 @@ function defaultRenderMatch(match) {
     decorations2.push(mark.range(match.end.from, match.end.to));
   return decorations2;
 }
-function bracketDeco(state) {
+function bracketDeco(state2) {
   let decorations2 = [];
-  let config = state.facet(bracketMatchingConfig);
-  for (let range of state.selection.ranges) {
+  let config = state2.facet(bracketMatchingConfig);
+  for (let range of state2.selection.ranges) {
     if (!range.empty)
       continue;
-    let match = matchBrackets(state, range.head, -1, config) || range.head > 0 && matchBrackets(state, range.head - 1, 1, config) || config.afterCursor && (matchBrackets(state, range.head, 1, config) || range.head < state.doc.length && matchBrackets(state, range.head + 1, -1, config));
+    let match = matchBrackets(state2, range.head, -1, config) || range.head > 0 && matchBrackets(state2, range.head - 1, 1, config) || config.afterCursor && (matchBrackets(state2, range.head, 1, config) || range.head < state2.doc.length && matchBrackets(state2, range.head + 1, -1, config));
     if (match)
-      decorations2 = decorations2.concat(config.renderMatch(match, state));
+      decorations2 = decorations2.concat(config.renderMatch(match, state2));
   }
   return Decoration.set(decorations2, true);
 }
@@ -28706,18 +33148,18 @@ function findHandle(node) {
   let hasHandle = node.type.prop(bracketMatchingHandle);
   return hasHandle ? hasHandle(node.node) : node;
 }
-function matchBrackets(state, pos2, dir, config = {}) {
+function matchBrackets(state2, pos2, dir, config = {}) {
   let maxScanDistance = config.maxScanDistance || DefaultScanDist, brackets = config.brackets || DefaultBrackets;
-  let tree = syntaxTree(state), node = tree.resolveInner(pos2, dir);
+  let tree = syntaxTree(state2), node = tree.resolveInner(pos2, dir);
   for (let cur = node; cur; cur = cur.parent) {
     let matches = matchingNodes(cur.type, dir, brackets);
     if (matches && cur.from < cur.to) {
       let handle = findHandle(cur);
       if (handle && (dir > 0 ? pos2 >= handle.from && pos2 < handle.to : pos2 > handle.from && pos2 <= handle.to))
-        return matchMarkedBrackets(state, pos2, dir, cur, handle, matches, brackets);
+        return matchMarkedBrackets(state2, pos2, dir, cur, handle, matches, brackets);
     }
   }
-  return matchPlainBrackets(state, pos2, dir, tree, node.type, maxScanDistance, brackets);
+  return matchPlainBrackets(state2, pos2, dir, tree, node.type, maxScanDistance, brackets);
 }
 function matchMarkedBrackets(_state, _pos, dir, token, handle, matching, brackets) {
   let parent = token.parent, firstToken = { from: handle.from, to: handle.to };
@@ -28745,15 +33187,15 @@ function matchMarkedBrackets(_state, _pos, dir, token, handle, matching, bracket
     } while (dir < 0 ? cursor2.prevSibling() : cursor2.nextSibling());
   return { start: firstToken, matched: false };
 }
-function matchPlainBrackets(state, pos2, dir, tree, tokenType, maxScanDistance, brackets) {
-  if (dir < 0 ? !pos2 : pos2 == state.doc.length)
+function matchPlainBrackets(state2, pos2, dir, tree, tokenType, maxScanDistance, brackets) {
+  if (dir < 0 ? !pos2 : pos2 == state2.doc.length)
     return null;
-  let startCh = dir < 0 ? state.sliceDoc(pos2 - 1, pos2) : state.sliceDoc(pos2, pos2 + 1);
+  let startCh = dir < 0 ? state2.sliceDoc(pos2 - 1, pos2) : state2.sliceDoc(pos2, pos2 + 1);
   let bracket2 = brackets.indexOf(startCh);
   if (bracket2 < 0 || bracket2 % 2 == 0 != dir > 0)
     return null;
   let startToken = { from: dir < 0 ? pos2 - 1 : pos2, to: dir > 0 ? pos2 + 1 : pos2 };
-  let iter = state.doc.iterRange(pos2, dir > 0 ? state.doc.length : 0), depth = 0;
+  let iter = state2.doc.iterRange(pos2, dir > 0 ? state2.doc.length : 0), depth = 0;
   for (let distance = 0; !iter.next().done && distance <= maxScanDistance; ) {
     let text = iter.value;
     if (dir < 0)
@@ -28790,12 +33232,12 @@ function fullParser(spec) {
     mergeTokens: spec.mergeTokens !== false
   };
 }
-function defaultCopyState(state) {
-  if (typeof state != "object")
-    return state;
+function defaultCopyState(state2) {
+  if (typeof state2 != "object")
+    return state2;
   let newState = {};
-  for (let prop in state) {
-    let val = state[prop];
+  for (let prop in state2) {
+    let val = state2[prop];
     newState[prop] = val instanceof Array ? val.slice() : val;
   }
   return newState;
@@ -28834,12 +33276,12 @@ var StreamLanguage = class _StreamLanguage extends Language {
       if (from != null && from < cx.pos - 1e4)
         from = void 0;
     }
-    let start = findState(this, cx.node.tree, cx.node.from, cx.node.from, from !== null && from !== void 0 ? from : cx.pos), statePos, state;
+    let start = findState(this, cx.node.tree, cx.node.from, cx.node.from, from !== null && from !== void 0 ? from : cx.pos), statePos, state2;
     if (start) {
-      state = start.state;
+      state2 = start.state;
       statePos = start.pos + 1;
     } else {
-      state = this.streamParser.startState(cx.unit);
+      state2 = this.streamParser.startState(cx.unit);
       statePos = cx.node.from;
     }
     if (cx.pos - statePos > 1e4)
@@ -28850,9 +33292,9 @@ var StreamLanguage = class _StreamLanguage extends Language {
         let indentation3 = overrideIndentation ? overrideIndentation(line2.from) : -1;
         let stream2 = new StringStream(line2.text, cx.state.tabSize, cx.unit, indentation3 < 0 ? void 0 : indentation3);
         while (stream2.pos < end - line2.from)
-          readToken(this.streamParser.token, stream2, state);
+          readToken(this.streamParser.token, stream2, state2);
       } else {
-        this.streamParser.blankLine(state, cx.unit);
+        this.streamParser.blankLine(state2, cx.unit);
       }
       if (end == cx.pos)
         break;
@@ -28861,18 +33303,18 @@ var StreamLanguage = class _StreamLanguage extends Language {
     let line = cx.lineAt(cx.pos);
     if (overrideIndentation && from == null)
       IndentedFrom.set(cx.state, line.from);
-    return this.streamParser.indent(state, /^\s*(.*)/.exec(line.text)[1], cx);
+    return this.streamParser.indent(state2, /^\s*(.*)/.exec(line.text)[1], cx);
   }
   get allowsNesting() {
     return false;
   }
 };
-function findState(lang, tree, off, startPos, before) {
-  let state = off >= startPos && off + tree.length <= before && tree.prop(lang.stateAfter);
-  if (state)
-    return { state: lang.streamParser.copyState(state), pos: off + tree.length };
+function findState(lang, tree, off2, startPos, before) {
+  let state2 = off2 >= startPos && off2 + tree.length <= before && tree.prop(lang.stateAfter);
+  if (state2)
+    return { state: lang.streamParser.copyState(state2), pos: off2 + tree.length };
   for (let i2 = tree.children.length - 1; i2 >= 0; i2--) {
-    let child = tree.children[i2], pos2 = off + tree.positions[i2];
+    let child = tree.children[i2], pos2 = off2 + tree.positions[i2];
     let found = child instanceof Tree && pos2 < before && findState(lang, child, pos2, startPos, before);
     if (found)
       return found;
@@ -28917,8 +33359,8 @@ var Parse = class {
     this.rangeIndex = 0;
     this.to = ranges[ranges.length - 1].to;
     let context = ParseContext.get(), from = ranges[0].from;
-    let { state, tree } = findStartInFragments(lang, fragments, from, this.to, context === null || context === void 0 ? void 0 : context.state);
-    this.state = state;
+    let { state: state2, tree } = findStartInFragments(lang, fragments, from, this.to, context === null || context === void 0 ? void 0 : context.state);
+    this.state = state2;
     this.parsedPos = this.chunkStart = from + tree.length;
     for (let i2 = 0; i2 < tree.children.length; i2++) {
       this.chunks.push(tree.children[i2]);
@@ -29055,10 +33497,10 @@ var Parse = class {
     return new Tree(this.lang.topNode, this.chunks, this.chunkPos, this.parsedPos - this.ranges[0].from).balance();
   }
 };
-function readToken(token, stream2, state) {
+function readToken(token, stream2, state2) {
   stream2.start = stream2.pos;
   for (let i2 = 0; i2 < 10; i2++) {
-    let result = token(stream2, state);
+    let result = token(stream2, state2);
     if (stream2.pos > stream2.start)
       return result;
   }
@@ -29168,7 +33610,7 @@ var SearchCursor = class {
   [`.normalize("NFKD")`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/String/normalize)
   (when supported).
   */
-  constructor(text, query, from = 0, to = text.length, normalize, test) {
+  constructor(text, query2, from = 0, to = text.length, normalize, test) {
     this.test = test;
     this.value = { from: 0, to: 0, precise: false };
     this.done = false;
@@ -29178,7 +33620,7 @@ var SearchCursor = class {
     this.iter = text.iterRange(from, to);
     this.bufferStart = from;
     this.normalize = normalize ? (x) => normalize(basicNormalize(x)) : basicNormalize;
-    this.query = this.normalize(query);
+    this.query = this.normalize(query2);
   }
   peek() {
     if (this.bufferPos == this.buffer.length) {
@@ -29274,15 +33716,15 @@ var RegExpCursor = class {
   document. `query` should be the raw pattern (as you'd pass it to
   `new RegExp`).
   */
-  constructor(text, query, options, from = 0, to = text.length) {
+  constructor(text, query2, options, from = 0, to = text.length) {
     this.text = text;
     this.to = to;
     this.curLine = "";
     this.done = false;
     this.value = empty;
-    if (/\\[sWDnr]|\n|\r|\[\^/.test(query))
-      return new MultilineRegExpCursor(text, query, options, from, to);
-    this.re = new RegExp(query, baseFlags + ((options === null || options === void 0 ? void 0 : options.ignoreCase) ? "i" : ""));
+    if (/\\[sWDnr]|\n|\r|\[\^/.test(query2))
+      return new MultilineRegExpCursor(text, query2, options, from, to);
+    this.re = new RegExp(query2, baseFlags + ((options === null || options === void 0 ? void 0 : options.ignoreCase) ? "i" : ""));
     this.test = options === null || options === void 0 ? void 0 : options.test;
     this.iter = text.iter();
     let startLine = text.lineAt(from);
@@ -29312,8 +33754,8 @@ var RegExpCursor = class {
   Move to the next match, if there is one.
   */
   next() {
-    for (let off = this.matchPos - this.curLineStart; ; ) {
-      this.re.lastIndex = off;
+    for (let off2 = this.matchPos - this.curLineStart; ; ) {
+      this.re.lastIndex = off2;
       let match = this.matchPos <= this.to && this.re.exec(this.curLine);
       if (match) {
         let from = this.curLineStart + match.index, to = from + match[0].length;
@@ -29324,10 +33766,10 @@ var RegExpCursor = class {
           this.value = { from, to, precise: true, match };
           return this;
         }
-        off = this.matchPos - this.curLineStart;
+        off2 = this.matchPos - this.curLineStart;
       } else if (this.curLineStart + this.curLine.length < this.to) {
         this.nextLine();
-        off = 0;
+        off2 = 0;
       } else {
         this.done = true;
         return this;
@@ -29344,34 +33786,34 @@ var FlattenedDoc = class _FlattenedDoc {
   get to() {
     return this.from + this.text.length;
   }
-  static get(doc2, from, to) {
-    let cached = flattened.get(doc2);
+  static get(doc3, from, to) {
+    let cached = flattened.get(doc3);
     if (!cached || cached.from >= to || cached.to <= from) {
-      let flat = new _FlattenedDoc(from, doc2.sliceString(from, to));
-      flattened.set(doc2, flat);
+      let flat = new _FlattenedDoc(from, doc3.sliceString(from, to));
+      flattened.set(doc3, flat);
       return flat;
     }
     if (cached.from == from && cached.to == to)
       return cached;
     let { text, from: cachedFrom } = cached;
     if (cachedFrom > from) {
-      text = doc2.sliceString(from, cachedFrom) + text;
+      text = doc3.sliceString(from, cachedFrom) + text;
       cachedFrom = from;
     }
     if (cached.to < to)
-      text += doc2.sliceString(cached.to, to);
-    flattened.set(doc2, new _FlattenedDoc(cachedFrom, text));
+      text += doc3.sliceString(cached.to, to);
+    flattened.set(doc3, new _FlattenedDoc(cachedFrom, text));
     return new _FlattenedDoc(from, text.slice(from - cachedFrom, to - cachedFrom));
   }
 };
 var MultilineRegExpCursor = class {
-  constructor(text, query, options, from, to) {
+  constructor(text, query2, options, from, to) {
     this.text = text;
     this.to = to;
     this.done = false;
     this.value = empty;
     this.matchPos = toCharEnd(text, from);
-    this.re = new RegExp(query, baseFlags + ((options === null || options === void 0 ? void 0 : options.ignoreCase) ? "i" : ""));
+    this.re = new RegExp(query2, baseFlags + ((options === null || options === void 0 ? void 0 : options.ignoreCase) ? "i" : ""));
     this.test = options === null || options === void 0 ? void 0 : options.test;
     this.flat = FlattenedDoc.get(text, from, this.chunkEnd(
       from + 5e3
@@ -29383,10 +33825,10 @@ var MultilineRegExpCursor = class {
   }
   next() {
     for (; ; ) {
-      let off = this.re.lastIndex = this.matchPos - this.flat.from;
+      let off2 = this.re.lastIndex = this.matchPos - this.flat.from;
       let match = this.re.exec(this.flat.text);
-      if (match && !match[0] && match.index == off) {
-        this.re.lastIndex = off + 1;
+      if (match && !match[0] && match.index == off2) {
+        this.re.lastIndex = off2 + 1;
         match = this.re.exec(this.flat.text);
       }
       if (match) {
@@ -29436,14 +33878,14 @@ var gotoLine = (view) => {
       field.select();
     return true;
   }
-  let { state } = view;
-  let line = String(state.doc.lineAt(view.state.selection.main.head).number);
+  let { state: state2 } = view;
+  let line = String(state2.doc.lineAt(view.state.selection.main.head).number);
   let { close, result } = showDialog(view, {
     class: "cm-goto-line",
-    label: state.phrase("Go to line"),
+    label: state2.phrase("Go to line"),
     input: { type: "text", name: "line", value: line },
     focus: true,
-    submitLabel: state.phrase("go")
+    submitLabel: state2.phrase("go")
   });
   result.then((form) => {
     let match = form && /^([+-])?(\d+)?(:\d+)?(%)?$/.exec(form.elements["line"].value);
@@ -29451,19 +33893,19 @@ var gotoLine = (view) => {
       view.dispatch({ effects: close });
       return;
     }
-    let startLine = state.doc.lineAt(state.selection.main.head);
-    let [, sign, ln, cl, percent2] = match;
+    let startLine = state2.doc.lineAt(state2.selection.main.head);
+    let [, sign2, ln, cl, percent2] = match;
     let col = cl ? +cl.slice(1) : 0;
     let line2 = ln ? +ln : startLine.number;
     if (ln && percent2) {
       let pc = line2 / 100;
-      if (sign)
-        pc = pc * (sign == "-" ? -1 : 1) + startLine.number / state.doc.lines;
-      line2 = Math.round(state.doc.lines * pc);
-    } else if (ln && sign) {
-      line2 = line2 * (sign == "-" ? -1 : 1) + startLine.number;
+      if (sign2)
+        pc = pc * (sign2 == "-" ? -1 : 1) + startLine.number / state2.doc.lines;
+      line2 = Math.round(state2.doc.lines * pc);
+    } else if (ln && sign2) {
+      line2 = line2 * (sign2 == "-" ? -1 : 1) + startLine.number;
     }
-    let docLine = state.doc.line(Math.max(1, Math.min(state.doc.lines, line2)));
+    let docLine = state2.doc.line(Math.max(1, Math.min(state2.doc.lines, line2)));
     let selection2 = EditorSelection.cursor(docLine.from + Math.max(0, Math.min(col, docLine.length)));
     view.dispatch({
       effects: [close, EditorView.scrollIntoView(selection2.from, { y: "center" })],
@@ -29495,11 +33937,11 @@ function highlightSelectionMatches(options) {
 }
 var matchDeco = /* @__PURE__ */ Decoration.mark({ class: "cm-selectionMatch" });
 var mainMatchDeco = /* @__PURE__ */ Decoration.mark({ class: "cm-selectionMatch cm-selectionMatch-main" });
-function insideWordBoundaries(check, state, from, to) {
-  return (from == 0 || check(state.sliceDoc(from - 1, from)) != CharCategory.Word) && (to == state.doc.length || check(state.sliceDoc(to, to + 1)) != CharCategory.Word);
+function insideWordBoundaries(check, state2, from, to) {
+  return (from == 0 || check(state2.sliceDoc(from - 1, from)) != CharCategory.Word) && (to == state2.doc.length || check(state2.sliceDoc(to, to + 1)) != CharCategory.Word);
 }
-function insideWord(check, state, from, to) {
-  return check(state.sliceDoc(from, from + 1)) == CharCategory.Word && check(state.sliceDoc(to - 1, to)) == CharCategory.Word;
+function insideWord(check, state2, from, to) {
+  return check(state2.sliceDoc(from, from + 1)) == CharCategory.Word && check(state2.sliceDoc(to - 1, to)) == CharCategory.Word;
 }
 var matchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
   constructor(view) {
@@ -29511,39 +33953,39 @@ var matchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
   }
   getDeco(view) {
     let conf = view.state.facet(highlightConfig);
-    let { state } = view, sel = state.selection;
+    let { state: state2 } = view, sel = state2.selection;
     if (sel.ranges.length > 1)
       return Decoration.none;
-    let range = sel.main, query, check = null;
+    let range = sel.main, query2, check = null;
     if (range.empty) {
       if (!conf.highlightWordAroundCursor)
         return Decoration.none;
-      let word = state.wordAt(range.head);
+      let word = state2.wordAt(range.head);
       if (!word)
         return Decoration.none;
-      check = state.charCategorizer(range.head);
-      query = state.sliceDoc(word.from, word.to);
+      check = state2.charCategorizer(range.head);
+      query2 = state2.sliceDoc(word.from, word.to);
     } else {
       let len = range.to - range.from;
       if (len < conf.minSelectionLength || len > 200)
         return Decoration.none;
       if (conf.wholeWords) {
-        query = state.sliceDoc(range.from, range.to);
-        check = state.charCategorizer(range.head);
-        if (!(insideWordBoundaries(check, state, range.from, range.to) && insideWord(check, state, range.from, range.to)))
+        query2 = state2.sliceDoc(range.from, range.to);
+        check = state2.charCategorizer(range.head);
+        if (!(insideWordBoundaries(check, state2, range.from, range.to) && insideWord(check, state2, range.from, range.to)))
           return Decoration.none;
       } else {
-        query = state.sliceDoc(range.from, range.to);
-        if (!query)
+        query2 = state2.sliceDoc(range.from, range.to);
+        if (!query2)
           return Decoration.none;
       }
     }
     let deco = [];
     for (let part of view.visibleRanges) {
-      let cursor2 = new SearchCursor(state.doc, query, part.from, part.to);
+      let cursor2 = new SearchCursor(state2.doc, query2, part.from, part.to);
       while (!cursor2.next().done) {
         let { from, to } = cursor2.value;
-        if (!check || insideWordBoundaries(check, state, from, to)) {
+        if (!check || insideWordBoundaries(check, state2, from, to)) {
           if (range.empty && from <= range.from && to >= range.to)
             deco.push(mainMatchDeco.range(from, to));
           else if (from >= range.to || to <= range.from)
@@ -29562,29 +34004,29 @@ var defaultTheme = /* @__PURE__ */ EditorView.baseTheme({
   ".cm-selectionMatch": { backgroundColor: "#99ff7780" },
   ".cm-searchMatch .cm-selectionMatch": { backgroundColor: "transparent" }
 });
-var selectWord = ({ state, dispatch }) => {
-  let { selection: selection2 } = state;
-  let newSel = EditorSelection.create(selection2.ranges.map((range) => state.wordAt(range.head) || EditorSelection.cursor(range.head)), selection2.mainIndex);
+var selectWord = ({ state: state2, dispatch }) => {
+  let { selection: selection2 } = state2;
+  let newSel = EditorSelection.create(selection2.ranges.map((range) => state2.wordAt(range.head) || EditorSelection.cursor(range.head)), selection2.mainIndex);
   if (newSel.eq(selection2))
     return false;
-  dispatch(state.update({ selection: newSel }));
+  dispatch(state2.update({ selection: newSel }));
   return true;
 };
-function findNextOccurrence(state, query) {
-  let { main, ranges } = state.selection;
-  let word = state.wordAt(main.head), fullWord = word && word.from == main.from && word.to == main.to;
-  for (let cycled = false, cursor2 = new SearchCursor(state.doc, query, ranges[ranges.length - 1].to); ; ) {
+function findNextOccurrence(state2, query2) {
+  let { main, ranges } = state2.selection;
+  let word = state2.wordAt(main.head), fullWord = word && word.from == main.from && word.to == main.to;
+  for (let cycled = false, cursor2 = new SearchCursor(state2.doc, query2, ranges[ranges.length - 1].to); ; ) {
     cursor2.next();
     if (cursor2.done) {
       if (cycled)
         return null;
-      cursor2 = new SearchCursor(state.doc, query, 0, Math.max(0, ranges[ranges.length - 1].from - 1));
+      cursor2 = new SearchCursor(state2.doc, query2, 0, Math.max(0, ranges[ranges.length - 1].from - 1));
       cycled = true;
     } else {
       if (cycled && ranges.some((r) => r.from == cursor2.value.from))
         continue;
       if (fullWord) {
-        let word2 = state.wordAt(cursor2.value.from);
+        let word2 = state2.wordAt(cursor2.value.from);
         if (!word2 || word2.from != cursor2.value.from || word2.to != cursor2.value.to)
           continue;
       }
@@ -29592,18 +34034,18 @@ function findNextOccurrence(state, query) {
     }
   }
 }
-var selectNextOccurrence = ({ state, dispatch }) => {
-  let { ranges } = state.selection;
+var selectNextOccurrence = ({ state: state2, dispatch }) => {
+  let { ranges } = state2.selection;
   if (ranges.some((sel) => sel.from === sel.to))
-    return selectWord({ state, dispatch });
-  let searchedText = state.sliceDoc(ranges[0].from, ranges[0].to);
-  if (state.selection.ranges.some((r) => state.sliceDoc(r.from, r.to) != searchedText))
+    return selectWord({ state: state2, dispatch });
+  let searchedText = state2.sliceDoc(ranges[0].from, ranges[0].to);
+  if (state2.selection.ranges.some((r) => state2.sliceDoc(r.from, r.to) != searchedText))
     return false;
-  let range = findNextOccurrence(state, searchedText);
+  let range = findNextOccurrence(state2, searchedText);
   if (!range)
     return false;
-  dispatch(state.update({
-    selection: state.selection.addRange(EditorSelection.range(range.from, range.to), false),
+  dispatch(state2.update({
+    selection: state2.selection.addRange(EditorSelection.range(range.from, range.to), false),
     effects: EditorView.scrollIntoView(range.to)
   }));
   return true;
@@ -29643,7 +34085,7 @@ var SearchQuery = class {
   @internal
   */
   unquote(text) {
-    return this.literal ? text : text.replace(/\\([nrt\\])/g, (_, ch) => ch == "n" ? "\n" : ch == "r" ? "\r" : ch == "t" ? "	" : "\\");
+    return this.literal ? text : text.replace(/\\([nrt\\])/g, (_2, ch) => ch == "n" ? "\n" : ch == "r" ? "\r" : ch == "t" ? "	" : "\\");
   }
   /**
   Compare this query to another query.
@@ -29661,8 +34103,8 @@ var SearchQuery = class {
   Get a search cursor for this query, searching through the given
   range in the given state.
   */
-  getCursor(state, from = 0, to) {
-    let st = state.doc ? state : EditorState.create({ doc: state });
+  getCursor(state2, from = 0, to) {
+    let st = state2.doc ? state2 : EditorState.create({ doc: state2 });
     if (to == null)
       to = st.doc.length;
     return this.regexp ? regexpCursor(this, st, from, to) : stringCursor(this, st, from, to);
@@ -29673,27 +34115,27 @@ var QueryType2 = class {
     this.spec = spec;
   }
 };
-function wrapStringTest(test, state, inner) {
+function wrapStringTest(test, state2, inner) {
   return (from, to, buffer, bufferPos) => {
     if (inner && !inner(from, to, buffer, bufferPos))
       return false;
-    let match = from >= bufferPos && to <= bufferPos + buffer.length ? buffer.slice(from - bufferPos, to - bufferPos) : state.doc.sliceString(from, to);
-    return test(match, state, from, to);
+    let match = from >= bufferPos && to <= bufferPos + buffer.length ? buffer.slice(from - bufferPos, to - bufferPos) : state2.doc.sliceString(from, to);
+    return test(match, state2, from, to);
   };
 }
-function stringCursor(spec, state, from, to) {
+function stringCursor(spec, state2, from, to) {
   let test;
   if (spec.wholeWord)
-    test = stringWordTest(state.doc, state.charCategorizer(state.selection.main.head));
+    test = stringWordTest(state2.doc, state2.charCategorizer(state2.selection.main.head));
   if (spec.test)
-    test = wrapStringTest(spec.test, state, test);
-  return new SearchCursor(state.doc, spec.unquoted, from, to, spec.caseSensitive ? void 0 : (x) => x.toLowerCase(), test);
+    test = wrapStringTest(spec.test, state2, test);
+  return new SearchCursor(state2.doc, spec.unquoted, from, to, spec.caseSensitive ? void 0 : (x) => x.toLowerCase(), test);
 }
-function stringWordTest(doc2, categorizer) {
+function stringWordTest(doc3, categorizer) {
   return (from, to, buf, bufPos) => {
     if (bufPos >= from || bufPos + buf.length <= to) {
       bufPos = Math.max(0, from - 2);
-      buf = doc2.sliceString(bufPos, Math.min(doc2.length, to + 2));
+      buf = doc3.sliceString(bufPos, Math.min(doc3.length, to + 2));
     }
     return (categorizer(charBefore(buf, from - bufPos)) != CharCategory.Word || categorizer(charAfter(buf, from - bufPos)) != CharCategory.Word) && (categorizer(charAfter(buf, to - bufPos)) != CharCategory.Word || categorizer(charBefore(buf, to - bufPos)) != CharCategory.Word);
   };
@@ -29702,20 +34144,20 @@ var StringQuery = class extends QueryType2 {
   constructor(spec) {
     super(spec);
   }
-  nextMatch(state, curFrom, curTo) {
-    let cursor2 = stringCursor(this.spec, state, curTo, state.doc.length).nextOverlapping();
+  nextMatch(state2, curFrom, curTo) {
+    let cursor2 = stringCursor(this.spec, state2, curTo, state2.doc.length).nextOverlapping();
     if (cursor2.done) {
-      let end = Math.min(state.doc.length, curFrom + this.spec.unquoted.length);
-      cursor2 = stringCursor(this.spec, state, 0, end).nextOverlapping();
+      let end = Math.min(state2.doc.length, curFrom + this.spec.unquoted.length);
+      cursor2 = stringCursor(this.spec, state2, 0, end).nextOverlapping();
     }
     return cursor2.done || cursor2.value.from == curFrom && cursor2.value.to == curTo ? null : cursor2.value;
   }
   // Searching in reverse is, rather than implementing an inverted search
   // cursor, done by scanning chunk after chunk forward.
-  prevMatchInRange(state, from, to) {
+  prevMatchInRange(state2, from, to) {
     for (let pos2 = to; ; ) {
       let start = Math.max(from, pos2 - 1e4 - this.spec.unquoted.length);
-      let cursor2 = stringCursor(this.spec, state, start, pos2), range = null;
+      let cursor2 = stringCursor(this.spec, state2, start, pos2), range = null;
       while (!cursor2.nextOverlapping().done)
         range = cursor2.value;
       if (range)
@@ -29725,17 +34167,17 @@ var StringQuery = class extends QueryType2 {
       pos2 -= 1e4;
     }
   }
-  prevMatch(state, curFrom, curTo) {
-    let found = this.prevMatchInRange(state, 0, curFrom);
+  prevMatch(state2, curFrom, curTo) {
+    let found = this.prevMatchInRange(state2, 0, curFrom);
     if (!found)
-      found = this.prevMatchInRange(state, Math.max(0, curTo - this.spec.unquoted.length), state.doc.length);
+      found = this.prevMatchInRange(state2, Math.max(0, curTo - this.spec.unquoted.length), state2.doc.length);
     return found && (found.from != curFrom || found.to != curTo) ? found : null;
   }
   getReplacement(_result) {
     return this.spec.unquote(this.spec.replace);
   }
-  matchAll(state, limit) {
-    let cursor2 = stringCursor(this.spec, state, 0, state.doc.length), ranges = [];
+  matchAll(state2, limit) {
+    let cursor2 = stringCursor(this.spec, state2, 0, state2.doc.length), ranges = [];
     while (!cursor2.next().done) {
       if (ranges.length >= limit)
         return null;
@@ -29743,24 +34185,24 @@ var StringQuery = class extends QueryType2 {
     }
     return ranges;
   }
-  highlight(state, from, to, add2) {
-    let cursor2 = stringCursor(this.spec, state, Math.max(0, from - this.spec.unquoted.length), Math.min(to + this.spec.unquoted.length, state.doc.length));
+  highlight(state2, from, to, add2) {
+    let cursor2 = stringCursor(this.spec, state2, Math.max(0, from - this.spec.unquoted.length), Math.min(to + this.spec.unquoted.length, state2.doc.length));
     while (!cursor2.next().done)
       add2(cursor2.value.from, cursor2.value.to);
   }
 };
-function wrapRegexpTest(test, state, inner) {
+function wrapRegexpTest(test, state2, inner) {
   return (from, to, match) => {
-    return (!inner || inner(from, to, match)) && test(match[0], state, from, to);
+    return (!inner || inner(from, to, match)) && test(match[0], state2, from, to);
   };
 }
-function regexpCursor(spec, state, from, to) {
+function regexpCursor(spec, state2, from, to) {
   let test;
   if (spec.wholeWord)
-    test = regexpWordTest(state.charCategorizer(state.selection.main.head));
+    test = regexpWordTest(state2.charCategorizer(state2.selection.main.head));
   if (spec.test)
-    test = wrapRegexpTest(spec.test, state, test);
-  return new RegExpCursor(state.doc, spec.search, { ignoreCase: !spec.caseSensitive, test }, from, to);
+    test = wrapRegexpTest(spec.test, state2, test);
+  return new RegExpCursor(state2.doc, spec.search, { ignoreCase: !spec.caseSensitive, test }, from, to);
 }
 function charBefore(str, index) {
   return str.slice(findClusterBreak2(str, index, false), index);
@@ -29772,20 +34214,20 @@ function regexpWordTest(categorizer) {
   return (_from, _to, match) => !match[0].length || (categorizer(charBefore(match.input, match.index)) != CharCategory.Word || categorizer(charAfter(match.input, match.index)) != CharCategory.Word) && (categorizer(charAfter(match.input, match.index + match[0].length)) != CharCategory.Word || categorizer(charBefore(match.input, match.index + match[0].length)) != CharCategory.Word);
 }
 var RegExpQuery = class extends QueryType2 {
-  nextMatch(state, curFrom, curTo) {
-    let cursor2 = regexpCursor(this.spec, state, curTo, state.doc.length).next();
+  nextMatch(state2, curFrom, curTo) {
+    let cursor2 = regexpCursor(this.spec, state2, curTo, state2.doc.length).next();
     if (cursor2.done)
-      cursor2 = regexpCursor(this.spec, state, 0, curFrom).next();
+      cursor2 = regexpCursor(this.spec, state2, 0, curFrom).next();
     return cursor2.done ? null : cursor2.value;
   }
-  prevMatchInRange(state, from, to) {
+  prevMatchInRange(state2, from, to) {
     for (let size = 1; ; size++) {
       let start = Math.max(
         from,
         to - size * 1e4
         /* FindPrev.ChunkSize */
       );
-      let cursor2 = regexpCursor(this.spec, state, start, to), range = null;
+      let cursor2 = regexpCursor(this.spec, state2, start, to), range = null;
       while (!cursor2.next().done)
         range = cursor2.value;
       if (range && (start == from || range.from > start + 10))
@@ -29794,8 +34236,8 @@ var RegExpQuery = class extends QueryType2 {
         return null;
     }
   }
-  prevMatch(state, curFrom, curTo) {
-    return this.prevMatchInRange(state, 0, curFrom) || this.prevMatchInRange(state, curTo, state.doc.length);
+  prevMatch(state2, curFrom, curTo) {
+    return this.prevMatchInRange(state2, 0, curFrom) || this.prevMatchInRange(state2, curTo, state2.doc.length);
   }
   getReplacement(result) {
     return this.spec.unquote(this.spec.replace).replace(/\$([$&]|\d+)/g, (m, i2) => {
@@ -29811,8 +34253,8 @@ var RegExpQuery = class extends QueryType2 {
       return m;
     });
   }
-  matchAll(state, limit) {
-    let cursor2 = regexpCursor(this.spec, state, 0, state.doc.length), ranges = [];
+  matchAll(state2, limit) {
+    let cursor2 = regexpCursor(this.spec, state2, 0, state2.doc.length), ranges = [];
     while (!cursor2.next().done) {
       if (ranges.length >= limit)
         return null;
@@ -29820,12 +34262,12 @@ var RegExpQuery = class extends QueryType2 {
     }
     return ranges;
   }
-  highlight(state, from, to, add2) {
-    let cursor2 = regexpCursor(this.spec, state, Math.max(
+  highlight(state2, from, to, add2) {
+    let cursor2 = regexpCursor(this.spec, state2, Math.max(
       0,
       from - 250
       /* RegExp.HighlightMargin */
-    ), Math.min(to + 250, state.doc.length));
+    ), Math.min(to + 250, state2.doc.length));
     while (!cursor2.next().done)
       add2(cursor2.value.from, cursor2.value.to);
   }
@@ -29833,8 +34275,8 @@ var RegExpQuery = class extends QueryType2 {
 var setSearchQuery = /* @__PURE__ */ StateEffect.define();
 var togglePanel = /* @__PURE__ */ StateEffect.define();
 var searchState = /* @__PURE__ */ StateField.define({
-  create(state) {
-    return new SearchState(defaultQuery(state).create(), null);
+  create(state2) {
+    return new SearchState(defaultQuery(state2).create(), null);
   },
   update(value, tr) {
     for (let effect of tr.effects) {
@@ -29848,8 +34290,8 @@ var searchState = /* @__PURE__ */ StateField.define({
   provide: (f) => showPanel.from(f, (val) => val.panel)
 });
 var SearchState = class {
-  constructor(query, panel) {
-    this.query = query;
+  constructor(query2, panel) {
+    this.query = query2;
     this.panel = panel;
   }
 };
@@ -29861,12 +34303,12 @@ var searchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
     this.decorations = this.highlight(view.state.field(searchState));
   }
   update(update) {
-    let state = update.state.field(searchState);
-    if (state != update.startState.field(searchState) || update.docChanged || update.selectionSet || update.viewportChanged)
-      this.decorations = this.highlight(state);
+    let state2 = update.state.field(searchState);
+    if (state2 != update.startState.field(searchState) || update.docChanged || update.selectionSet || update.viewportChanged)
+      this.decorations = this.highlight(state2);
   }
-  highlight({ query, panel }) {
-    if (!panel || !query.spec.valid)
+  highlight({ query: query2, panel }) {
+    if (!panel || !query2.spec.valid)
       return Decoration.none;
     let { view } = this;
     let builder = new RangeSetBuilder();
@@ -29874,7 +34316,7 @@ var searchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
       let { from, to } = ranges[i2];
       while (i2 < l - 1 && to > ranges[i2 + 1].from - 2 * 250)
         to = ranges[++i2].to;
-      query.highlight(view.state, from, to, (from2, to2) => {
+      query2.highlight(view.state, from, to, (from2, to2) => {
         let selected = view.state.selection.ranges.some((r) => r.from == from2 && r.to == to2);
         builder.add(from2, to2, selected ? selectedMatchMark : matchMark);
       });
@@ -29886,13 +34328,13 @@ var searchHighlighter = /* @__PURE__ */ ViewPlugin.fromClass(class {
 });
 function searchCommand(f) {
   return (view) => {
-    let state = view.state.field(searchState, false);
-    return state && state.query.spec.valid ? f(view, state) : openSearchPanel(view);
+    let state2 = view.state.field(searchState, false);
+    return state2 && state2.query.spec.valid ? f(view, state2) : openSearchPanel(view);
   };
 }
-var findNext = /* @__PURE__ */ searchCommand((view, { query }) => {
+var findNext = /* @__PURE__ */ searchCommand((view, { query: query2 }) => {
   let { to } = view.state.selection.main;
-  let next = query.nextMatch(view.state, to, to);
+  let next = query2.nextMatch(view.state, to, to);
   if (!next)
     return false;
   let selection2 = EditorSelection.single(next.from, next.to);
@@ -29905,9 +34347,9 @@ var findNext = /* @__PURE__ */ searchCommand((view, { query }) => {
   selectSearchInput(view);
   return true;
 });
-var findPrevious = /* @__PURE__ */ searchCommand((view, { query }) => {
-  let { state } = view, { from } = state.selection.main;
-  let prev = query.prevMatch(state, from, from);
+var findPrevious = /* @__PURE__ */ searchCommand((view, { query: query2 }) => {
+  let { state: state2 } = view, { from } = state2.selection.main;
+  let prev = query2.prevMatch(state2, from, from);
   if (!prev)
     return false;
   let selection2 = EditorSelection.single(prev.from, prev.to);
@@ -29920,8 +34362,8 @@ var findPrevious = /* @__PURE__ */ searchCommand((view, { query }) => {
   selectSearchInput(view);
   return true;
 });
-var selectMatches = /* @__PURE__ */ searchCommand((view, { query }) => {
-  let ranges = query.matchAll(view.state, 1e3);
+var selectMatches = /* @__PURE__ */ searchCommand((view, { query: query2 }) => {
+  let ranges = query2.matchAll(view.state, 1e3);
   if (!ranges || !ranges.length)
     return false;
   view.dispatch({
@@ -29930,48 +34372,48 @@ var selectMatches = /* @__PURE__ */ searchCommand((view, { query }) => {
   });
   return true;
 });
-var selectSelectionMatches = ({ state, dispatch }) => {
-  let sel = state.selection;
+var selectSelectionMatches = ({ state: state2, dispatch }) => {
+  let sel = state2.selection;
   if (sel.ranges.length > 1 || sel.main.empty)
     return false;
   let { from, to } = sel.main;
   let ranges = [], main = 0;
-  for (let cur = new SearchCursor(state.doc, state.sliceDoc(from, to)); !cur.next().done; ) {
+  for (let cur = new SearchCursor(state2.doc, state2.sliceDoc(from, to)); !cur.next().done; ) {
     if (ranges.length > 1e3)
       return false;
     if (cur.value.from == from)
       main = ranges.length;
     ranges.push(EditorSelection.range(cur.value.from, cur.value.to));
   }
-  dispatch(state.update({
+  dispatch(state2.update({
     selection: EditorSelection.create(ranges, main),
     userEvent: "select.search.matches"
   }));
   return true;
 };
-var replaceNext = /* @__PURE__ */ searchCommand((view, { query }) => {
-  let { state } = view, { from, to } = state.selection.main;
-  if (state.readOnly)
+var replaceNext = /* @__PURE__ */ searchCommand((view, { query: query2 }) => {
+  let { state: state2 } = view, { from, to } = state2.selection.main;
+  if (state2.readOnly)
     return false;
-  let match = query.nextMatch(state, from, from);
+  let match = query2.nextMatch(state2, from, from);
   if (!match)
     return false;
   let next = match;
   let changes = [], selection2, replacement;
   let effects = [];
   if (!next.precise) {
-    next = query.nextMatch(state, next.from, next.to);
+    next = query2.nextMatch(state2, next.from, next.to);
   } else if (next.from == from && next.to == to) {
-    replacement = state.toText(query.getReplacement(next));
+    replacement = state2.toText(query2.getReplacement(next));
     changes.push({ from: next.from, to: next.to, insert: replacement });
-    next = query.nextMatch(state, next.from, next.to);
-    effects.push(EditorView.announce.of(state.phrase("replaced match on line $", state.doc.lineAt(from).number) + "."));
+    next = query2.nextMatch(state2, next.from, next.to);
+    effects.push(EditorView.announce.of(state2.phrase("replaced match on line $", state2.doc.lineAt(from).number) + "."));
   }
   let changeSet = view.state.changes(changes);
   if (next) {
     selection2 = EditorSelection.single(next.from, next.to).map(changeSet);
     effects.push(announceMatch(view, next));
-    effects.push(state.facet(searchConfigFacet).scrollToMatch(selection2.main, view));
+    effects.push(state2.facet(searchConfigFacet).scrollToMatch(selection2.main, view));
   }
   view.dispatch({
     changes: changeSet,
@@ -29981,14 +34423,14 @@ var replaceNext = /* @__PURE__ */ searchCommand((view, { query }) => {
   });
   return true;
 });
-var replaceAll = /* @__PURE__ */ searchCommand((view, { query }) => {
+var replaceAll = /* @__PURE__ */ searchCommand((view, { query: query2 }) => {
   if (view.state.readOnly)
     return false;
   let changes = [];
-  for (let match of query.matchAll(view.state, 1e9)) {
+  for (let match of query2.matchAll(view.state, 1e9)) {
     let { from, to, precise } = match;
     if (precise)
-      changes.push({ from, to, insert: query.getReplacement(match) });
+      changes.push({ from, to, insert: query2.getReplacement(match) });
   }
   if (!changes.length)
     return false;
@@ -30003,13 +34445,13 @@ var replaceAll = /* @__PURE__ */ searchCommand((view, { query }) => {
 function createSearchPanel(view) {
   return view.state.facet(searchConfigFacet).createPanel(view);
 }
-function defaultQuery(state, fallback2) {
+function defaultQuery(state2, fallback2) {
   var _a2, _b2, _c, _d, _e2;
-  let sel = state.selection.main;
-  let selText = sel.empty || sel.to > sel.from + 100 ? "" : state.sliceDoc(sel.from, sel.to);
+  let sel = state2.selection.main;
+  let selText = sel.empty || sel.to > sel.from + 100 ? "" : state2.sliceDoc(sel.from, sel.to);
   if (fallback2 && !selText)
     return fallback2;
-  let config = state.facet(searchConfigFacet);
+  let config = state2.facet(searchConfigFacet);
   return new SearchQuery({
     search: ((_a2 = fallback2 === null || fallback2 === void 0 ? void 0 : fallback2.literal) !== null && _a2 !== void 0 ? _a2 : config.literal) ? selText : selText.replace(/\n/g, "\\n"),
     caseSensitive: (_b2 = fallback2 === null || fallback2 === void 0 ? void 0 : fallback2.caseSensitive) !== null && _b2 !== void 0 ? _b2 : config.caseSensitive,
@@ -30028,27 +34470,27 @@ function selectSearchInput(view) {
     input.select();
 }
 var openSearchPanel = (view) => {
-  let state = view.state.field(searchState, false);
-  if (state && state.panel) {
+  let state2 = view.state.field(searchState, false);
+  if (state2 && state2.panel) {
     let searchInput = getSearchInput(view);
     if (searchInput && searchInput != view.root.activeElement) {
-      let query = defaultQuery(view.state, state.query.spec);
-      if (query.valid)
-        view.dispatch({ effects: setSearchQuery.of(query) });
+      let query2 = defaultQuery(view.state, state2.query.spec);
+      if (query2.valid)
+        view.dispatch({ effects: setSearchQuery.of(query2) });
       searchInput.focus();
       searchInput.select();
     }
   } else {
     view.dispatch({ effects: [
       togglePanel.of(true),
-      state ? setSearchQuery.of(defaultQuery(view.state, state.query.spec)) : StateEffect.appendConfig.of(searchExtensions)
+      state2 ? setSearchQuery.of(defaultQuery(view.state, state2.query.spec)) : StateEffect.appendConfig.of(searchExtensions)
     ] });
   }
   return true;
 };
 var closeSearchPanel = (view) => {
-  let state = view.state.field(searchState, false);
-  if (!state || !state.panel)
+  let state2 = view.state.field(searchState, false);
+  if (!state2 || !state2.panel)
     return false;
   let panel = getPanel(view, createSearchPanel);
   if (panel && panel.dom.contains(view.root.activeElement))
@@ -30068,10 +34510,10 @@ var searchKeymap = [
 var SearchPanel = class {
   constructor(view) {
     this.view = view;
-    let query = this.query = view.state.field(searchState).query.spec;
+    let query2 = this.query = view.state.field(searchState).query.spec;
     this.commit = this.commit.bind(this);
     this.searchField = crelt("input", {
-      value: query.search,
+      value: query2.search,
       placeholder: phrase(view, "Find"),
       "aria-label": phrase(view, "Find"),
       class: "cm-textfield",
@@ -30082,7 +34524,7 @@ var SearchPanel = class {
       onkeyup: this.commit
     });
     this.replaceField = crelt("input", {
-      value: query.replace,
+      value: query2.replace,
       placeholder: phrase(view, "Replace"),
       "aria-label": phrase(view, "Replace"),
       class: "cm-textfield",
@@ -30095,21 +34537,21 @@ var SearchPanel = class {
       type: "checkbox",
       name: "case",
       form: "",
-      checked: query.caseSensitive,
+      checked: query2.caseSensitive,
       onchange: this.commit
     });
     this.reField = crelt("input", {
       type: "checkbox",
       name: "re",
       form: "",
-      checked: query.regexp,
+      checked: query2.regexp,
       onchange: this.commit
     });
     this.wordField = crelt("input", {
       type: "checkbox",
       name: "word",
       form: "",
-      checked: query.wholeWord,
+      checked: query2.wholeWord,
       onchange: this.commit
     });
     function button(name2, onclick, content2) {
@@ -30138,16 +34580,16 @@ var SearchPanel = class {
     ]);
   }
   commit() {
-    let query = new SearchQuery({
+    let query2 = new SearchQuery({
       search: this.searchField.value,
       caseSensitive: this.caseField.checked,
       regexp: this.reField.checked,
       wholeWord: this.wordField.checked,
       replace: this.replaceField.value
     });
-    if (!query.eq(this.query)) {
-      this.query = query;
-      this.view.dispatch({ effects: setSearchQuery.of(query) });
+    if (!query2.eq(this.query)) {
+      this.query = query2;
+      this.view.dispatch({ effects: setSearchQuery.of(query2) });
     }
   }
   keydown(e) {
@@ -30168,13 +34610,13 @@ var SearchPanel = class {
           this.setQuery(effect.value);
       }
   }
-  setQuery(query) {
-    this.query = query;
-    this.searchField.value = query.search;
-    this.replaceField.value = query.replace;
-    this.caseField.checked = query.caseSensitive;
-    this.reField.checked = query.regexp;
-    this.wordField.checked = query.wholeWord;
+  setQuery(query2) {
+    this.query = query2;
+    this.searchField.value = query2.search;
+    this.replaceField.value = query2.replace;
+    this.caseField.checked = query2.caseSensitive;
+    this.reField.checked = query2.regexp;
+    this.wordField.checked = query2.wholeWord;
   }
   mount() {
     this.searchField.select();
@@ -30249,17 +34691,17 @@ var searchExtensions = [
 
 // node_modules/@codemirror/commands/dist/index.js
 var toggleComment = (target) => {
-  let { state } = target, line = state.doc.lineAt(state.selection.main.from), config = getConfig(target.state, line.from);
+  let { state: state2 } = target, line = state2.doc.lineAt(state2.selection.main.from), config = getConfig(target.state, line.from);
   return config.line ? toggleLineComment(target) : config.block ? toggleBlockCommentByLine(target) : false;
 };
 function command(f, option) {
-  return ({ state, dispatch }) => {
-    if (state.readOnly)
+  return ({ state: state2, dispatch }) => {
+    if (state2.readOnly)
       return false;
-    let tr = f(option, state);
+    let tr = f(option, state2);
     if (!tr)
       return false;
-    dispatch(state.update(tr));
+    dispatch(state2.update(tr));
     return true;
   };
 }
@@ -30278,14 +34720,14 @@ var toggleBlockCommentByLine = /* @__PURE__ */ command(
   0
   /* CommentOption.Toggle */
 );
-function getConfig(state, pos2) {
-  let data2 = state.languageDataAt("commentTokens", pos2, 1);
+function getConfig(state2, pos2) {
+  let data2 = state2.languageDataAt("commentTokens", pos2, 1);
   return data2.length ? data2[0] : {};
 }
 var SearchMargin = 50;
-function findBlockComment(state, { open, close }, from, to) {
-  let textBefore = state.sliceDoc(from - SearchMargin, from);
-  let textAfter = state.sliceDoc(to, to + SearchMargin);
+function findBlockComment(state2, { open, close }, from, to) {
+  let textBefore = state2.sliceDoc(from - SearchMargin, from);
+  let textAfter = state2.sliceDoc(to, to + SearchMargin);
   let spaceBefore = /\s*$/.exec(textBefore)[0].length, spaceAfter = /^\s*/.exec(textAfter)[0].length;
   let beforeOff = textBefore.length - spaceBefore;
   if (textBefore.slice(beforeOff - open.length, beforeOff) == open && textAfter.slice(spaceAfter, spaceAfter + close.length) == close) {
@@ -30296,10 +34738,10 @@ function findBlockComment(state, { open, close }, from, to) {
   }
   let startText, endText;
   if (to - from <= 2 * SearchMargin) {
-    startText = endText = state.sliceDoc(from, to);
+    startText = endText = state2.sliceDoc(from, to);
   } else {
-    startText = state.sliceDoc(from, from + SearchMargin);
-    endText = state.sliceDoc(to - SearchMargin, to);
+    startText = state2.sliceDoc(from, from + SearchMargin);
+    endText = state2.sliceDoc(to - SearchMargin, to);
   }
   let startSpace = /^\s*/.exec(startText)[0].length, endSpace = /\s*$/.exec(endText)[0].length;
   let endOff = endText.length - endSpace - close.length;
@@ -30317,13 +34759,13 @@ function findBlockComment(state, { open, close }, from, to) {
   }
   return null;
 }
-function selectedLineRanges(state) {
+function selectedLineRanges(state2) {
   let ranges = [];
-  for (let r of state.selection.ranges) {
-    let fromLine = state.doc.lineAt(r.from);
-    let toLine = r.to <= fromLine.to ? fromLine : state.doc.lineAt(r.to);
+  for (let r of state2.selection.ranges) {
+    let fromLine = state2.doc.lineAt(r.from);
+    let toLine = r.to <= fromLine.to ? fromLine : state2.doc.lineAt(r.to);
     if (toLine.from > fromLine.from && toLine.from == r.to)
-      toLine = r.to == fromLine.to + 1 ? fromLine : state.doc.lineAt(r.to - 1);
+      toLine = r.to == fromLine.to + 1 ? fromLine : state2.doc.lineAt(r.to - 1);
     let last2 = ranges.length - 1;
     if (last2 >= 0 && ranges[last2].to > fromLine.from)
       ranges[last2].to = toLine.to;
@@ -30332,13 +34774,13 @@ function selectedLineRanges(state) {
   }
   return ranges;
 }
-function changeBlockComment(option, state, ranges = state.selection.ranges) {
-  let tokens = ranges.map((r) => getConfig(state, r.from).block);
+function changeBlockComment(option, state2, ranges = state2.selection.ranges) {
+  let tokens = ranges.map((r) => getConfig(state2, r.from).block);
   if (!tokens.every((c) => c))
     return null;
-  let comments = ranges.map((r, i2) => findBlockComment(state, tokens[i2], r.from, r.to));
+  let comments = ranges.map((r, i2) => findBlockComment(state2, tokens[i2], r.from, r.to));
   if (option != 2 && !comments.every((c) => c)) {
-    return { changes: state.changes(ranges.map((range, i2) => {
+    return { changes: state2.changes(ranges.map((range, i2) => {
       if (comments[i2])
         return [];
       return [{ from: range.from, insert: tokens[i2].open + " " }, { from: range.to, insert: " " + tokens[i2].close }];
@@ -30354,15 +34796,15 @@ function changeBlockComment(option, state, ranges = state.selection.ranges) {
   }
   return null;
 }
-function changeLineComment(option, state, ranges = state.selection.ranges) {
+function changeLineComment(option, state2, ranges = state2.selection.ranges) {
   let lines2 = [];
   let prevLine = -1;
   ranges: for (let { from, to } of ranges) {
     let startI = lines2.length, minIndent = 1e9, token;
     for (let pos2 = from; pos2 <= to; ) {
-      let line = state.doc.lineAt(pos2);
+      let line = state2.doc.lineAt(pos2);
       if (token == void 0) {
-        token = getConfig(state, line.from).line;
+        token = getConfig(state2, line.from).line;
         if (!token)
           continue ranges;
       }
@@ -30390,8 +34832,8 @@ function changeLineComment(option, state, ranges = state.selection.ranges) {
     for (let { line, token, indent: indent2, empty: empty2, single } of lines2)
       if (single || !empty2)
         changes.push({ from: line.from + indent2, insert: token + " " });
-    let changeSet = state.changes(changes);
-    return { changes: changeSet, selection: state.selection.map(changeSet, 1) };
+    let changeSet = state2.changes(changes);
+    return { changes: changeSet, selection: state2.selection.map(changeSet, 1) };
   } else if (option != 1 && lines2.some((l) => l.comment >= 0)) {
     let changes = [];
     for (let { line, comment: comment2, token } of lines2)
@@ -30425,12 +34867,12 @@ var historyField_ = /* @__PURE__ */ StateField.define({
   create() {
     return HistoryState.empty;
   },
-  update(state, tr) {
+  update(state2, tr) {
     let config = tr.state.facet(historyConfig);
     let fromHist = tr.annotation(fromHistory);
     if (fromHist) {
       let item = HistEvent.fromTransaction(tr, fromHist.selection), from = fromHist.side;
-      let other = from == 0 ? state.undone : state.done;
+      let other = from == 0 ? state2.undone : state2.done;
       if (item)
         other = updateBranch(other, other.length, config.minDepth, item);
       else
@@ -30439,18 +34881,18 @@ var historyField_ = /* @__PURE__ */ StateField.define({
     }
     let isolate = tr.annotation(isolateHistory);
     if (isolate == "full" || isolate == "before")
-      state = state.isolate();
+      state2 = state2.isolate();
     if (tr.annotation(Transaction.addToHistory) === false)
-      return !tr.changes.empty ? state.addMapping(tr.changes.desc) : state;
+      return !tr.changes.empty ? state2.addMapping(tr.changes.desc) : state2;
     let event = HistEvent.fromTransaction(tr);
     let time = tr.annotation(Transaction.time), userEvent = tr.annotation(Transaction.userEvent);
     if (event)
-      state = state.addChanges(event, time, userEvent, config, tr);
+      state2 = state2.addChanges(event, time, userEvent, config, tr);
     else if (tr.selection)
-      state = state.addSelection(tr.startState.selection, time, userEvent, config.newGroupDelay);
+      state2 = state2.addSelection(tr.startState.selection, time, userEvent, config.newGroupDelay);
     if (isolate == "full" || isolate == "after")
-      state = state.isolate();
-    return state;
+      state2 = state2.isolate();
+    return state2;
   },
   toJSON(value) {
     return { done: value.done.map((e) => e.toJSON()), undone: value.undone.map((e) => e.toJSON()) };
@@ -30475,13 +34917,13 @@ function history(config = {}) {
   ];
 }
 function cmd(side, selection2) {
-  return function({ state, dispatch }) {
-    if (!selection2 && state.readOnly)
+  return function({ state: state2, dispatch }) {
+    if (!selection2 && state2.readOnly)
       return false;
-    let historyState = state.field(historyField_, false);
+    let historyState = state2.field(historyField_, false);
     if (!historyState)
       return false;
-    let tr = historyState.pop(side, state, selection2);
+    let tr = historyState.pop(side, state2, selection2);
     if (!tr)
       return false;
     dispatch(tr);
@@ -30633,13 +35075,13 @@ var HistoryState = class _HistoryState {
   addMapping(mapping) {
     return new _HistoryState(addMappingToBranch(this.done, mapping), addMappingToBranch(this.undone, mapping), this.prevTime, this.prevUserEvent);
   }
-  pop(side, state, onlySelection) {
+  pop(side, state2, onlySelection) {
     let branch = side == 0 ? this.done : this.undone;
     if (branch.length == 0)
       return null;
-    let event = branch[branch.length - 1], selection2 = event.selectionsAfter[0] || (event.startSelection ? event.startSelection.map(event.changes.invertedDesc, 1) : state.selection);
+    let event = branch[branch.length - 1], selection2 = event.selectionsAfter[0] || (event.startSelection ? event.startSelection.map(event.changes.invertedDesc, 1) : state2.selection);
     if (onlySelection && event.selectionsAfter.length) {
-      return state.update({
+      return state2.update({
         selection: event.selectionsAfter[event.selectionsAfter.length - 1],
         annotations: fromHistory.of({ side, rest: popSelection(branch), selection: selection2 }),
         userEvent: side == 0 ? "select.undo" : "select.redo",
@@ -30651,7 +35093,7 @@ var HistoryState = class _HistoryState {
       let rest = branch.length == 1 ? none2 : branch.slice(0, branch.length - 1);
       if (event.mapped)
         rest = addMappingToBranch(rest, event.mapped);
-      return state.update({
+      return state2.update({
         changes: event.changes,
         selection: event.startSelection,
         effects: event.effects,
@@ -30674,14 +35116,14 @@ var historyKeymap = [
 function updateSel(sel, by) {
   return EditorSelection.create(sel.ranges.map(by), sel.mainIndex);
 }
-function setSel(state, selection2) {
-  return state.update({ selection: selection2, scrollIntoView: true, userEvent: "select" });
+function setSel(state2, selection2) {
+  return state2.update({ selection: selection2, scrollIntoView: true, userEvent: "select" });
 }
-function moveSel({ state, dispatch }, how) {
-  let selection2 = updateSel(state.selection, how);
-  if (selection2.eq(state.selection, true))
+function moveSel({ state: state2, dispatch }, how) {
+  let selection2 = updateSel(state2.selection, how);
+  if (selection2.eq(state2.selection, true))
     return false;
-  dispatch(setSel(state, selection2));
+  dispatch(setSel(state2, selection2));
   return true;
 }
 function rangeEnd(range, forward) {
@@ -30701,26 +35143,26 @@ function cursorByGroup(view, forward) {
 var cursorGroupLeft = (view) => cursorByGroup(view, !ltrAtCursor(view));
 var cursorGroupRight = (view) => cursorByGroup(view, ltrAtCursor(view));
 var segmenter = typeof Intl != "undefined" && Intl.Segmenter ? /* @__PURE__ */ new Intl.Segmenter(void 0, { granularity: "word" }) : null;
-function interestingNode(state, node, bracketProp) {
+function interestingNode(state2, node, bracketProp) {
   if (node.type.prop(bracketProp))
     return true;
   let len = node.to - node.from;
-  return len && (len > 2 || /[^\s,.;:]/.test(state.sliceDoc(node.from, node.to))) || node.firstChild;
+  return len && (len > 2 || /[^\s,.;:]/.test(state2.sliceDoc(node.from, node.to))) || node.firstChild;
 }
-function moveBySyntax(state, start, forward) {
-  let pos2 = syntaxTree(state).resolveInner(start.head);
+function moveBySyntax(state2, start, forward) {
+  let pos2 = syntaxTree(state2).resolveInner(start.head);
   let bracketProp = forward ? NodeProp.closedBy : NodeProp.openedBy;
   for (let at = start.head; ; ) {
     let next = forward ? pos2.childAfter(at) : pos2.childBefore(at);
     if (!next)
       break;
-    if (interestingNode(state, next, bracketProp))
+    if (interestingNode(state2, next, bracketProp))
       pos2 = next;
     else
       at = forward ? next.to : next.from;
   }
   let bracket2 = pos2.type.prop(bracketProp), match, newPos;
-  if (bracket2 && (match = forward ? matchBrackets(state, pos2.from, 1) : matchBrackets(state, pos2.to, -1)) && match.matched)
+  if (bracket2 && (match = forward ? matchBrackets(state2, pos2.from, 1) : matchBrackets(state2, pos2.to, -1)) && match.matched)
     newPos = forward ? match.end.to : match.end.from;
   else
     newPos = forward ? pos2.to : pos2.from;
@@ -30762,20 +35204,20 @@ function pageInfo(view) {
 }
 function cursorByPage(view, forward) {
   let page = pageInfo(view);
-  let { state } = view, selection2 = updateSel(state.selection, (range) => {
+  let { state: state2 } = view, selection2 = updateSel(state2.selection, (range) => {
     return range.empty ? view.moveVertically(range, forward, page.height) : rangeEnd(range, forward);
   });
-  if (selection2.eq(state.selection))
+  if (selection2.eq(state2.selection))
     return false;
   let effect;
   if (page.selfScroll) {
-    let startPos = view.coordsAtPos(state.selection.main.head);
+    let startPos = view.coordsAtPos(state2.selection.main.head);
     let scrollRect = view.scrollDOM.getBoundingClientRect();
     let scrollTop = scrollRect.top + page.marginTop, scrollBottom = scrollRect.bottom - page.marginBottom;
     if (startPos && startPos.top > scrollTop && startPos.bottom < scrollBottom)
       effect = EditorView.scrollIntoView(selection2.main.head, { y: "start", yMargin: startPos.top - scrollTop });
   }
-  view.dispatch(setSel(state, selection2), { effects: effect });
+  view.dispatch(setSel(state2, selection2), { effects: effect });
   return true;
 }
 var cursorPageUp = (view) => cursorByPage(view, false);
@@ -30797,9 +35239,9 @@ var cursorLineBoundaryLeft = (view) => moveSel(view, (range) => moveByLineBounda
 var cursorLineBoundaryRight = (view) => moveSel(view, (range) => moveByLineBoundary(view, range, ltrAtCursor(view)));
 var cursorLineStart = (view) => moveSel(view, (range) => view.moveToLineBoundary(range, false, false));
 var cursorLineEnd = (view) => moveSel(view, (range) => view.moveToLineBoundary(range, true, false));
-function toMatchingBracket(state, dispatch, extend2) {
-  let found = false, selection2 = updateSel(state.selection, (range) => {
-    let matching = matchBrackets(state, range.head, -1) || matchBrackets(state, range.head, 1) || range.head > 0 && matchBrackets(state, range.head - 1, 1) || range.head < state.doc.length && matchBrackets(state, range.head + 1, -1);
+function toMatchingBracket(state2, dispatch, extend2) {
+  let found = false, selection2 = updateSel(state2.selection, (range) => {
+    let matching = matchBrackets(state2, range.head, -1) || matchBrackets(state2, range.head, 1) || range.head > 0 && matchBrackets(state2, range.head - 1, 1) || range.head < state2.doc.length && matchBrackets(state2, range.head + 1, -1);
     if (!matching || !matching.end)
       return range;
     found = true;
@@ -30808,10 +35250,10 @@ function toMatchingBracket(state, dispatch, extend2) {
   });
   if (!found)
     return false;
-  dispatch(setSel(state, selection2));
+  dispatch(setSel(state2, selection2));
   return true;
 }
-var cursorMatchingBracket = ({ state, dispatch }) => toMatchingBracket(state, dispatch, false);
+var cursorMatchingBracket = ({ state: state2, dispatch }) => toMatchingBracket(state2, dispatch, false);
 function extendSel(target, forward, how) {
   let selection2 = updateSel(target.state.selection, (range) => {
     if (range.undirectional && range.head >= range.anchor != forward)
@@ -30864,34 +35306,34 @@ var selectLineBoundaryRight = (view) => {
 };
 var selectLineStart = (view) => extendSel(view, false, (range) => EditorSelection.cursor(view.lineBlockAt(range.head).from));
 var selectLineEnd = (view) => extendSel(view, true, (range) => EditorSelection.cursor(view.lineBlockAt(range.head).to));
-var cursorDocStart = ({ state, dispatch }) => {
-  dispatch(setSel(state, { anchor: 0 }));
+var cursorDocStart = ({ state: state2, dispatch }) => {
+  dispatch(setSel(state2, { anchor: 0 }));
   return true;
 };
-var cursorDocEnd = ({ state, dispatch }) => {
-  dispatch(setSel(state, { anchor: state.doc.length }));
+var cursorDocEnd = ({ state: state2, dispatch }) => {
+  dispatch(setSel(state2, { anchor: state2.doc.length }));
   return true;
 };
-var selectDocStart = ({ state, dispatch }) => {
-  dispatch(setSel(state, { anchor: state.selection.main.anchor, head: 0 }));
+var selectDocStart = ({ state: state2, dispatch }) => {
+  dispatch(setSel(state2, { anchor: state2.selection.main.anchor, head: 0 }));
   return true;
 };
-var selectDocEnd = ({ state, dispatch }) => {
-  dispatch(setSel(state, { anchor: state.selection.main.anchor, head: state.doc.length }));
+var selectDocEnd = ({ state: state2, dispatch }) => {
+  dispatch(setSel(state2, { anchor: state2.selection.main.anchor, head: state2.doc.length }));
   return true;
 };
-var selectAll = ({ state, dispatch }) => {
-  dispatch(state.update({ selection: { anchor: 0, head: state.doc.length }, userEvent: "select" }));
+var selectAll = ({ state: state2, dispatch }) => {
+  dispatch(state2.update({ selection: { anchor: 0, head: state2.doc.length }, userEvent: "select" }));
   return true;
 };
-var selectLine = ({ state, dispatch }) => {
-  let ranges = selectedLineBlocks(state).map(({ from, to }) => EditorSelection.undirectionalRange(from, Math.min(to + 1, state.doc.length)));
-  dispatch(state.update({ selection: EditorSelection.create(ranges), userEvent: "select" }));
+var selectLine = ({ state: state2, dispatch }) => {
+  let ranges = selectedLineBlocks(state2).map(({ from, to }) => EditorSelection.undirectionalRange(from, Math.min(to + 1, state2.doc.length)));
+  dispatch(state2.update({ selection: EditorSelection.create(ranges), userEvent: "select" }));
   return true;
 };
-var selectParentSyntax = ({ state, dispatch }) => {
-  let selection2 = updateSel(state.selection, (range) => {
-    let tree = syntaxTree(state), stack = tree.resolveStack(range.from, 1);
+var selectParentSyntax = ({ state: state2, dispatch }) => {
+  let selection2 = updateSel(state2.selection, (range) => {
+    let tree = syntaxTree(state2), stack = tree.resolveStack(range.from, 1);
     if (range.empty) {
       let stackBefore = tree.resolveStack(range.from, -1);
       if (stackBefore.node.from >= stack.node.from && stackBefore.node.to <= stack.node.to)
@@ -30904,15 +35346,15 @@ var selectParentSyntax = ({ state, dispatch }) => {
     }
     return range;
   });
-  if (selection2.eq(state.selection))
+  if (selection2.eq(state2.selection))
     return false;
-  dispatch(setSel(state, selection2));
+  dispatch(setSel(state2, selection2));
   return true;
 };
 function addCursorVertically(view, forward) {
-  let { state } = view, sel = state.selection, ranges = state.selection.ranges.slice();
-  for (let range of state.selection.ranges) {
-    let line = state.doc.lineAt(range.head);
+  let { state: state2 } = view, sel = state2.selection, ranges = state2.selection.ranges.slice();
+  for (let range of state2.selection.ranges) {
+    let line = state2.doc.lineAt(range.head);
     if (forward ? line.to < view.state.doc.length : line.from > 0)
       for (let cur = range; ; ) {
         let next = view.moveVertically(cur, forward);
@@ -30929,27 +35371,27 @@ function addCursorVertically(view, forward) {
   }
   if (ranges.length == sel.ranges.length)
     return false;
-  view.dispatch(setSel(state, EditorSelection.create(ranges, ranges.length - 1)));
+  view.dispatch(setSel(state2, EditorSelection.create(ranges, ranges.length - 1)));
   return true;
 }
 var addCursorAbove = (view) => addCursorVertically(view, false);
 var addCursorBelow = (view) => addCursorVertically(view, true);
-var simplifySelection = ({ state, dispatch }) => {
-  let cur = state.selection, selection2 = null;
+var simplifySelection = ({ state: state2, dispatch }) => {
+  let cur = state2.selection, selection2 = null;
   if (cur.ranges.length > 1)
     selection2 = EditorSelection.create([cur.main]);
   else if (!cur.main.empty)
     selection2 = EditorSelection.create([EditorSelection.cursor(cur.main.head)]);
   if (!selection2)
     return false;
-  dispatch(setSel(state, selection2));
+  dispatch(setSel(state2, selection2));
   return true;
 };
 function deleteBy(target, by) {
   if (target.state.readOnly)
     return false;
-  let event = "delete.selection", { state } = target;
-  let changes = state.changeByRange((range) => {
+  let event = "delete.selection", { state: state2 } = target;
+  let changes = state2.changeByRange((range) => {
     let { from, to } = range;
     if (from == to) {
       let towards = by(range);
@@ -30970,10 +35412,10 @@ function deleteBy(target, by) {
   });
   if (changes.changes.empty)
     return false;
-  target.dispatch(state.update(changes, {
+  target.dispatch(state2.update(changes, {
     scrollIntoView: true,
     userEvent: event,
-    effects: event == "delete.selection" ? EditorView.announce.of(state.phrase("Selection deleted")) : void 0
+    effects: event == "delete.selection" ? EditorView.announce.of(state2.phrase("Selection deleted")) : void 0
   }));
   return true;
 }
@@ -30987,17 +35429,17 @@ function skipAtomic(target, pos2, forward) {
   return pos2;
 }
 var deleteByChar = (target, forward, byIndentUnit) => deleteBy(target, (range) => {
-  let pos2 = range.from, { state } = target, line = state.doc.lineAt(pos2), before, targetPos;
+  let pos2 = range.from, { state: state2 } = target, line = state2.doc.lineAt(pos2), before, targetPos;
   if (byIndentUnit && !forward && pos2 > line.from && pos2 < line.from + 200 && !/[^ \t]/.test(before = line.text.slice(0, pos2 - line.from))) {
     if (before[before.length - 1] == "	")
       return pos2 - 1;
-    let col = countColumn(before, state.tabSize), drop = col % getIndentUnit(state) || getIndentUnit(state);
+    let col = countColumn(before, state2.tabSize), drop = col % getIndentUnit(state2) || getIndentUnit(state2);
     for (let i2 = 0; i2 < drop && before[before.length - 1 - i2] == " "; i2++)
       pos2--;
     targetPos = pos2;
   } else {
     targetPos = findClusterBreak2(line.text, pos2 - line.from, forward, forward) + line.from;
-    if (targetPos == pos2 && line.number != (forward ? state.doc.lines : 1))
+    if (targetPos == pos2 && line.number != (forward ? state2.doc.lines : 1))
       targetPos += forward ? 1 : -1;
     else if (!forward && /[\ufe00-\ufe0f]/.test(line.text.slice(targetPos - line.from, pos2 - line.from)))
       targetPos = findClusterBreak2(line.text, targetPos - line.from, false, false) + line.from;
@@ -31007,11 +35449,11 @@ var deleteByChar = (target, forward, byIndentUnit) => deleteBy(target, (range) =
 var deleteCharBackward = (view) => deleteByChar(view, false, true);
 var deleteCharForward = (view) => deleteByChar(view, true, false);
 var deleteByGroup = (target, forward) => deleteBy(target, (range) => {
-  let pos2 = range.head, { state } = target, line = state.doc.lineAt(pos2);
-  let categorize = state.charCategorizer(pos2);
+  let pos2 = range.head, { state: state2 } = target, line = state2.doc.lineAt(pos2);
+  let categorize = state2.charCategorizer(pos2);
   for (let cat = null; ; ) {
     if (pos2 == (forward ? line.to : line.from)) {
-      if (pos2 == range.head && line.number != (forward ? state.doc.lines : 1))
+      if (pos2 == range.head && line.number != (forward ? state2.doc.lines : 1))
         pos2 += forward ? 1 : -1;
       break;
     }
@@ -31040,43 +35482,43 @@ var deleteLineBoundaryForward = (view) => deleteBy(view, (range) => {
   let lineStart = view.moveToLineBoundary(range, true).head;
   return range.head < lineStart ? lineStart : Math.min(view.state.doc.length, range.head + 1);
 });
-var splitLine = ({ state, dispatch }) => {
-  if (state.readOnly)
+var splitLine = ({ state: state2, dispatch }) => {
+  if (state2.readOnly)
     return false;
-  let changes = state.changeByRange((range) => {
+  let changes = state2.changeByRange((range) => {
     return {
       changes: { from: range.from, to: range.to, insert: Text.of(["", ""]) },
       range: EditorSelection.cursor(range.from)
     };
   });
-  dispatch(state.update(changes, { scrollIntoView: true, userEvent: "input" }));
+  dispatch(state2.update(changes, { scrollIntoView: true, userEvent: "input" }));
   return true;
 };
-var transposeChars = ({ state, dispatch }) => {
-  if (state.readOnly)
+var transposeChars = ({ state: state2, dispatch }) => {
+  if (state2.readOnly)
     return false;
-  let changes = state.changeByRange((range) => {
-    if (!range.empty || range.from == 0 || range.from == state.doc.length)
+  let changes = state2.changeByRange((range) => {
+    if (!range.empty || range.from == 0 || range.from == state2.doc.length)
       return { range };
-    let pos2 = range.from, line = state.doc.lineAt(pos2);
+    let pos2 = range.from, line = state2.doc.lineAt(pos2);
     let from = pos2 == line.from ? pos2 - 1 : findClusterBreak2(line.text, pos2 - line.from, false) + line.from;
     let to = pos2 == line.to ? pos2 + 1 : findClusterBreak2(line.text, pos2 - line.from, true) + line.from;
     return {
-      changes: { from, to, insert: state.doc.slice(pos2, to).append(state.doc.slice(from, pos2)) },
+      changes: { from, to, insert: state2.doc.slice(pos2, to).append(state2.doc.slice(from, pos2)) },
       range: EditorSelection.cursor(to)
     };
   });
   if (changes.changes.empty)
     return false;
-  dispatch(state.update(changes, { scrollIntoView: true, userEvent: "move.character" }));
+  dispatch(state2.update(changes, { scrollIntoView: true, userEvent: "move.character" }));
   return true;
 };
-function selectedLineBlocks(state) {
+function selectedLineBlocks(state2) {
   let blocks = [], upto = -1;
-  for (let range of state.selection.ranges) {
-    let startLine = state.doc.lineAt(range.from), endLine = state.doc.lineAt(range.to);
+  for (let range of state2.selection.ranges) {
+    let startLine = state2.doc.lineAt(range.from), endLine = state2.doc.lineAt(range.to);
     if (!range.empty && range.to == endLine.from)
-      endLine = state.doc.lineAt(range.to - 1);
+      endLine = state2.doc.lineAt(range.to - 1);
     if (upto >= startLine.number) {
       let prev = blocks[blocks.length - 1];
       prev.to = endLine.to;
@@ -31088,69 +35530,69 @@ function selectedLineBlocks(state) {
   }
   return blocks;
 }
-function moveLine(state, dispatch, forward) {
-  if (state.readOnly)
+function moveLine(state2, dispatch, forward) {
+  if (state2.readOnly)
     return false;
   let changes = [], ranges = [];
-  for (let block of selectedLineBlocks(state)) {
-    if (forward ? block.to == state.doc.length : block.from == 0)
+  for (let block of selectedLineBlocks(state2)) {
+    if (forward ? block.to == state2.doc.length : block.from == 0)
       continue;
-    let nextLine = state.doc.lineAt(forward ? block.to + 1 : block.from - 1);
+    let nextLine = state2.doc.lineAt(forward ? block.to + 1 : block.from - 1);
     let size = nextLine.length + 1;
     if (forward) {
-      changes.push({ from: block.to, to: nextLine.to }, { from: block.from, insert: nextLine.text + state.lineBreak });
+      changes.push({ from: block.to, to: nextLine.to }, { from: block.from, insert: nextLine.text + state2.lineBreak });
       for (let r of block.ranges)
-        ranges.push(EditorSelection.range(Math.min(state.doc.length, r.anchor + size), Math.min(state.doc.length, r.head + size)));
+        ranges.push(EditorSelection.range(Math.min(state2.doc.length, r.anchor + size), Math.min(state2.doc.length, r.head + size)));
     } else {
-      changes.push({ from: nextLine.from, to: block.from }, { from: block.to, insert: state.lineBreak + nextLine.text });
+      changes.push({ from: nextLine.from, to: block.from }, { from: block.to, insert: state2.lineBreak + nextLine.text });
       for (let r of block.ranges)
         ranges.push(EditorSelection.range(r.anchor - size, r.head - size));
     }
   }
   if (!changes.length)
     return false;
-  dispatch(state.update({
+  dispatch(state2.update({
     changes,
     scrollIntoView: true,
-    selection: EditorSelection.create(ranges, state.selection.mainIndex),
+    selection: EditorSelection.create(ranges, state2.selection.mainIndex),
     userEvent: "move.line"
   }));
   return true;
 }
-var moveLineUp = ({ state, dispatch }) => moveLine(state, dispatch, false);
-var moveLineDown = ({ state, dispatch }) => moveLine(state, dispatch, true);
-function copyLine(state, dispatch, forward) {
-  if (state.readOnly)
+var moveLineUp = ({ state: state2, dispatch }) => moveLine(state2, dispatch, false);
+var moveLineDown = ({ state: state2, dispatch }) => moveLine(state2, dispatch, true);
+function copyLine(state2, dispatch, forward) {
+  if (state2.readOnly)
     return false;
   let changes = [];
-  for (let block of selectedLineBlocks(state)) {
+  for (let block of selectedLineBlocks(state2)) {
     if (forward)
-      changes.push({ from: block.from, insert: state.doc.slice(block.from, block.to) + state.lineBreak });
+      changes.push({ from: block.from, insert: state2.doc.slice(block.from, block.to) + state2.lineBreak });
     else
-      changes.push({ from: block.to, insert: state.lineBreak + state.doc.slice(block.from, block.to) });
+      changes.push({ from: block.to, insert: state2.lineBreak + state2.doc.slice(block.from, block.to) });
   }
-  let changeSet = state.changes(changes);
-  dispatch(state.update({
+  let changeSet = state2.changes(changes);
+  dispatch(state2.update({
     changes: changeSet,
-    selection: state.selection.map(changeSet, forward ? 1 : -1),
+    selection: state2.selection.map(changeSet, forward ? 1 : -1),
     scrollIntoView: true,
     userEvent: "input.copyline"
   }));
   return true;
 }
-var copyLineUp = ({ state, dispatch }) => copyLine(state, dispatch, false);
-var copyLineDown = ({ state, dispatch }) => copyLine(state, dispatch, true);
+var copyLineUp = ({ state: state2, dispatch }) => copyLine(state2, dispatch, false);
+var copyLineDown = ({ state: state2, dispatch }) => copyLine(state2, dispatch, true);
 var deleteLine = (view) => {
   if (view.state.readOnly)
     return false;
-  let { state } = view, changes = state.changes(selectedLineBlocks(state).map(({ from, to }) => {
+  let { state: state2 } = view, changes = state2.changes(selectedLineBlocks(state2).map(({ from, to }) => {
     if (from > 0)
       from--;
-    else if (to < state.doc.length)
+    else if (to < state2.doc.length)
       to++;
     return { from, to };
   }));
-  let selection2 = updateSel(state.selection, (range) => {
+  let selection2 = updateSel(state2.selection, (range) => {
     let dist2 = void 0;
     if (view.lineWrapping) {
       let block = view.lineBlockAt(range.head), pos2 = view.coordsAtPos(range.head, range.assoc || 1);
@@ -31162,109 +35604,109 @@ var deleteLine = (view) => {
   view.dispatch({ changes, selection: selection2, scrollIntoView: true, userEvent: "delete.line" });
   return true;
 };
-function isBetweenBrackets(state, pos2) {
-  if (/\(\)|\[\]|\{\}/.test(state.sliceDoc(pos2 - 1, pos2 + 1)))
+function isBetweenBrackets(state2, pos2) {
+  if (/\(\)|\[\]|\{\}/.test(state2.sliceDoc(pos2 - 1, pos2 + 1)))
     return { from: pos2, to: pos2 };
-  let context = syntaxTree(state).resolveInner(pos2);
+  let context = syntaxTree(state2).resolveInner(pos2);
   let before = context.childBefore(pos2), after = context.childAfter(pos2), closedBy;
-  if (before && after && before.to <= pos2 && after.from >= pos2 && (closedBy = before.type.prop(NodeProp.closedBy)) && closedBy.indexOf(after.name) > -1 && state.doc.lineAt(before.to).from == state.doc.lineAt(after.from).from && !/\S/.test(state.sliceDoc(before.to, after.from)))
+  if (before && after && before.to <= pos2 && after.from >= pos2 && (closedBy = before.type.prop(NodeProp.closedBy)) && closedBy.indexOf(after.name) > -1 && state2.doc.lineAt(before.to).from == state2.doc.lineAt(after.from).from && !/\S/.test(state2.sliceDoc(before.to, after.from)))
     return { from: before.to, to: after.from };
   return null;
 }
 var insertNewlineAndIndent = /* @__PURE__ */ newlineAndIndent(false);
 var insertBlankLine = /* @__PURE__ */ newlineAndIndent(true);
 function newlineAndIndent(atEof) {
-  return ({ state, dispatch }) => {
-    if (state.readOnly)
+  return ({ state: state2, dispatch }) => {
+    if (state2.readOnly)
       return false;
-    let changes = state.changeByRange((range) => {
-      let { from, to } = range, line = state.doc.lineAt(from);
-      let explode = !atEof && from == to && isBetweenBrackets(state, from);
+    let changes = state2.changeByRange((range) => {
+      let { from, to } = range, line = state2.doc.lineAt(from);
+      let explode = !atEof && from == to && isBetweenBrackets(state2, from);
       if (atEof)
-        from = to = (to <= line.to ? line : state.doc.lineAt(to)).to;
-      let cx = new IndentContext(state, { simulateBreak: from, simulateDoubleBreak: !!explode });
+        from = to = (to <= line.to ? line : state2.doc.lineAt(to)).to;
+      let cx = new IndentContext(state2, { simulateBreak: from, simulateDoubleBreak: !!explode });
       let indent2 = getIndentation(cx, from);
       if (indent2 == null)
-        indent2 = countColumn(/^\s*/.exec(state.doc.lineAt(from).text)[0], state.tabSize);
+        indent2 = countColumn(/^\s*/.exec(state2.doc.lineAt(from).text)[0], state2.tabSize);
       while (to < line.to && /\s/.test(line.text[to - line.from]))
         to++;
       if (explode)
         ({ from, to } = explode);
       else if (from > line.from && from < line.from + 100 && !/\S/.test(line.text.slice(0, from)))
         from = line.from;
-      let insert2 = ["", indentString(state, indent2)];
+      let insert2 = ["", indentString(state2, indent2)];
       if (explode)
-        insert2.push(indentString(state, cx.lineIndent(line.from, -1)));
+        insert2.push(indentString(state2, cx.lineIndent(line.from, -1)));
       return {
         changes: { from, to, insert: Text.of(insert2) },
         range: EditorSelection.cursor(from + 1 + insert2[1].length)
       };
     });
-    dispatch(state.update(changes, { scrollIntoView: true, userEvent: "input" }));
+    dispatch(state2.update(changes, { scrollIntoView: true, userEvent: "input" }));
     return true;
   };
 }
-function changeBySelectedLine(state, f) {
+function changeBySelectedLine(state2, f) {
   let atLine = -1;
-  return state.changeByRange((range) => {
+  return state2.changeByRange((range) => {
     let changes = [];
     for (let pos2 = range.from; pos2 <= range.to; ) {
-      let line = state.doc.lineAt(pos2);
+      let line = state2.doc.lineAt(pos2);
       if (line.number > atLine && (range.empty || range.to > line.from)) {
         f(line, changes, range);
         atLine = line.number;
       }
       pos2 = line.to + 1;
     }
-    let changeSet = state.changes(changes);
+    let changeSet = state2.changes(changes);
     return {
       changes,
       range: EditorSelection.range(changeSet.mapPos(range.anchor, 1), changeSet.mapPos(range.head, 1))
     };
   });
 }
-var indentSelection = ({ state, dispatch }) => {
-  if (state.readOnly)
+var indentSelection = ({ state: state2, dispatch }) => {
+  if (state2.readOnly)
     return false;
   let updated = /* @__PURE__ */ Object.create(null);
-  let context = new IndentContext(state, { overrideIndentation: (start) => {
+  let context = new IndentContext(state2, { overrideIndentation: (start) => {
     let found = updated[start];
     return found == null ? -1 : found;
   } });
-  let changes = changeBySelectedLine(state, (line, changes2, range) => {
+  let changes = changeBySelectedLine(state2, (line, changes2, range) => {
     let indent2 = getIndentation(context, line.from);
     if (indent2 == null)
       return;
     if (!/\S/.test(line.text))
       indent2 = 0;
     let cur = /^\s*/.exec(line.text)[0];
-    let norm = indentString(state, indent2);
+    let norm = indentString(state2, indent2);
     if (cur != norm || range.from < line.from + cur.length) {
       updated[line.from] = indent2;
       changes2.push({ from: line.from, to: line.from + cur.length, insert: norm });
     }
   });
   if (!changes.changes.empty)
-    dispatch(state.update(changes, { userEvent: "indent" }));
+    dispatch(state2.update(changes, { userEvent: "indent" }));
   return true;
 };
-var indentMore = ({ state, dispatch }) => {
-  if (state.readOnly)
+var indentMore = ({ state: state2, dispatch }) => {
+  if (state2.readOnly)
     return false;
-  dispatch(state.update(changeBySelectedLine(state, (line, changes) => {
-    changes.push({ from: line.from, insert: state.facet(indentUnit) });
+  dispatch(state2.update(changeBySelectedLine(state2, (line, changes) => {
+    changes.push({ from: line.from, insert: state2.facet(indentUnit) });
   }), { userEvent: "input.indent" }));
   return true;
 };
-var indentLess = ({ state, dispatch }) => {
-  if (state.readOnly)
+var indentLess = ({ state: state2, dispatch }) => {
+  if (state2.readOnly)
     return false;
-  dispatch(state.update(changeBySelectedLine(state, (line, changes) => {
+  dispatch(state2.update(changeBySelectedLine(state2, (line, changes) => {
     let space5 = /^\s*/.exec(line.text)[0];
     if (!space5)
       return;
-    let col = countColumn(space5, state.tabSize), keep = 0;
-    let insert2 = indentString(state, Math.max(0, col - getIndentUnit(state)));
+    let col = countColumn(space5, state2.tabSize), keep = 0;
+    let insert2 = indentString(state2, Math.max(0, col - getIndentUnit(state2)));
     while (keep < space5.length && keep < insert2.length && space5.charCodeAt(keep) == insert2.charCodeAt(keep))
       keep++;
     changes.push({ from: line.from + keep, to: line.from + space5.length, insert: insert2.slice(keep) });
@@ -31490,10 +35932,10 @@ var Stack = class _Stack {
   /**
   @internal
   */
-  constructor(p, stack, state, reducePos, pos2, score, buffer, bufferBase, curContext, lookAhead = 0, parent) {
+  constructor(p, stack, state2, reducePos, pos2, score, buffer, bufferBase, curContext, lookAhead = 0, parent) {
     this.p = p;
     this.stack = stack;
-    this.state = state;
+    this.state = state2;
     this.reducePos = reducePos;
     this.pos = pos2;
     this.score = score;
@@ -31507,15 +35949,15 @@ var Stack = class _Stack {
   @internal
   */
   toString() {
-    return `[${this.stack.filter((_, i2) => i2 % 3 == 0).concat(this.state)}]@${this.pos}${this.score ? "!" + this.score : ""}`;
+    return `[${this.stack.filter((_2, i2) => i2 % 3 == 0).concat(this.state)}]@${this.pos}${this.score ? "!" + this.score : ""}`;
   }
   // Start an empty stack
   /**
   @internal
   */
-  static start(p, state, pos2 = 0) {
+  static start(p, state2, pos2 = 0) {
     let cx = p.parser.context;
-    return new _Stack(p, [], state, pos2, pos2, 0, [], 0, cx ? new StackContext(cx, cx.start) : null, 0, null);
+    return new _Stack(p, [], state2, pos2, pos2, 0, [], 0, cx ? new StackContext(cx, cx.start) : null, 0, null);
   }
   /**
   The stack's current [context](#lr.ContextTracker) value, if
@@ -31531,9 +35973,9 @@ var Stack = class _Stack {
   /**
   @internal
   */
-  pushState(state, start) {
+  pushState(state2, start) {
     this.stack.push(this.state, start, this.bufferBase + this.buffer.length);
-    this.state = state;
+    this.state = state2;
   }
   // Apply a reduce action
   /**
@@ -31703,12 +36145,12 @@ var Stack = class _Stack {
   */
   split() {
     let parent = this;
-    let off = parent.buffer.length;
-    if (off && parent.buffer[off - 4] == 0)
-      off -= 4;
-    while (off > 0 && parent.buffer[off - 2] > parent.reducePos)
-      off -= 4;
-    let buffer = parent.buffer.slice(off), base3 = parent.bufferBase + off;
+    let off2 = parent.buffer.length;
+    if (off2 && parent.buffer[off2 - 4] == 0)
+      off2 -= 4;
+    while (off2 > 0 && parent.buffer[off2 - 2] > parent.reducePos)
+      off2 -= 4;
+    let buffer = parent.buffer.slice(off2), base3 = parent.bufferBase + off2;
     while (parent && base3 == parent.bufferBase)
       parent = parent.parent;
     return new _Stack(this.p, this.stack.slice(), this.state, this.reducePos, this.pos, this.score, buffer, base3, this.curContext, this.lookAhead, parent);
@@ -31820,11 +36262,11 @@ var Stack = class _Stack {
   */
   findForcedReduction() {
     let { parser: parser11 } = this.p, seen = [];
-    let explore = (state, depth) => {
-      if (seen.includes(state))
+    let explore = (state2, depth) => {
+      if (seen.includes(state2))
         return;
-      seen.push(state);
-      return parser11.allActions(state, (action) => {
+      seen.push(state2);
+      return parser11.allActions(state2, (action) => {
         if (action & (262144 | 131072)) ;
         else if (action & 65536) {
           let rDepth = (action >> 19) - depth;
@@ -32343,12 +36785,12 @@ var ExternalTokenizer = class {
   }
 };
 function readToken2(data2, input, stack, group, precTable, precOffset) {
-  let state = 0, groupMask = 1 << group, { dialect } = stack.p.parser;
+  let state2 = 0, groupMask = 1 << group, { dialect } = stack.p.parser;
   scan: for (; ; ) {
-    if ((groupMask & data2[state]) == 0)
+    if ((groupMask & data2[state2]) == 0)
       break;
-    let accEnd = data2[state + 1];
-    for (let i2 = state + 3; i2 < accEnd; i2 += 2)
+    let accEnd = data2[state2 + 1];
+    for (let i2 = state2 + 3; i2 < accEnd; i2 += 2)
       if ((data2[i2 + 1] & groupMask) > 0) {
         let term = data2[i2];
         if (dialect.allows(term) && (input.token.value == -1 || input.token.value == term || overrides(term, input.token.value, precTable, precOffset))) {
@@ -32356,9 +36798,9 @@ function readToken2(data2, input, stack, group, precTable, precOffset) {
           break;
         }
       }
-    let next = input.next, low = 0, high = data2[state + 2];
+    let next = input.next, low = 0, high = data2[state2 + 2];
     if (input.next < 0 && high > low && data2[accEnd + high * 3 - 3] == 65535) {
-      state = data2[accEnd + high * 3 - 1];
+      state2 = data2[accEnd + high * 3 - 1];
       continue scan;
     }
     for (; low < high; ) {
@@ -32370,7 +36812,7 @@ function readToken2(data2, input, stack, group, precTable, precOffset) {
       else if (next >= to)
         low = mid + 1;
       else {
-        state = data2[index + 2];
+        state2 = data2[index + 2];
         input.advance();
         continue scan;
       }
@@ -32507,7 +36949,7 @@ var TokenCache = class {
     this.tokens = [];
     this.mainToken = null;
     this.actions = [];
-    this.tokens = parser11.tokenizers.map((_) => new CachedToken());
+    this.tokens = parser11.tokenizers.map((_2) => new CachedToken());
   }
   getActions(stack) {
     let actionIndex = 0;
@@ -32598,10 +37040,10 @@ var TokenCache = class {
     return index;
   }
   addActions(stack, token, end, index) {
-    let { state } = stack, { parser: parser11 } = stack.p, { data: data2 } = parser11;
+    let { state: state2 } = stack, { parser: parser11 } = stack.p, { data: data2 } = parser11;
     for (let set = 0; set < 2; set++) {
       for (let i2 = parser11.stateSlot(
-        state,
+        state2,
         set ? 2 : 1
         /* ParseState.Actions */
       ); ; i2 += 3) {
@@ -33027,7 +37469,7 @@ var LRParser = class _LRParser extends Parser2 {
   /**
   Get a goto table entry @internal
   */
-  getGoto(state, term, loose = false) {
+  getGoto(state2, term, loose = false) {
     let table = this.goto;
     if (term >= table[0])
       return -1;
@@ -33037,7 +37479,7 @@ var LRParser = class _LRParser extends Parser2 {
       if (last2 && loose)
         return target;
       for (let end = pos2 + (groupTag >> 1); pos2 < end; pos2++)
-        if (table[pos2] == state)
+        if (table[pos2] == state2)
           return target;
       if (last2)
         return -1;
@@ -33046,11 +37488,11 @@ var LRParser = class _LRParser extends Parser2 {
   /**
   Check if this state has an action for a given terminal @internal
   */
-  hasAction(state, terminal) {
+  hasAction(state2, terminal) {
     let data2 = this.data;
     for (let set = 0; set < 2; set++) {
       for (let i2 = this.stateSlot(
-        state,
+        state2,
         set ? 2 : 1
         /* ParseState.Actions */
       ), next; ; i2 += 3) {
@@ -33071,15 +37513,15 @@ var LRParser = class _LRParser extends Parser2 {
   /**
   @internal
   */
-  stateSlot(state, slot) {
-    return this.states[state * 6 + slot];
+  stateSlot(state2, slot) {
+    return this.states[state2 * 6 + slot];
   }
   /**
   @internal
   */
-  stateFlag(state, flag) {
+  stateFlag(state2, flag) {
     return (this.stateSlot(
-      state,
+      state2,
       0
       /* ParseState.Flags */
     ) & flag) > 0;
@@ -33087,21 +37529,21 @@ var LRParser = class _LRParser extends Parser2 {
   /**
   @internal
   */
-  validAction(state, action) {
-    return !!this.allActions(state, (a2) => a2 == action ? true : null);
+  validAction(state2, action) {
+    return !!this.allActions(state2, (a2) => a2 == action ? true : null);
   }
   /**
   @internal
   */
-  allActions(state, action) {
+  allActions(state2, action) {
     let deflt = this.stateSlot(
-      state,
+      state2,
       4
       /* ParseState.DefaultReduce */
     );
     let result = deflt ? action(deflt) : void 0;
     for (let i2 = this.stateSlot(
-      state,
+      state2,
       1
       /* ParseState.Actions */
     ); result == null; i2 += 3) {
@@ -33119,10 +37561,10 @@ var LRParser = class _LRParser extends Parser2 {
   Get the states that can follow this one through shift actions or
   goto jumps. @internal
   */
-  nextStates(state) {
+  nextStates(state2) {
     let result = [];
     for (let i2 = this.stateSlot(
-      state,
+      state2,
       1
       /* ParseState.Actions */
     ); ; i2 += 3) {
@@ -33146,42 +37588,42 @@ var LRParser = class _LRParser extends Parser2 {
   kept from the original parser.
   */
   configure(config) {
-    let copy2 = Object.assign(Object.create(_LRParser.prototype), this);
+    let copy3 = Object.assign(Object.create(_LRParser.prototype), this);
     if (config.props)
-      copy2.nodeSet = this.nodeSet.extend(...config.props);
+      copy3.nodeSet = this.nodeSet.extend(...config.props);
     if (config.top) {
       let info = this.topRules[config.top];
       if (!info)
         throw new RangeError(`Invalid top rule name ${config.top}`);
-      copy2.top = info;
+      copy3.top = info;
     }
     if (config.tokenizers)
-      copy2.tokenizers = this.tokenizers.map((t2) => {
+      copy3.tokenizers = this.tokenizers.map((t2) => {
         let found = config.tokenizers.find((r) => r.from == t2);
         return found ? found.to : t2;
       });
     if (config.specializers) {
-      copy2.specializers = this.specializers.slice();
-      copy2.specializerSpecs = this.specializerSpecs.map((s, i2) => {
+      copy3.specializers = this.specializers.slice();
+      copy3.specializerSpecs = this.specializerSpecs.map((s, i2) => {
         let found = config.specializers.find((r) => r.from == s.external);
         if (!found)
           return s;
         let spec = Object.assign(Object.assign({}, s), { external: found.to });
-        copy2.specializers[i2] = getSpecializer(spec);
+        copy3.specializers[i2] = getSpecializer(spec);
         return spec;
       });
     }
     if (config.contextTracker)
-      copy2.context = config.contextTracker;
+      copy3.context = config.contextTracker;
     if (config.dialect)
-      copy2.dialect = this.parseDialect(config.dialect);
+      copy3.dialect = this.parseDialect(config.dialect);
     if (config.strict != null)
-      copy2.strict = config.strict;
+      copy3.strict = config.strict;
     if (config.wrap)
-      copy2.wrappers = copy2.wrappers.concat(config.wrap);
+      copy3.wrappers = copy3.wrappers.concat(config.wrap);
     if (config.bufferLength != null)
-      copy2.bufferLength = config.bufferLength;
-    return copy2;
+      copy3.bufferLength = config.bufferLength;
+    return copy3;
   }
   /**
   Tells you whether any [parse wrappers](#lr.ParserConfig.wrap)
@@ -33246,8 +37688,8 @@ var LRParser = class _LRParser extends Parser2 {
     return new _LRParser(spec);
   }
 };
-function pair(data2, off) {
-  return data2[off] | data2[off + 1] << 16;
+function pair(data2, off2) {
+  return data2[off2] | data2[off2 + 1] << 16;
 }
 function findFinished(stacks) {
   let best = null;
@@ -33614,7 +38056,7 @@ var stringFlags = new Map([
 ].map(([term, flags]) => [term, flags | cx_String]));
 var trackIndent = new ContextTracker({
   start: topIndent2,
-  reduce(context, term, _, input) {
+  reduce(context, term, _2, input) {
     if (context.flags & cx_Bracketed && bracketed.has(term) || (term == String$1 || term == FormatString) && context.flags & cx_String)
       return context.parent;
     return context;
@@ -33640,8 +38082,8 @@ var legacyPrint = new ExternalTokenizer((input) => {
     input.advance();
   }
   if (/\w/.test(String.fromCharCode(input.next))) return;
-  for (let off = 0; ; off++) {
-    let next = input.peek(off);
+  for (let off2 = 0; ; off2++) {
+    let next = input.peek(off2);
     if (next == space || next == tab) continue;
     if (next != parenOpen && next != dot && next != newline && next != carriageReturn && next != hash)
       input.acceptToken(printKeyword);
@@ -33784,8 +38226,8 @@ var CompletionContext = class {
   completion sources—in the editor, the extension will create
   these for you.)
   */
-  constructor(state, pos2, explicit, view) {
-    this.state = state;
+  constructor(state2, pos2, explicit, view) {
+    this.state = state2;
     this.pos = pos2;
     this.explicit = explicit;
     this.view = view;
@@ -34042,14 +38484,14 @@ var Snippet = class _Snippet {
     this.lines = lines2;
     this.fieldPositions = fieldPositions;
   }
-  instantiate(state, pos2) {
+  instantiate(state2, pos2) {
     let text = [], lineStart = [pos2];
-    let lineObj = state.doc.lineAt(pos2), baseIndent = /^\s*/.exec(lineObj.text)[0];
+    let lineObj = state2.doc.lineAt(pos2), baseIndent = /^\s*/.exec(lineObj.text)[0];
     for (let line of this.lines) {
       if (text.length) {
         let indent2 = baseIndent, tabs = /^\t*/.exec(line)[0].length;
         for (let i2 = 0; i2 < tabs; i2++)
-          indent2 += state.facet(indentUnit);
+          indent2 += state2.facet(indentUnit);
         lineStart.push(pos2 + indent2.length - tabs);
         line = indent2 + line.slice(tabs);
       }
@@ -34091,7 +38533,7 @@ var Snippet = class _Snippet {
         positions.push(new FieldPos(found, lines2.length, m.index, m.index + name2.length));
         line = line.slice(0, m.index) + rawName + line.slice(m.index + m[0].length);
       }
-      line = line.replace(/\\([{}])/g, (_, brace, index) => {
+      line = line.replace(/\\([{}])/g, (_2, brace, index) => {
         for (let pos2 of positions)
           if (pos2.line == lines2.length && pos2.from > index) {
             pos2.from--;
@@ -34185,12 +38627,12 @@ function snippet(template) {
   };
 }
 function moveField(dir) {
-  return ({ state, dispatch }) => {
-    let active = state.field(snippetState, false);
+  return ({ state: state2, dispatch }) => {
+    let active = state2.field(snippetState, false);
     if (!active || dir < 0 && active.active == 0)
       return false;
     let next = active.active + dir, last2 = dir > 0 && !active.ranges.some((r) => r.field == next + dir);
-    dispatch(state.update({
+    dispatch(state2.update({
       selection: fieldSelection(active.ranges, next),
       effects: setActive.of(last2 ? null : new ActiveSnippet(active.ranges, next)),
       scrollIntoView: true
@@ -34198,11 +38640,11 @@ function moveField(dir) {
     return true;
   };
 }
-var clearSnippet = ({ state, dispatch }) => {
-  let active = state.field(snippetState, false);
+var clearSnippet = ({ state: state2, dispatch }) => {
+  let active = state2.field(snippetState, false);
   if (!active)
     return false;
-  dispatch(state.update({ effects: setActive.of(null) }));
+  dispatch(state2.update({ effects: setActive.of(null) }));
   return true;
 };
 var nextSnippetField = /* @__PURE__ */ moveField(1);
@@ -34216,7 +38658,7 @@ var snippetKeymap = /* @__PURE__ */ Facet.define({
     return maps.length ? maps[0] : defaultSnippetKeymap;
   }
 });
-var addSnippetKeymap = /* @__PURE__ */ Prec.highest(/* @__PURE__ */ keymap.compute([snippetKeymap], (state) => state.facet(snippetKeymap)));
+var addSnippetKeymap = /* @__PURE__ */ Prec.highest(/* @__PURE__ */ keymap.compute([snippetKeymap], (state2) => state2.facet(snippetKeymap)));
 function snippetCompletion(template, completion) {
   return { ...completion, apply: snippet(template) };
 }
@@ -34303,13 +38745,13 @@ var gatherCompletions = {
   AsPattern: /* @__PURE__ */ defID("variable"),
   __proto__: null
 };
-function getScope(doc2, node) {
+function getScope(doc3, node) {
   let cached = cache.get(node);
   if (cached)
     return cached;
   let completions = [], top2 = true;
   function def(node2, type) {
-    let name2 = doc2.sliceString(node2.from, node2.to);
+    let name2 = doc3.sliceString(node2.from, node2.to);
     completions.push({ label: name2, type });
   }
   node.cursor(IterMode.IncludeAnonymous).iterate((node2) => {
@@ -34319,7 +38761,7 @@ function getScope(doc2, node) {
         return false;
       top2 = false;
     } else if (node2.to - node2.from > 8192) {
-      for (let c of getScope(doc2, node2.node))
+      for (let c of getScope(doc3, node2.node))
         completions.push(c);
       return false;
     }
@@ -34623,8 +39065,8 @@ var pythonLanguage = /* @__PURE__ */ LRLanguage.define({
       }),
       /* @__PURE__ */ foldNodeProp.add({
         "ArrayExpression DictionaryExpression SetExpression TupleExpression": foldInside,
-        Body: (node, state) => ({ from: node.from + 1, to: node.to - (node.to == state.doc.length ? 0 : 1) }),
-        "String FormatString": (node, state) => ({ from: state.doc.lineAt(node.from).to, to: node.to })
+        Body: (node, state2) => ({ from: node.from + 1, to: node.to - (node.to == state2.doc.length ? 0 : 1) }),
+        "String FormatString": (node, state2) => ({ from: state2.doc.lineAt(node.from).to, to: node.to })
       })
     ]
   }),
@@ -34984,13 +39426,13 @@ var gatherCompletions2 = {
   },
   __proto__: null
 };
-function getScope2(doc2, node) {
+function getScope2(doc3, node) {
   let cached = cache2.get(node);
   if (cached)
     return cached;
   let completions = [], top2 = true;
   function def(node2, type) {
-    let name2 = doc2.sliceString(node2.from, node2.to);
+    let name2 = doc3.sliceString(node2.from, node2.to);
     completions.push({ label: name2, type });
   }
   node.cursor(IterMode.IncludeAnonymous).iterate((node2) => {
@@ -35001,7 +39443,7 @@ function getScope2(doc2, node) {
       if (gather && gather(node2, def) || ScopeNodes2.has(node2.name))
         return false;
     } else if (node2.to - node2.from > 8192) {
-      for (let c of getScope2(doc2, node2.node))
+      for (let c of getScope2(doc3, node2.node))
         completions.push(c);
       return false;
     }
@@ -35144,10 +39586,10 @@ function findOpenTag(node) {
     node = node.parent;
   }
 }
-function elementName(doc2, tree, max = doc2.length) {
+function elementName(doc3, tree, max2 = doc3.length) {
   for (let ch = tree === null || tree === void 0 ? void 0 : tree.firstChild; ch; ch = ch.nextSibling) {
     if (ch.name == "JSXIdentifier" || ch.name == "JSXBuiltin" || ch.name == "JSXNamespacedName" || ch.name == "JSXMemberExpression")
-      return doc2.sliceString(ch.from, Math.min(ch.to, max));
+      return doc3.sliceString(ch.from, Math.min(ch.to, max2));
   }
   return "";
 }
@@ -35155,24 +39597,24 @@ var android2 = typeof navigator == "object" && /* @__PURE__ */ /Android\b/.test(
 var autoCloseTags = /* @__PURE__ */ EditorView.inputHandler.of((view, from, to, text, defaultInsert) => {
   if ((android2 ? view.composing : view.compositionStarted) || view.state.readOnly || from != to || text != ">" && text != "/" || !javascriptLanguage.isActiveAt(view.state, from, -1))
     return false;
-  let base3 = defaultInsert(), { state } = base3;
-  let closeTags = state.changeByRange((range) => {
+  let base3 = defaultInsert(), { state: state2 } = base3;
+  let closeTags = state2.changeByRange((range) => {
     var _a2;
-    let { head } = range, around = syntaxTree(state).resolveInner(head - 1, -1), name2;
+    let { head } = range, around = syntaxTree(state2).resolveInner(head - 1, -1), name2;
     if (around.name == "JSXStartTag")
       around = around.parent;
-    if (state.doc.sliceString(head - 1, head) != text || around.name == "JSXAttributeValue" && around.to > head) ;
+    if (state2.doc.sliceString(head - 1, head) != text || around.name == "JSXAttributeValue" && around.to > head) ;
     else if (text == ">" && around.name == "JSXFragmentTag") {
       return { range, changes: { from: head, insert: `</>` } };
     } else if (text == "/" && around.name == "JSXStartCloseTag") {
       let empty2 = around.parent, base4 = empty2.parent;
-      if (base4 && empty2.from == head - 2 && ((name2 = elementName(state.doc, base4.firstChild, head)) || ((_a2 = base4.firstChild) === null || _a2 === void 0 ? void 0 : _a2.name) == "JSXFragmentTag")) {
+      if (base4 && empty2.from == head - 2 && ((name2 = elementName(state2.doc, base4.firstChild, head)) || ((_a2 = base4.firstChild) === null || _a2 === void 0 ? void 0 : _a2.name) == "JSXFragmentTag")) {
         let insert2 = `${name2}>`;
         return { range: EditorSelection.cursor(head + insert2.length, -1), changes: { from: head, insert: insert2 } };
       }
     } else if (text == ">") {
       let openTag = findOpenTag(around);
-      if (openTag && openTag.name == "JSXOpenTag" && !/^\/?>|^<\//.test(state.doc.sliceString(head, head + 2)) && (name2 = elementName(state.doc, openTag, head)))
+      if (openTag && openTag.name == "JSXOpenTag" && !/^\/?>|^<\//.test(state2.doc.sliceString(head, head + 2)) && (name2 = elementName(state2.doc, openTag, head)))
         return { range, changes: { from: head, insert: `</${name2}>` } };
     }
     return { range };
@@ -35181,7 +39623,7 @@ var autoCloseTags = /* @__PURE__ */ EditorView.inputHandler.of((view, from, to, 
     return false;
   view.dispatch([
     base3,
-    state.update(closeTags, { userEvent: "input.complete", scrollIntoView: true })
+    state2.update(closeTags, { userEvent: "input.complete", scrollIntoView: true })
   ]);
   return true;
 });
@@ -35724,16 +40166,16 @@ var DefaultBlockParsers = {
     let size = isAtxHeading(line);
     if (size < 0)
       return false;
-    let off = line.pos, from = cx.lineStart + off;
-    let endOfSpace = skipSpaceBack(line.text, line.text.length, off), after = endOfSpace;
-    while (after > off && line.text.charCodeAt(after - 1) == line.next)
+    let off2 = line.pos, from = cx.lineStart + off2;
+    let endOfSpace = skipSpaceBack(line.text, line.text.length, off2), after = endOfSpace;
+    while (after > off2 && line.text.charCodeAt(after - 1) == line.next)
       after--;
-    if (after == endOfSpace || after == off || !space3(line.text.charCodeAt(after - 1)))
+    if (after == endOfSpace || after == off2 || !space3(line.text.charCodeAt(after - 1)))
       after = line.text.length;
-    let buf = cx.buffer.write(Type.HeaderMark, 0, size).writeElements(cx.parser.parseInline(line.text.slice(off + size + 1, after), from + size + 1), -from);
+    let buf = cx.buffer.write(Type.HeaderMark, 0, size).writeElements(cx.parser.parseInline(line.text.slice(off2 + size + 1, after), from + size + 1), -from);
     if (after < line.text.length)
-      buf.write(Type.HeaderMark, after - off, endOfSpace - off);
-    let node = buf.finish(Type.ATXHeading1 - 1 + size, line.text.length - off);
+      buf.write(Type.HeaderMark, after - off2, endOfSpace - off2);
+    let node = buf.finish(Type.ATXHeading1 - 1 + size, line.text.length - off2);
     cx.nextLine();
     cx.addNode(node, from);
     return true;
@@ -35865,7 +40307,7 @@ var SetextHeadingParser = class {
   }
 };
 var DefaultLeafBlocks = {
-  LinkReference(_, leaf) {
+  LinkReference(_2, leaf) {
     return leaf.content.charCodeAt(0) == 91 ? new LinkReferenceParser(leaf) : null;
   },
   SetextHeading() {
@@ -35873,9 +40315,9 @@ var DefaultLeafBlocks = {
   }
 };
 var DefaultEndLeaf = [
-  (_, line) => isAtxHeading(line) >= 0,
-  (_, line) => isFencedCode(line) >= 0,
-  (_, line) => isBlockquote(line) >= 0,
+  (_2, line) => isAtxHeading(line) >= 0,
+  (_2, line) => isFencedCode(line) >= 0,
+  (_2, line) => isBlockquote(line) >= 0,
   (p, line) => isBulletList(line, p, true) >= 0,
   (p, line) => isOrderedList(line, p, true) >= 0,
   (p, line) => isHorizontalRule(line, p, true) >= 0,
@@ -36479,7 +40921,7 @@ var Escapable = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
 var Punctuation = /[!"#$%&'()*+,\-.\/:;<=>?@\[\\\]^_`{|}~\xA1\u2010-\u2027]/;
 try {
   Punctuation = new RegExp("[\\p{S}|\\p{P}]", "u");
-} catch (_) {
+} catch (_2) {
 }
 var DefaultInline = {
   Escape(cx, next, start) {
@@ -36967,18 +41409,18 @@ var FragmentCursor3 = class {
     return tree && tree.prop(NodeProp.contextHash) == hash3;
   }
   takeNodes(cx) {
-    let cur = this.cursor, off = this.fragment.offset, fragEnd2 = this.fragmentEnd - (this.fragment.openEnd ? 1 : 0);
+    let cur = this.cursor, off2 = this.fragment.offset, fragEnd2 = this.fragmentEnd - (this.fragment.openEnd ? 1 : 0);
     let start = cx.absoluteLineStart, end = start, blockI = cx.block.children.length;
     let maxAnonSize = cx.lineStart - cx.block.from >> 2;
     let prevEnd = end, prevI = blockI;
     scan: for (; ; ) {
-      if (cur.to - off > Math.min(fragEnd2, cx.to) || cur.type.isAnonymous && cur.tree && (cur.to - cur.from > maxAnonSize || !canStopAfterLastChild(cur.tree))) {
+      if (cur.to - off2 > Math.min(fragEnd2, cx.to) || cur.type.isAnonymous && cur.tree && (cur.to - cur.from > maxAnonSize || !canStopAfterLastChild(cur.tree))) {
         if (cur.type.isAnonymous && cur.firstChild())
           continue;
         break;
       }
-      let pos2 = toRelative(cur.from - off, cx.ranges);
-      if (cur.to - off <= cx.ranges[cx.rangeI].to) {
+      let pos2 = toRelative(cur.from - off2, cx.ranges);
+      if (cur.to - off2 <= cx.ranges[cx.rangeI].to) {
         cx.addNode(cur.tree, pos2);
       } else {
         let dummy = new Tree(cx.parser.nodeSet.types[Type.Paragraph], [], [], 0, cx.block.hashProp);
@@ -36987,13 +41429,13 @@ var FragmentCursor3 = class {
       }
       if (cur.type.isAnonymous || cur.type.is("Block")) {
         if (cur.type.isAnonymous || NotLast.indexOf(cur.type.id) < 0) {
-          end = prevEnd = cur.to - off;
+          end = prevEnd = cur.to - off2;
           blockI = prevI = cx.block.children.length;
         } else {
           end = prevEnd;
           blockI = prevI;
           if (cur.type.id == Type.ListItem) {
-            prevEnd = cur.to - off;
+            prevEnd = cur.to - off2;
             prevI = cx.block.children.length;
           }
         }
@@ -37022,11 +41464,11 @@ function canStopAfterLastChild(tree) {
   }
   return tree.type.is("Block") && NotLast.indexOf(tree.type.id) < 0;
 }
-function toRelative(abs, ranges) {
-  let pos2 = abs;
+function toRelative(abs2, ranges) {
+  let pos2 = abs2;
   for (let i2 = 1; i2 < ranges.length; i2++) {
     let gapFrom = ranges[i2 - 1].to, gapTo = ranges[i2].from;
-    if (gapFrom < abs)
+    if (gapFrom < abs2)
       pos2 -= gapTo - gapFrom;
   }
   return pos2;
@@ -37193,7 +41635,7 @@ var Table = {
   ],
   parseBlock: [{
     name: "Table",
-    leaf(_, leaf) {
+    leaf(_2, leaf) {
       return hasPipe(leaf.content, 0) ? new TableParser() : null;
     },
     endLeaf(cx, line, leaf) {
@@ -37569,15 +42011,15 @@ var endTag = new ExternalTokenizer((input, stack) => {
 function contentTokenizer(tag, textToken, endToken) {
   let lastState = 2 + tag.length;
   return new ExternalTokenizer((input) => {
-    for (let state = 0, matchedLen = 0, i2 = 0; ; i2++) {
+    for (let state2 = 0, matchedLen = 0, i2 = 0; ; i2++) {
       if (input.next < 0) {
         if (i2) input.acceptToken(textToken);
         break;
       }
-      if (state == 0 && input.next == lessThan || state == 1 && input.next == slash2 || state >= 2 && state < lastState && input.next == tag.charCodeAt(state - 2)) {
-        state++;
+      if (state2 == 0 && input.next == lessThan || state2 == 1 && input.next == slash2 || state2 >= 2 && state2 < lastState && input.next == tag.charCodeAt(state2 - 2)) {
+        state2++;
         matchedLen++;
-      } else if (state == lastState && input.next == greaterThan) {
+      } else if (state2 == lastState && input.next == greaterThan) {
         if (i2 > matchedLen)
           input.acceptToken(textToken, -matchedLen);
         else
@@ -37587,7 +42029,7 @@ function contentTokenizer(tag, textToken, endToken) {
         input.acceptToken(textToken, 1);
         break;
       } else {
-        state = matchedLen = 0;
+        state2 = matchedLen = 0;
       }
       input.advance();
     }
@@ -38629,7 +43071,7 @@ var atRules = /* @__PURE__ */ [
 ].map((label) => ({ type: "keyword", label }));
 var identifier2 = /^(\w[\w-]*|-\w[\w-]*|)$/;
 var variable = /^-(-[\w-]*)?$/;
-function isVarArg(node, doc2) {
+function isVarArg(node, doc3) {
   var _a2;
   if (node.name == "(" || node.type.isError)
     node = node.parent || node;
@@ -38638,7 +43080,7 @@ function isVarArg(node, doc2) {
   let callee2 = (_a2 = node.parent) === null || _a2 === void 0 ? void 0 : _a2.firstChild;
   if ((callee2 === null || callee2 === void 0 ? void 0 : callee2.name) != "Callee")
     return false;
-  return doc2.sliceString(callee2.from, callee2.to) == "var";
+  return doc3.sliceString(callee2.from, callee2.to) == "var";
 }
 var VariablesByNode = /* @__PURE__ */ new NodeWeakMap();
 var declSelector = ["Declaration"];
@@ -38650,7 +43092,7 @@ function astTop(node) {
       return node;
   }
 }
-function variableNames(doc2, node, isVariable) {
+function variableNames(doc3, node, isVariable) {
   if (node.to - node.from > 4096) {
     let known = VariablesByNode.get(node);
     if (known)
@@ -38658,7 +43100,7 @@ function variableNames(doc2, node, isVariable) {
     let result = [], seen = /* @__PURE__ */ new Set(), cursor2 = node.cursor(IterMode.IncludeAnonymous);
     if (cursor2.firstChild())
       do {
-        for (let option of variableNames(doc2, cursor2.node, isVariable))
+        for (let option of variableNames(doc3, cursor2.node, isVariable))
           if (!seen.has(option.label)) {
             seen.add(option.label);
             result.push(option);
@@ -38671,7 +43113,7 @@ function variableNames(doc2, node, isVariable) {
     node.cursor().iterate((node2) => {
       var _a2;
       if (isVariable(node2) && node2.matchContext(declSelector) && ((_a2 = node2.node.nextSibling) === null || _a2 === void 0 ? void 0 : _a2.name) == ":") {
-        let name2 = doc2.sliceString(node2.from, node2.to);
+        let name2 = doc3.sliceString(node2.from, node2.to);
         if (!seen.has(name2)) {
           seen.add(name2);
           result.push({ label: name2, type: "variable" });
@@ -38682,18 +43124,18 @@ function variableNames(doc2, node, isVariable) {
   }
 }
 var defineCSSCompletionSource = (isVariable) => (context) => {
-  let { state, pos: pos2 } = context, node = syntaxTree(state).resolveInner(pos2, -1);
-  let isDash = node.type.isError && node.from == node.to - 1 && state.doc.sliceString(node.from, node.to) == "-";
+  let { state: state2, pos: pos2 } = context, node = syntaxTree(state2).resolveInner(pos2, -1);
+  let isDash = node.type.isError && node.from == node.to - 1 && state2.doc.sliceString(node.from, node.to) == "-";
   if (node.name == "PropertyName" || (isDash || node.name == "TagName") && /^(Block|Styles)$/.test(node.resolve(node.to).name))
     return { from: node.from, options: properties(), validFor: identifier2 };
   if (node.name == "ValueName")
     return { from: node.from, options: values, validFor: identifier2 };
   if (node.name == "PseudoClassName")
     return { from: node.from, options: pseudoClasses, validFor: identifier2 };
-  if (isVariable(node) || (context.explicit || isDash) && isVarArg(node, state.doc))
+  if (isVariable(node) || (context.explicit || isDash) && isVarArg(node, state2.doc))
     return {
       from: isVariable(node) || isDash ? node.from : pos2,
-      options: variableNames(state.doc, astTop(node), isVariable),
+      options: variableNames(state2.doc, astTop(node), isVariable),
       validFor: variable
     };
   if (node.name == "TagName") {
@@ -39177,12 +43619,12 @@ var Schema = class {
   }
 };
 Schema.default = /* @__PURE__ */ new Schema();
-function elementName2(doc2, tree, max = doc2.length) {
+function elementName2(doc3, tree, max2 = doc3.length) {
   if (!tree)
     return "";
   let tag = tree.firstChild;
   let name2 = tag && tag.getChild("TagName");
-  return name2 ? doc2.sliceString(name2.from, Math.min(name2.to, max)) : "";
+  return name2 ? doc3.sliceString(name2.from, Math.min(name2.to, max2)) : "";
 }
 function findParentElement(tree, skip = false) {
   for (; tree; tree = tree.parent)
@@ -39194,14 +43636,14 @@ function findParentElement(tree, skip = false) {
     }
   return null;
 }
-function allowedChildren(doc2, tree, schema) {
-  let parentInfo = schema.tags[elementName2(doc2, findParentElement(tree))];
+function allowedChildren(doc3, tree, schema) {
+  let parentInfo = schema.tags[elementName2(doc3, findParentElement(tree))];
   return (parentInfo === null || parentInfo === void 0 ? void 0 : parentInfo.children) || schema.allTags;
 }
-function openTags(doc2, tree) {
+function openTags(doc3, tree) {
   let open = [];
   for (let parent = findParentElement(tree); parent && !parent.type.isTop; parent = findParentElement(parent.parent)) {
-    let tagName = elementName2(doc2, parent);
+    let tagName = elementName2(doc3, parent);
     if (tagName && parent.lastChild.name == "CloseTag")
       break;
     if (tagName && open.indexOf(tagName) < 0 && (tree.name == "EndTag" || tree.from >= parent.firstChild.to))
@@ -39210,13 +43652,13 @@ function openTags(doc2, tree) {
   return open;
 }
 var identifier3 = /^[:\-\.\w\u00b7-\uffff]*$/;
-function completeTag(state, schema, tree, from, to) {
-  let end = /\s*>/.test(state.sliceDoc(to, to + 5)) ? "" : ">";
+function completeTag(state2, schema, tree, from, to) {
+  let end = /\s*>/.test(state2.sliceDoc(to, to + 5)) ? "" : ">";
   let parent = findParentElement(tree, tree.name == "StartTag" || tree.name == "TagName");
   return {
     from,
     to,
-    options: allowedChildren(state.doc, parent, schema).map((tagName) => ({ label: tagName, type: "type" })).concat(openTags(state.doc, tree).map((tag, i2) => ({
+    options: allowedChildren(state2.doc, parent, schema).map((tagName) => ({ label: tagName, type: "type" })).concat(openTags(state2.doc, tree).map((tag, i2) => ({
       label: "/" + tag,
       apply: "/" + tag + end,
       type: "type",
@@ -39225,25 +43667,25 @@ function completeTag(state, schema, tree, from, to) {
     validFor: /^\/?[:\-\.\w\u00b7-\uffff]*$/
   };
 }
-function completeCloseTag(state, tree, from, to) {
-  let end = /\s*>/.test(state.sliceDoc(to, to + 5)) ? "" : ">";
+function completeCloseTag(state2, tree, from, to) {
+  let end = /\s*>/.test(state2.sliceDoc(to, to + 5)) ? "" : ">";
   return {
     from,
     to,
-    options: openTags(state.doc, tree).map((tag, i2) => ({ label: tag, apply: tag + end, type: "type", boost: 99 - i2 })),
+    options: openTags(state2.doc, tree).map((tag, i2) => ({ label: tag, apply: tag + end, type: "type", boost: 99 - i2 })),
     validFor: identifier3
   };
 }
-function completeStartTag(state, schema, tree, pos2) {
+function completeStartTag(state2, schema, tree, pos2) {
   let options = [], level = 0;
-  for (let tagName of allowedChildren(state.doc, tree, schema))
+  for (let tagName of allowedChildren(state2.doc, tree, schema))
     options.push({ label: "<" + tagName, type: "type" });
-  for (let open of openTags(state.doc, tree))
+  for (let open of openTags(state2.doc, tree))
     options.push({ label: "</" + open + ">", type: "type", boost: 99 - level++ });
   return { from: pos2, to: pos2, options, validFor: /^<\/?[:\-\.\w\u00b7-\uffff]*$/ };
 }
-function completeAttrName(state, schema, tree, from, to) {
-  let elt2 = findParentElement(tree), info = elt2 ? schema.tags[elementName2(state.doc, elt2)] : null;
+function completeAttrName(state2, schema, tree, from, to) {
+  let elt2 = findParentElement(tree), info = elt2 ? schema.tags[elementName2(state2.doc, elt2)] : null;
   let localAttrs = info && info.attrs ? Object.keys(info.attrs) : [];
   let names = info && info.globalAttrs === false ? localAttrs : localAttrs.length ? localAttrs.concat(schema.globalAttrNames) : schema.globalAttrNames;
   return {
@@ -39253,23 +43695,23 @@ function completeAttrName(state, schema, tree, from, to) {
     validFor: identifier3
   };
 }
-function completeAttrValue(state, schema, tree, from, to) {
+function completeAttrValue(state2, schema, tree, from, to) {
   var _a2;
   let nameNode = (_a2 = tree.parent) === null || _a2 === void 0 ? void 0 : _a2.getChild("AttributeName");
   let options = [], token = void 0;
   if (nameNode) {
-    let attrName = state.sliceDoc(nameNode.from, nameNode.to);
+    let attrName = state2.sliceDoc(nameNode.from, nameNode.to);
     let attrs = schema.globalAttrs[attrName];
     if (!attrs) {
-      let elt2 = findParentElement(tree), info = elt2 ? schema.tags[elementName2(state.doc, elt2)] : null;
+      let elt2 = findParentElement(tree), info = elt2 ? schema.tags[elementName2(state2.doc, elt2)] : null;
       attrs = (info === null || info === void 0 ? void 0 : info.attrs) && info.attrs[attrName];
     }
     if (attrs) {
-      let base3 = state.sliceDoc(from, to).toLowerCase(), quoteStart = '"', quoteEnd = '"';
+      let base3 = state2.sliceDoc(from, to).toLowerCase(), quoteStart = '"', quoteEnd = '"';
       if (/^['"]/.test(base3)) {
         token = base3[0] == '"' ? /^[^"]*$/ : /^[^']*$/;
         quoteStart = "";
-        quoteEnd = state.sliceDoc(to, to + 1) == base3[0] ? "" : base3[0];
+        quoteEnd = state2.sliceDoc(to, to + 1) == base3[0] ? "" : base3[0];
         base3 = base3.slice(1);
         from++;
       } else {
@@ -39282,7 +43724,7 @@ function completeAttrValue(state, schema, tree, from, to) {
   return { from, to, options, validFor: token };
 }
 function htmlCompletionFor(schema, context) {
-  let { state, pos: pos2 } = context, tree = syntaxTree(state).resolveInner(pos2, -1), around = tree.resolve(pos2);
+  let { state: state2, pos: pos2 } = context, tree = syntaxTree(state2).resolveInner(pos2, -1), around = tree.resolve(pos2);
   for (let scan = pos2, before; around == tree && (before = tree.childBefore(scan)); ) {
     let last2 = before.lastChild;
     if (!last2 || !last2.type.isError || last2.from < last2.to)
@@ -39291,17 +43733,17 @@ function htmlCompletionFor(schema, context) {
     scan = last2.from;
   }
   if (tree.name == "TagName") {
-    return tree.parent && /CloseTag$/.test(tree.parent.name) ? completeCloseTag(state, tree, tree.from, pos2) : completeTag(state, schema, tree, tree.from, pos2);
+    return tree.parent && /CloseTag$/.test(tree.parent.name) ? completeCloseTag(state2, tree, tree.from, pos2) : completeTag(state2, schema, tree, tree.from, pos2);
   } else if (tree.name == "StartTag" || tree.name == "IncompleteTag") {
-    return completeTag(state, schema, tree, pos2, pos2);
+    return completeTag(state2, schema, tree, pos2, pos2);
   } else if (tree.name == "StartCloseTag" || tree.name == "IncompleteCloseTag") {
-    return completeCloseTag(state, tree, pos2, pos2);
+    return completeCloseTag(state2, tree, pos2, pos2);
   } else if (tree.name == "OpenTag" || tree.name == "SelfClosingTag" || tree.name == "AttributeName") {
-    return completeAttrName(state, schema, tree, tree.name == "AttributeName" ? tree.from : pos2, pos2);
+    return completeAttrName(state2, schema, tree, tree.name == "AttributeName" ? tree.from : pos2, pos2);
   } else if (tree.name == "Is" || tree.name == "AttributeValue" || tree.name == "UnquotedAttributeValue") {
-    return completeAttrValue(state, schema, tree, tree.name == "Is" ? pos2 : tree.from, pos2);
+    return completeAttrValue(state2, schema, tree, tree.name == "Is" ? pos2 : tree.from, pos2);
   } else if (context.explicit && (around.name == "Element" || around.name == "Text" || around.name == "Document")) {
-    return completeStartTag(state, schema, tree, pos2);
+    return completeStartTag(state2, schema, tree, pos2);
   } else {
     return null;
   }
@@ -39427,13 +43869,13 @@ function html(config = {}) {
   ]);
 }
 var selfClosers2 = /* @__PURE__ */ new Set(/* @__PURE__ */ "area base br col command embed frame hr img input keygen link meta param source track wbr menuitem".split(" "));
-function isClosed(doc2, elt2, name2) {
+function isClosed(doc3, elt2, name2) {
   var _a2;
   for (; ; ) {
     if (((_a2 = elt2.lastChild) === null || _a2 === void 0 ? void 0 : _a2.name) != "CloseTag")
       return false;
     let next = elt2.parent;
-    if (!next || elementName2(doc2, next) != name2)
+    if (!next || elementName2(doc3, next) != name2)
       return true;
     elt2 = next;
   }
@@ -39441,22 +43883,22 @@ function isClosed(doc2, elt2, name2) {
 var autoCloseTags2 = /* @__PURE__ */ EditorView.inputHandler.of((view, from, to, text, insertTransaction) => {
   if (view.composing || view.state.readOnly || from != to || text != ">" && text != "/" || !htmlLanguage.isActiveAt(view.state, from, -1))
     return false;
-  let base3 = insertTransaction(), { state } = base3;
-  let closeTags = state.changeByRange((range) => {
+  let base3 = insertTransaction(), { state: state2 } = base3;
+  let closeTags = state2.changeByRange((range) => {
     var _a2;
-    let didType = state.doc.sliceString(range.from - 1, range.to) == text;
-    let { head } = range, after = syntaxTree(state).resolveInner(head, -1), name2;
+    let didType = state2.doc.sliceString(range.from - 1, range.to) == text;
+    let { head } = range, after = syntaxTree(state2).resolveInner(head, -1), name2;
     if (didType && text == ">" && after.name == "EndTag") {
       let tag = after.parent;
-      if ((name2 = elementName2(state.doc, tag.parent, head)) && !selfClosers2.has(name2) && !isClosed(state.doc, tag.parent, name2)) {
-        let to2 = head + (state.doc.sliceString(head, head + 1) === ">" ? 1 : 0);
+      if ((name2 = elementName2(state2.doc, tag.parent, head)) && !selfClosers2.has(name2) && !isClosed(state2.doc, tag.parent, name2)) {
+        let to2 = head + (state2.doc.sliceString(head, head + 1) === ">" ? 1 : 0);
         let insert2 = `</${name2}>`;
         return { range, changes: { from: head, to: to2, insert: insert2 } };
       }
     } else if (didType && text == "/" && after.name == "IncompleteCloseTag") {
       let tag = after.parent;
-      if (after.from == head - 2 && ((_a2 = tag.lastChild) === null || _a2 === void 0 ? void 0 : _a2.name) != "CloseTag" && (name2 = elementName2(state.doc, tag, head)) && !selfClosers2.has(name2)) {
-        let to2 = head + (state.doc.sliceString(head, head + 1) === ">" ? 1 : 0);
+      if (after.from == head - 2 && ((_a2 = tag.lastChild) === null || _a2 === void 0 ? void 0 : _a2.name) != "CloseTag" && (name2 = elementName2(state2.doc, tag, head)) && !selfClosers2.has(name2)) {
+        let to2 = head + (state2.doc.sliceString(head, head + 1) === ">" ? 1 : 0);
         let insert2 = `${name2}>`;
         return {
           range: EditorSelection.cursor(head + insert2.length, -1),
@@ -39470,7 +43912,7 @@ var autoCloseTags2 = /* @__PURE__ */ EditorView.inputHandler.of((view, from, to,
     return false;
   view.dispatch([
     base3,
-    state.update(closeTags, {
+    state2.update(closeTags, {
       userEvent: "input.complete",
       scrollIntoView: true
     })
@@ -39484,7 +43926,7 @@ var headingProp = /* @__PURE__ */ new NodeProp();
 var commonmark = /* @__PURE__ */ parser5.configure({
   props: [
     /* @__PURE__ */ foldNodeProp.add((type) => {
-      return !type.is("Block") || type.is("Document") || isHeading(type) != null || isList(type) ? void 0 : (tree, state) => ({ from: state.doc.lineAt(tree.from).to, to: tree.to });
+      return !type.is("Block") || type.is("Document") || isHeading(type) != null || isList(type) ? void 0 : (tree, state2) => ({ from: state2.doc.lineAt(tree.from).to, to: tree.to });
     }),
     /* @__PURE__ */ headingProp.add(isHeading),
     /* @__PURE__ */ indentNodeProp.add({
@@ -39512,8 +43954,8 @@ function findSectionEnd(headerNode, level) {
   }
   return last2.to;
 }
-var headerIndent = /* @__PURE__ */ foldService.of((state, start, end) => {
-  for (let node = syntaxTree(state).resolveInner(end, -1); node; node = node.parent) {
+var headerIndent = /* @__PURE__ */ foldService.of((state2, start, end) => {
+  for (let node = syntaxTree(state2).resolveInner(end, -1); node; node = node.parent) {
     if (node.from < start)
       break;
     let heading2 = node.type.prop(headingProp);
@@ -39532,7 +43974,7 @@ var commonmarkLanguage = /* @__PURE__ */ mkLang(commonmark);
 var extended = /* @__PURE__ */ commonmark.configure([GFM, Subscript, Superscript, Emoji, {
   props: [
     /* @__PURE__ */ foldNodeProp.add({
-      Table: (tree, state) => ({ from: state.doc.lineAt(tree.from).to, to: tree.to })
+      Table: (tree, state2) => ({ from: state2.doc.lineAt(tree.from).to, to: tree.to })
     })
   ]
 }]);
@@ -39576,12 +44018,12 @@ var Context2 = class {
       return result + (trailing ? this.spaceAfter : "");
     }
   }
-  marker(doc2, add2) {
-    let number3 = this.node.name == "OrderedList" ? String(+itemNumber(this.item, doc2)[2] + add2) : "";
+  marker(doc3, add2) {
+    let number3 = this.node.name == "OrderedList" ? String(+itemNumber(this.item, doc3)[2] + add2) : "";
     return this.spaceBefore + number3 + this.type + this.spaceAfter;
   }
 };
-function getContext(node, doc2) {
+function getContext(node, doc3) {
   let nodes = [], context = [];
   for (let cur = node; cur; cur = cur.parent) {
     if (cur.name == "FencedCode")
@@ -39591,7 +44033,7 @@ function getContext(node, doc2) {
   }
   for (let i2 = nodes.length - 1; i2 >= 0; i2--) {
     let node2 = nodes[i2], match;
-    let line = doc2.lineAt(node2.from), startPos = node2.from - line.from;
+    let line = doc3.lineAt(node2.from), startPos = node2.from - line.from;
     if (node2.name == "Blockquote" && (match = /^ *>( ?)/.exec(line.text.slice(startPos)))) {
       context.push(new Context2(node2, startPos, startPos + match[0].length, "", match[1], ">", null));
     } else if (node2.name == "ListItem" && node2.parent.name == "OrderedList" && (match = /^( *)\d+([.)])( *)/.exec(line.text.slice(startPos)))) {
@@ -39615,13 +44057,13 @@ function getContext(node, doc2) {
   }
   return context;
 }
-function itemNumber(item, doc2) {
-  return /^(\s*)(\d+)(?=[.)])/.exec(doc2.sliceString(item.from, item.from + 10));
+function itemNumber(item, doc3) {
+  return /^(\s*)(\d+)(?=[.)])/.exec(doc3.sliceString(item.from, item.from + 10));
 }
-function renumberList(after, doc2, changes, offset = 0) {
+function renumberList(after, doc3, changes, offset = 0) {
   for (let prev = -1, node = after; ; ) {
     if (node.name == "ListItem") {
-      let m = itemNumber(node, doc2);
+      let m = itemNumber(node, doc3);
       let number3 = +m[2];
       if (prev >= 0) {
         if (number3 != prev + 1)
@@ -39636,9 +44078,9 @@ function renumberList(after, doc2, changes, offset = 0) {
     node = next;
   }
 }
-function normalizeIndent(content2, state) {
+function normalizeIndent(content2, state2) {
   let blank = /^[ \t]*/.exec(content2)[0].length;
-  if (!blank || state.facet(indentUnit) != "	")
+  if (!blank || state2.facet(indentUnit) != "	")
     return content2;
   let col = countColumn(content2, 4, blank);
   let space5 = "";
@@ -39653,13 +44095,13 @@ function normalizeIndent(content2, state) {
   }
   return space5 + content2.slice(blank);
 }
-var insertNewlineContinueMarkupCommand = (config = {}) => ({ state, dispatch }) => {
-  let tree = syntaxTree(state), { doc: doc2 } = state;
-  let dont = null, changes = state.changeByRange((range) => {
-    if (!range.empty || !markdownLanguage.isActiveAt(state, range.from, -1) && !markdownLanguage.isActiveAt(state, range.from, 1))
+var insertNewlineContinueMarkupCommand = (config = {}) => ({ state: state2, dispatch }) => {
+  let tree = syntaxTree(state2), { doc: doc3 } = state2;
+  let dont = null, changes = state2.changeByRange((range) => {
+    if (!range.empty || !markdownLanguage.isActiveAt(state2, range.from, -1) && !markdownLanguage.isActiveAt(state2, range.from, 1))
       return dont = { range };
-    let pos2 = range.from, line = doc2.lineAt(pos2);
-    let context = getContext(tree.resolveInner(pos2, -1), doc2);
+    let pos2 = range.from, line = doc3.lineAt(pos2);
+    let context = getContext(tree.resolveInner(pos2, -1), doc3);
     while (context.length && context[context.length - 1].from > pos2 - line.from)
       context.pop();
     if (!context.length)
@@ -39672,33 +44114,33 @@ var insertNewlineContinueMarkupCommand = (config = {}) => ({ state, dispatch }) 
       if (inner.item.from < line.from && !/^[\s>]*$/.test(line.text.slice(0, inner.to)))
         return dont = { range };
       let first = inner.node.firstChild, second = inner.node.getChild("ListItem", "ListItem");
-      if (first.to >= pos2 || second && second.to < pos2 || line.from > 0 && !/[^\s>]/.test(doc2.lineAt(line.from - 1).text) || config.nonTightLists === false) {
+      if (first.to >= pos2 || second && second.to < pos2 || line.from > 0 && !/[^\s>]/.test(doc3.lineAt(line.from - 1).text) || config.nonTightLists === false) {
         let next = context.length > 1 ? context[context.length - 2] : null;
         let delTo, insert3 = "";
         if (next && next.item) {
           delTo = line.from + next.from;
-          insert3 = next.marker(doc2, 1);
+          insert3 = next.marker(doc3, 1);
         } else {
           delTo = line.from + (next ? next.to : 0);
         }
         let changes3 = [{ from: delTo, to: pos2, insert: insert3 }];
         if (inner.node.name == "OrderedList")
-          renumberList(inner.item, doc2, changes3, -2);
+          renumberList(inner.item, doc3, changes3, -2);
         if (next && next.node.name == "OrderedList")
-          renumberList(next.item, doc2, changes3);
+          renumberList(next.item, doc3, changes3);
         return { range: EditorSelection.cursor(delTo + insert3.length), changes: changes3 };
       } else {
-        let insert3 = blankLine(context, state, line);
+        let insert3 = blankLine(context, state2, line);
         return {
           range: EditorSelection.cursor(pos2 + insert3.length + 1),
-          changes: { from: line.from, insert: insert3 + state.lineBreak }
+          changes: { from: line.from, insert: insert3 + state2.lineBreak }
         };
       }
     }
     if (inner.node.name == "Blockquote" && emptyLine && line.from) {
-      let prevLine = doc2.lineAt(line.from - 1), quoted = />\s*$/.exec(prevLine.text);
+      let prevLine = doc3.lineAt(line.from - 1), quoted = />\s*$/.exec(prevLine.text);
       if (quoted && quoted.index == inner.from) {
-        let changes3 = state.changes([
+        let changes3 = state2.changes([
           { from: prevLine.from + quoted.index, to: prevLine.to },
           { from: line.from + inner.from, to: line.to }
         ]);
@@ -39707,48 +44149,48 @@ var insertNewlineContinueMarkupCommand = (config = {}) => ({ state, dispatch }) 
     }
     let changes2 = [];
     if (inner.node.name == "OrderedList")
-      renumberList(inner.item, doc2, changes2);
+      renumberList(inner.item, doc3, changes2);
     let continued = inner.item && inner.item.from < line.from;
     let insert2 = "";
     if (!continued || /^[\s\d.)\-+*>]*/.exec(line.text)[0].length >= inner.to) {
       for (let i2 = 0, e = context.length - 1; i2 <= e; i2++) {
-        insert2 += i2 == e && !continued ? context[i2].marker(doc2, 1) : context[i2].blank(i2 < e ? countColumn(line.text, 4, context[i2 + 1].from) - insert2.length : null);
+        insert2 += i2 == e && !continued ? context[i2].marker(doc3, 1) : context[i2].blank(i2 < e ? countColumn(line.text, 4, context[i2 + 1].from) - insert2.length : null);
       }
     }
     let from = pos2;
     while (from > line.from && /\s/.test(line.text.charAt(from - line.from - 1)))
       from--;
-    insert2 = normalizeIndent(insert2, state);
-    if (nonTightList(inner.node, state.doc))
-      insert2 = blankLine(context, state, line) + state.lineBreak + insert2;
-    changes2.push({ from, to: pos2, insert: state.lineBreak + insert2 });
+    insert2 = normalizeIndent(insert2, state2);
+    if (nonTightList(inner.node, state2.doc))
+      insert2 = blankLine(context, state2, line) + state2.lineBreak + insert2;
+    changes2.push({ from, to: pos2, insert: state2.lineBreak + insert2 });
     return { range: EditorSelection.cursor(from + insert2.length + 1), changes: changes2 };
   });
   if (dont)
     return false;
-  dispatch(state.update(changes, { scrollIntoView: true, userEvent: "input" }));
+  dispatch(state2.update(changes, { scrollIntoView: true, userEvent: "input" }));
   return true;
 };
 var insertNewlineContinueMarkup = /* @__PURE__ */ insertNewlineContinueMarkupCommand();
 function isMark(node) {
   return node.name == "QuoteMark" || node.name == "ListMark";
 }
-function nonTightList(node, doc2) {
+function nonTightList(node, doc3) {
   if (node.name != "OrderedList" && node.name != "BulletList")
     return false;
   let first = node.firstChild, second = node.getChild("ListItem", "ListItem");
   if (!second)
     return false;
-  let line1 = doc2.lineAt(first.to), line2 = doc2.lineAt(second.from);
+  let line1 = doc3.lineAt(first.to), line2 = doc3.lineAt(second.from);
   let empty2 = /^[\s>]*$/.test(line1.text);
   return line1.number + (empty2 ? 0 : 1) < line2.number;
 }
-function blankLine(context, state, line) {
+function blankLine(context, state2, line) {
   let insert2 = "";
   for (let i2 = 0, e = context.length - 2; i2 <= e; i2++) {
     insert2 += context[i2].blank(i2 < e ? countColumn(line.text, 4, context[i2 + 1].from) - insert2.length : null, i2 < e);
   }
-  return normalizeIndent(insert2, state);
+  return normalizeIndent(insert2, state2);
 }
 function contextNodeForDelete(tree, pos2) {
   let node = tree.resolveInner(pos2, -1), scan = pos2;
@@ -39768,13 +44210,13 @@ function contextNodeForDelete(tree, pos2) {
   }
   return node;
 }
-var deleteMarkupBackward = ({ state, dispatch }) => {
-  let tree = syntaxTree(state);
-  let dont = null, changes = state.changeByRange((range) => {
-    let pos2 = range.from, { doc: doc2 } = state;
-    if (range.empty && markdownLanguage.isActiveAt(state, range.from)) {
-      let line = doc2.lineAt(pos2);
-      let context = getContext(contextNodeForDelete(tree, pos2), doc2);
+var deleteMarkupBackward = ({ state: state2, dispatch }) => {
+  let tree = syntaxTree(state2);
+  let dont = null, changes = state2.changeByRange((range) => {
+    let pos2 = range.from, { doc: doc3 } = state2;
+    if (range.empty && markdownLanguage.isActiveAt(state2, range.from)) {
+      let line = doc3.lineAt(pos2);
+      let context = getContext(contextNodeForDelete(tree, pos2), doc3);
       if (context.length) {
         let inner = context[context.length - 1];
         let spaceEnd = inner.to - inner.spaceAfter.length + (inner.spaceAfter ? 1 : 0);
@@ -39791,7 +44233,7 @@ var deleteMarkupBackward = ({ state, dispatch }) => {
           if (inner.item && inner.node.from < inner.item.from && /\S/.test(line.text.slice(inner.from, inner.to))) {
             let insert2 = inner.blank(countColumn(line.text, 4, inner.to) - countColumn(line.text, 4, inner.from));
             if (start == line.from)
-              insert2 = normalizeIndent(insert2, state);
+              insert2 = normalizeIndent(insert2, state2);
             return {
               range: EditorSelection.cursor(start + insert2.length),
               changes: { from: start, to: line.from + inner.to, insert: insert2 }
@@ -39806,7 +44248,7 @@ var deleteMarkupBackward = ({ state, dispatch }) => {
   });
   if (dont)
     return false;
-  dispatch(state.update(changes, { scrollIntoView: true, userEvent: "delete" }));
+  dispatch(state2.update(changes, { scrollIntoView: true, userEvent: "delete" }));
   return true;
 };
 var markdownKeymap = [
@@ -39838,10 +44280,10 @@ function markdown(config = {}) {
   return new LanguageSupport(lang, support);
 }
 function htmlTagCompletion(context) {
-  let { state, pos: pos2 } = context, m = /<[:\-\.\w\u00b7-\uffff]*$/.exec(state.sliceDoc(pos2 - 25, pos2));
+  let { state: state2, pos: pos2 } = context, m = /<[:\-\.\w\u00b7-\uffff]*$/.exec(state2.sliceDoc(pos2 - 25, pos2));
   if (!m)
     return null;
-  let tree = syntaxTree(state).resolveInner(pos2, -1);
+  let tree = syntaxTree(state2).resolveInner(pos2, -1);
   while (tree && !tree.type.isTop) {
     if (tree.name == "CodeBlock" || tree.name == "FencedCode" || tree.name == "ProcessingInstructionBlock" || tree.name == "CommentBlock" || tree.name == "Link" || tree.name == "Image")
       return null;
@@ -39992,8 +44434,8 @@ var indentation2 = new ContextTracker({
     return context.hash;
   }
 });
-function three(input, ch, off = 0) {
-  return input.peek(off) == ch && input.peek(off + 1) == ch && input.peek(off + 2) == ch && isSep(input.peek(off + 3));
+function three(input, ch, off2 = 0) {
+  return input.peek(off2) == ch && input.peek(off2 + 1) == ch && input.peek(off2 + 2) == ch && isSep(input.peek(off2 + 3));
 }
 var newlines2 = new ExternalTokenizer((input, stack) => {
   if (input.next == -1 && stack.canShift(eof2))
@@ -40174,7 +44616,7 @@ function readPlain(input, scan, inFlow, indent2) {
   }
   let start = input.pos;
   for (; ; ) {
-    let next = input.next, off = 0, lineIndent = indent2 + 1;
+    let next = input.next, off2 = 0, lineIndent = indent2 + 1;
     while (isSpace(next)) {
       if (isBreakSpace(next)) {
         if (scan) return false;
@@ -40182,13 +44624,13 @@ function readPlain(input, scan, inFlow, indent2) {
       } else {
         lineIndent++;
       }
-      next = input.peek(++off);
+      next = input.peek(++off2);
     }
-    let safe = next >= 0 && (next == 58 ? isSafe(input.peek(off + 1), inFlow) : next == 35 ? input.peek(off - 1) != 32 : isSafe(next, inFlow));
-    if (!safe || !inFlow && lineIndent <= indent2 || lineIndent == 0 && !inFlow && (three(input, 45, off) || three(input, 46, off)))
+    let safe = next >= 0 && (next == 58 ? isSafe(input.peek(off2 + 1), inFlow) : next == 35 ? input.peek(off2 - 1) != 32 : isSafe(next, inFlow));
+    if (!safe || !inFlow && lineIndent <= indent2 || lineIndent == 0 && !inFlow && (three(input, 45, off2) || three(input, 46, off2)))
       break;
     if (scan && charTag(next) == "f") return false;
-    for (let i2 = off; i2 >= 0; i2--) input.advance();
+    for (let i2 = off2; i2 >= 0; i2--) input.advance();
     if (scan && input.pos > start + 1024) return false;
   }
   return true;
@@ -40312,7 +44754,7 @@ var yamlLanguage = /* @__PURE__ */ LRLanguage.define({
       }),
       /* @__PURE__ */ foldNodeProp.add({
         "FlowMapping FlowSequence": foldInside,
-        "Item Pair BlockLiteral": (node, state) => ({ from: state.doc.lineAt(node.from).to, to: node.to })
+        "Item Pair BlockLiteral": (node, state2) => ({ from: state2.doc.lineAt(node.from).to, to: node.to })
       })
     ]
   }),
@@ -40533,10 +44975,10 @@ function rust() {
 
 // node_modules/@codemirror/legacy-modes/mode/cmake.js
 var variable_regex = /({)?[a-zA-Z0-9_]+(})?/;
-function tokenString(stream2, state) {
+function tokenString(stream2, state2) {
   var current, prev, found_var = false;
-  while (!stream2.eol() && (current = stream2.next()) != state.pending) {
-    if (current === "$" && prev != "\\" && state.pending == '"') {
+  while (!stream2.eol() && (current = stream2.next()) != state2.pending) {
+    if (current === "$" && prev != "\\" && state2.pending == '"') {
       found_var = true;
       break;
     }
@@ -40545,14 +44987,14 @@ function tokenString(stream2, state) {
   if (found_var) {
     stream2.backUp(1);
   }
-  if (current == state.pending) {
-    state.continueString = false;
+  if (current == state2.pending) {
+    state2.continueString = false;
   } else {
-    state.continueString = true;
+    state2.continueString = true;
   }
   return "string";
 }
-function tokenize(stream2, state) {
+function tokenize(stream2, state2) {
   var ch = stream2.next();
   if (ch === "$") {
     if (stream2.match(variable_regex)) {
@@ -40560,9 +45002,9 @@ function tokenize(stream2, state) {
     }
     return "variable";
   }
-  if (state.continueString) {
+  if (state2.continueString) {
     stream2.backUp(1);
-    return tokenString(stream2, state);
+    return tokenString(stream2, state2);
   }
   if (stream2.match(/(\s+)?\w+\(/) || stream2.match(/(\s+)?\w+\ \(/)) {
     stream2.backUp(1);
@@ -40573,8 +45015,8 @@ function tokenize(stream2, state) {
     return "comment";
   }
   if (ch == "'" || ch == '"') {
-    state.pending = ch;
-    return tokenString(stream2, state);
+    state2.pending = ch;
+    return tokenString(stream2, state2);
   }
   if (ch == "(" || ch == ")") {
     return "bracket";
@@ -40588,16 +45030,16 @@ function tokenize(stream2, state) {
 var cmake = {
   name: "cmake",
   startState: function() {
-    var state = {};
-    state.inDefinition = false;
-    state.inInclude = false;
-    state.continueString = false;
-    state.pending = false;
-    return state;
+    var state2 = {};
+    state2.inDefinition = false;
+    state2.inInclude = false;
+    state2.continueString = false;
+    state2.pending = false;
+    return state2;
   },
-  token: function(stream2, state) {
+  token: function(stream2, state2) {
     if (stream2.eatSpace()) return null;
-    return tokenize(stream2, state);
+    return tokenize(stream2, state2);
   }
 };
 
@@ -40702,7 +45144,7 @@ var commonCommands = [
 define("atom", commonAtoms);
 define("keyword", commonKeywords);
 define("builtin", commonCommands);
-function tokenBase(stream2, state) {
+function tokenBase(stream2, state2) {
   if (stream2.eatSpace()) return null;
   var sol = stream2.sol();
   var ch = stream2.next();
@@ -40711,8 +45153,8 @@ function tokenBase(stream2, state) {
     return null;
   }
   if (ch === "'" || ch === '"' || ch === "`") {
-    state.tokens.unshift(tokenString2(ch, ch === "`" ? "quote" : "string"));
-    return tokenize2(stream2, state);
+    state2.tokens.unshift(tokenString2(ch, ch === "`" ? "quote" : "string"));
+    return tokenize2(stream2, state2);
   }
   if (ch === "#") {
     if (sol && stream2.eat("!")) {
@@ -40723,8 +45165,8 @@ function tokenBase(stream2, state) {
     return "comment";
   }
   if (ch === "$") {
-    state.tokens.unshift(tokenDollar);
-    return tokenize2(stream2, state);
+    state2.tokens.unshift(tokenDollar);
+    return tokenize2(stream2, state2);
   }
   if (ch === "+" || ch === "=") {
     return "operator";
@@ -40738,7 +45180,7 @@ function tokenBase(stream2, state) {
     if (stream2.match("<<")) return "operator";
     var heredoc = stream2.match(/^<-?\s*(?:['"]([^'"]*)['"]|([^'"\s]*))/);
     if (heredoc) {
-      state.tokens.unshift(tokenHeredoc(heredoc[1] || heredoc[2]));
+      state2.tokens.unshift(tokenHeredoc(heredoc[1] || heredoc[2]));
       return "string.special";
     }
   }
@@ -40755,22 +45197,22 @@ function tokenBase(stream2, state) {
 }
 function tokenString2(quote, style) {
   var close = quote == "(" ? ")" : quote == "{" ? "}" : quote;
-  return function(stream2, state) {
+  return function(stream2, state2) {
     var next, escaped = false;
     while ((next = stream2.next()) != null) {
       if (next === close && !escaped) {
-        state.tokens.shift();
+        state2.tokens.shift();
         break;
       } else if (next === "$" && !escaped && quote !== "'" && stream2.peek() != close) {
         escaped = true;
         stream2.backUp(1);
-        state.tokens.unshift(tokenDollar);
+        state2.tokens.unshift(tokenDollar);
         break;
       } else if (!escaped && quote !== close && next === quote) {
-        state.tokens.unshift(tokenString2(quote, style));
-        return tokenize2(stream2, state);
+        state2.tokens.unshift(tokenString2(quote, style));
+        return tokenize2(stream2, state2);
       } else if (!escaped && /['"]/.test(next) && !/['"]/.test(quote)) {
-        state.tokens.unshift(tokenStringStart(next, "string"));
+        state2.tokens.unshift(tokenStringStart(next, "string"));
         stream2.backUp(1);
         break;
       }
@@ -40780,40 +45222,40 @@ function tokenString2(quote, style) {
   };
 }
 function tokenStringStart(quote, style) {
-  return function(stream2, state) {
-    state.tokens[0] = tokenString2(quote, style);
+  return function(stream2, state2) {
+    state2.tokens[0] = tokenString2(quote, style);
     stream2.next();
-    return tokenize2(stream2, state);
+    return tokenize2(stream2, state2);
   };
 }
-var tokenDollar = function(stream2, state) {
-  if (state.tokens.length > 1) stream2.eat("$");
+var tokenDollar = function(stream2, state2) {
+  if (state2.tokens.length > 1) stream2.eat("$");
   var ch = stream2.next();
   if (/['"({]/.test(ch)) {
-    state.tokens[0] = tokenString2(ch, ch == "(" ? "quote" : ch == "{" ? "def" : "string");
-    return tokenize2(stream2, state);
+    state2.tokens[0] = tokenString2(ch, ch == "(" ? "quote" : ch == "{" ? "def" : "string");
+    return tokenize2(stream2, state2);
   }
   if (!/\d/.test(ch)) stream2.eatWhile(/\w/);
-  state.tokens.shift();
+  state2.tokens.shift();
   return "def";
 };
 function tokenHeredoc(delim) {
-  return function(stream2, state) {
-    if (stream2.sol() && stream2.string == delim) state.tokens.shift();
+  return function(stream2, state2) {
+    if (stream2.sol() && stream2.string == delim) state2.tokens.shift();
     stream2.skipToEnd();
     return "string.special";
   };
 }
-function tokenize2(stream2, state) {
-  return (state.tokens[0] || tokenBase)(stream2, state);
+function tokenize2(stream2, state2) {
+  return (state2.tokens[0] || tokenBase)(stream2, state2);
 }
 var shell = {
   name: "shell",
   startState: function() {
     return { tokens: [] };
   },
-  token: function(stream2, state) {
-    return tokenize2(stream2, state);
+  token: function(stream2, state2) {
+    return tokenize2(stream2, state2);
   },
   languageData: {
     autocomplete: commonAtoms.concat(commonKeywords, commonCommands),
@@ -40833,19 +45275,19 @@ var toml = {
       inArray: 0
     };
   },
-  token: function(stream2, state) {
+  token: function(stream2, state2) {
     let quote;
-    if (!state.inString && (quote = stream2.match(/^('''|"""|'|")/))) {
-      state.stringType = quote[0];
-      state.inString = true;
+    if (!state2.inString && (quote = stream2.match(/^('''|"""|'|")/))) {
+      state2.stringType = quote[0];
+      state2.inString = true;
     }
-    if (stream2.sol() && !state.inString && state.inArray === 0) {
-      state.lhs = true;
+    if (stream2.sol() && !state2.inString && state2.inArray === 0) {
+      state2.lhs = true;
     }
-    if (state.inString) {
-      while (state.inString) {
-        if (stream2.match(state.stringType)) {
-          state.inString = false;
+    if (state2.inString) {
+      while (state2.inString) {
+        if (stream2.match(state2.stringType)) {
+          state2.inString = false;
         } else if (stream2.peek() === "\\") {
           stream2.next();
           stream2.next();
@@ -40855,12 +45297,12 @@ var toml = {
           stream2.match(/^.[^\\\"\']*/);
         }
       }
-      return state.lhs ? "property" : "string";
-    } else if (state.inArray && stream2.peek() === "]") {
+      return state2.lhs ? "property" : "string";
+    } else if (state2.inArray && stream2.peek() === "]") {
       stream2.next();
-      state.inArray--;
+      state2.inArray--;
       return "bracket";
-    } else if (state.lhs && stream2.peek() === "[" && stream2.skipTo("]")) {
+    } else if (state2.lhs && stream2.peek() === "[" && stream2.skipTo("]")) {
       stream2.next();
       if (stream2.peek() === "]") stream2.next();
       return "atom";
@@ -40869,23 +45311,23 @@ var toml = {
       return "comment";
     } else if (stream2.eatSpace()) {
       return null;
-    } else if (state.lhs && stream2.eatWhile(function(c) {
+    } else if (state2.lhs && stream2.eatWhile(function(c) {
       return c != "=" && c != " ";
     })) {
       return "property";
-    } else if (state.lhs && stream2.peek() === "=") {
+    } else if (state2.lhs && stream2.peek() === "=") {
       stream2.next();
-      state.lhs = false;
+      state2.lhs = false;
       return null;
-    } else if (!state.lhs && stream2.match(/^\d\d\d\d[\d\-\:\.T]*Z/)) {
+    } else if (!state2.lhs && stream2.match(/^\d\d\d\d[\d\-\:\.T]*Z/)) {
       return "atom";
-    } else if (!state.lhs && (stream2.match("true") || stream2.match("false"))) {
+    } else if (!state2.lhs && (stream2.match("true") || stream2.match("false"))) {
       return "atom";
-    } else if (!state.lhs && stream2.peek() === "[") {
-      state.inArray++;
+    } else if (!state2.lhs && stream2.peek() === "[") {
+      state2.inArray++;
       stream2.next();
       return "bracket";
-    } else if (!state.lhs && stream2.match(/^\-?\d+(?:\.\d+)?/)) {
+    } else if (!state2.lhs && stream2.match(/^\-?\d+(?:\.\d+)?/)) {
       return "number";
     } else if (!stream2.eatSpace()) {
       stream2.next();
@@ -40900,21 +45342,21 @@ var toml = {
 // node_modules/@codemirror/legacy-modes/mode/properties.js
 var properties2 = {
   name: "properties",
-  token: function(stream2, state) {
-    var sol = stream2.sol() || state.afterSection;
+  token: function(stream2, state2) {
+    var sol = stream2.sol() || state2.afterSection;
     var eol = stream2.eol();
-    state.afterSection = false;
+    state2.afterSection = false;
     if (sol) {
-      if (state.nextMultiline) {
-        state.inMultiline = true;
-        state.nextMultiline = false;
+      if (state2.nextMultiline) {
+        state2.inMultiline = true;
+        state2.nextMultiline = false;
       } else {
-        state.position = "def";
+        state2.position = "def";
       }
     }
-    if (eol && !state.nextMultiline) {
-      state.inMultiline = false;
-      state.position = "def";
+    if (eol && !state2.nextMultiline) {
+      state2.inMultiline = false;
+      state2.position = "def";
     }
     if (sol) {
       while (stream2.eatSpace()) {
@@ -40922,23 +45364,23 @@ var properties2 = {
     }
     var ch = stream2.next();
     if (sol && (ch === "#" || ch === "!" || ch === ";")) {
-      state.position = "comment";
+      state2.position = "comment";
       stream2.skipToEnd();
       return "comment";
     } else if (sol && ch === "[") {
-      state.afterSection = true;
+      state2.afterSection = true;
       stream2.skipTo("]");
       stream2.eat("]");
       return "header";
     } else if (ch === "=" || ch === ":") {
-      state.position = "quote";
+      state2.position = "quote";
       return null;
-    } else if (ch === "\\" && state.position === "quote") {
+    } else if (ch === "\\" && state2.position === "quote") {
       if (stream2.eol()) {
-        state.nextMultiline = true;
+        state2.nextMultiline = true;
       }
     }
-    return state.position;
+    return state2.position;
   },
   startState: function() {
     return {
@@ -41333,7 +45775,7 @@ var FilesPanel = class {
   }
   mount(path, text, editable2 = false) {
     const self = this;
-    const state = EditorState.create({
+    const state2 = EditorState.create({
       doc: text,
       extensions: [
         lineNumbers({
@@ -41380,7 +45822,7 @@ var FilesPanel = class {
     });
     this.destroyEditor();
     this.baseText = text;
-    this.view = new EditorView({ state, parent: this.el.Editor });
+    this.view = new EditorView({ state: state2, parent: this.el.Editor });
     this.updateCommentButton();
   }
   // ---- editing: your own branch
@@ -41397,8 +45839,8 @@ var FilesPanel = class {
     this.el.SaveBtn.classList.toggle("opacity-50", this.el.SaveBtn.disabled);
     this.el.NewBtn.classList.toggle("hidden", !this.d.project());
   }
-  setEditable(on) {
-    this.view?.dispatch({ effects: this.readOnly.reconfigure(EditorState.readOnly.of(!on)) });
+  setEditable(on2) {
+    this.view?.dispatch({ effects: this.readOnly.reconfigure(EditorState.readOnly.of(!on2)) });
   }
   async startEditing() {
     if (!this.file || !this.view) return;
@@ -41603,9 +46045,9 @@ var FilesPanel = class {
   }
   selectLines(a2, b) {
     if (!this.view) return;
-    const doc2 = this.view.state.doc;
-    const first = doc2.line(Math.min(Math.max(a2, 1), doc2.lines));
-    const last2 = doc2.line(Math.min(Math.max(b, a2, 1), doc2.lines));
+    const doc3 = this.view.state.doc;
+    const first = doc3.line(Math.min(Math.max(a2, 1), doc3.lines));
+    const last2 = doc3.line(Math.min(Math.max(b, a2, 1), doc3.lines));
     this.view.dispatch({ selection: { anchor: first.from, head: last2.to }, effects: EditorView.scrollIntoView(first.from, { y: "center" }) });
   }
   selectedLines() {
@@ -41736,9 +46178,9 @@ var FilesPanel = class {
 
 // src/design.js
 function sanitizeSvg(text) {
-  const doc2 = new DOMParser().parseFromString(text, "image/svg+xml");
-  const root = doc2.documentElement;
-  if (!root || root.nodeName.toLowerCase() !== "svg" || doc2.querySelector("parsererror")) return null;
+  const doc3 = new DOMParser().parseFromString(text, "image/svg+xml");
+  const root = doc3.documentElement;
+  if (!root || root.nodeName.toLowerCase() !== "svg" || doc3.querySelector("parsererror")) return null;
   for (const el of [...root.querySelectorAll("script, foreignObject, iframe, object, embed")]) el.remove();
   for (const el of root.querySelectorAll("*")) {
     for (const a2 of [...el.attributes]) {
@@ -41925,9 +46367,9 @@ var DesignPanel = class {
     this.closeComment();
     this.draw(true);
   }
-  update(diagrams, state) {
+  update(diagrams, state2) {
     this.diagrams = diagrams;
-    this.state = state;
+    this.state = state2;
     if (!this.selected || !diagrams.has(this.selected)) this.selected = [...diagrams.keys()][0] ?? null;
     this.draw(false);
   }
@@ -42205,8 +46647,8 @@ function renderBranches() {
   table.innerHTML = `<table class="w-full text-left"><thead class="text-[11px] uppercase tracking-wide text-slate-500"><tr><th class="pb-1 pr-3">Branch</th><th class="pb-1 pr-3">Who</th><th class="pb-1 pr-3">Tip</th><th class="pb-1 pr-3">Commits</th><th class="pb-1">State</th></tr></thead><tbody>${g.branches.map((b) => {
     const meta2 = b.bot ? info.get(b.bot) : null;
     const color = b.kind === "feature" ? "#f59e0b" : b.bot ? agentColor(b.bot, allAgents()) : "#94a3b8";
-    const state = b.kind === "feature" ? `${b.ahead} commit${b.ahead === 1 ? "" : "s"} ahead of ${esc(g.base)}` : b.merged ? '<span class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-emerald-300">merged into feature</span>' : `<span class="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-amber-300">open, ${b.ahead} commit${b.ahead === 1 ? "" : "s"} not merged</span>`;
-    return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 font-mono" style="color:${color}">${esc(b.name)}</td><td class="py-1.5 pr-3 text-slate-300">${b.bot ? esc(b.bot) + (meta2 ? ` <span class="text-slate-500">(${esc(meta2.model)})</span>` : "") : "General"}</td><td class="py-1.5 pr-3 font-mono text-slate-400">${esc(b.tip)}</td><td class="py-1.5 pr-3 text-slate-300">${b.ahead}</td><td class="py-1.5">${state}</td></tr>`;
+    const state2 = b.kind === "feature" ? `${b.ahead} commit${b.ahead === 1 ? "" : "s"} ahead of ${esc(g.base)}` : b.merged ? '<span class="rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-emerald-300">merged into feature</span>' : `<span class="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-amber-300">open, ${b.ahead} commit${b.ahead === 1 ? "" : "s"} not merged</span>`;
+    return `<tr class="border-t border-slate-800"><td class="py-1.5 pr-3 font-mono" style="color:${color}">${esc(b.name)}</td><td class="py-1.5 pr-3 text-slate-300">${b.bot ? esc(b.bot) + (meta2 ? ` <span class="text-slate-500">(${esc(meta2.model)})</span>` : "") : "General"}</td><td class="py-1.5 pr-3 font-mono text-slate-400">${esc(b.tip)}</td><td class="py-1.5 pr-3 text-slate-300">${b.ahead}</td><td class="py-1.5">${state2}</td></tr>`;
   }).join("")}</tbody></table>`;
 }
 function speed() {
@@ -42265,16 +46707,16 @@ function renderTasks(tasks) {
     unresolved: "bg-orange-500/15 text-orange-300 border-orange-500/40"
   };
   el.innerHTML = [...tasks.values()].map((t2) => {
-    const max = Number(t2.max_rounds) || 0;
-    const round = Number(t2.round) || 0;
-    const used = Number.isFinite(Number(t2.auto_rounds)) && t2.auto_rounds !== void 0 ? Number(t2.auto_rounds) : round;
-    const pips = Array.from({ length: Math.min(max, 12) }, (_, i2) => `<span class="inline-block h-1.5 w-5 rounded-full ${i2 < used ? t2.status === "unresolved" ? "bg-orange-400" : "bg-sky-400" : "bg-slate-700"}"></span>`).join("");
+    const max2 = Number(t2.max_rounds) || 0;
+    const round2 = Number(t2.round) || 0;
+    const used = Number.isFinite(Number(t2.auto_rounds)) && t2.auto_rounds !== void 0 ? Number(t2.auto_rounds) : round2;
+    const pips = Array.from({ length: Math.min(max2, 12) }, (_2, i2) => `<span class="inline-block h-1.5 w-5 rounded-full ${i2 < used ? t2.status === "unresolved" ? "bg-orange-400" : "bg-sky-400" : "bg-slate-700"}"></span>`).join("");
     return `<div class="rounded-md border border-slate-800 bg-slate-950/60 px-3 py-2">
         <div class="flex items-center justify-between">
           <span class="font-semibold text-sm">${esc(t2.id)}</span>
           <span class="rounded-full border px-2 py-0.5 text-[11px] ${badge[t2.status] ?? "bg-slate-700/40 text-slate-300 border-slate-600"}">${esc(t2.status ?? "?")}</span>
         </div>
-        <div class="mt-1.5 flex items-center gap-2 text-[11px] text-slate-400">${pips}<span>round ${round}${max && max <= 12 ? " (automatic " + used + " / " + max + ")" : ""}</span>${diffChip(t2)}</div>
+        <div class="mt-1.5 flex items-center gap-2 text-[11px] text-slate-400">${pips}<span>round ${round2}${max2 && max2 <= 12 ? " (automatic " + used + " / " + max2 + ")" : ""}</span>${diffChip(t2)}</div>
       </div>`;
   }).join("");
 }
@@ -42413,7 +46855,7 @@ function showTaskGate(task) {
 }
 function diagramsFromEvents() {
   const map = /* @__PURE__ */ new Map();
-  let state = null;
+  let state2 = null;
   for (const ev of store.events) {
     if (ev.type !== "board" || ev.op !== "PUT") continue;
     if (ev.key.startsWith("diagram.")) {
@@ -42427,19 +46869,19 @@ function diagramsFromEvents() {
       }
     } else if (ev.key === "design.state") {
       try {
-        state = JSON.parse(ev.value);
+        state2 = JSON.parse(ev.value);
       } catch {
       }
     }
   }
-  return { map, state };
+  return { map, state: state2 };
 }
 var currentDiagrams = /* @__PURE__ */ new Map();
 function diagramTitle(id2) {
   return currentDiagrams.get(id2)?.latest.title || id2;
 }
 function withDiagramLinks(escaped) {
-  return escaped.replace(/\[\[diagram:([A-Za-z0-9_-]+)\]\]/g, (_, id2) => `<button data-open-diagram="${id2}" class="mx-0.5 rounded-full border border-fuchsia-500/50 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] text-fuchsia-200 hover:bg-fuchsia-500/20">&#128208; ${esc(diagramTitle(id2))}</button>`);
+  return escaped.replace(/\[\[diagram:([A-Za-z0-9_-]+)\]\]/g, (_2, id2) => `<button data-open-diagram="${id2}" class="mx-0.5 rounded-full border border-fuchsia-500/50 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] text-fuchsia-200 hover:bg-fuchsia-500/20">&#128208; ${esc(diagramTitle(id2))}</button>`);
 }
 var designPanel = new DesignPanel({
   conn: () => conn,
@@ -42456,6 +46898,16 @@ var designPanel = new DesignPanel({
 var configPanel = new ConfigPanel({
   root: document.getElementById("viewConfig"),
   conn: () => conn,
+  renderGraph: renderTokenGraph,
+  destroyGraph,
+  graphData: () => {
+    const activityByAgent = /* @__PURE__ */ new Map();
+    for (const rec of activity) {
+      if (!activityByAgent.has(rec.agent)) activityByAgent.set(rec.agent, []);
+      activityByAgent.get(rec.agent).push(rec);
+    }
+    return { activityByAgent, events: store.events };
+  },
   busy: () => [...registry.values()].filter((e) => entryOnline(e) && e.status && e.status !== "idle").map((e) => e.name)
 });
 var filesPanel = new FilesPanel({
@@ -42551,15 +47003,15 @@ function renderPlan(tasks) {
     const owns = Array.isArray(t2.owns) && t2.owns.length ? t2.owns.map((o) => `<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">${esc(o)}</span>`).join(" ") : "";
     const bot = t2.assignee ? info.get(t2.assignee) : null;
     const assignee = t2.assignee ? ` &middot; <span class="text-slate-200">${esc(t2.assignee)}</span>${bot ? ` <span class="text-slate-500">(${esc(bot.model)})</span>` : ""}` : "";
-    const max = Number(t2.max_rounds) || 0;
-    const round = Number(t2.round) || 0;
+    const max2 = Number(t2.max_rounds) || 0;
+    const round2 = Number(t2.round) || 0;
     const hasReview = !!latestBoard("review." + t2.id);
     const gate = latestBoard("gate." + t2.id);
     const gateLabel = !gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed";
     const gateColor = !gate ? "bg-slate-500" : gate.ok ? "bg-emerald-500" : "bg-rose-500";
     const pending = pendingDecision(t2);
     const tokens = stats[t2.id];
-    const fmt = (n) => n.toLocaleString("en-US");
+    const fmt2 = (n) => n.toLocaleString("en-US");
     const cost = "$" + tokens.cost.toFixed(4);
     const stale = pending && Date.now() - pending.ts > 6e4;
     const reviewBtn = pending && !stale ? `<span class="text-[11px] text-slate-400">${pending.decision === "approved" ? "Approved: the General is merging\u2026" : "Changes requested: sent to the developer\u2026"}</span>` : t2.status === "in_review" ? `<button data-review="${esc(t2.id)}" class="rounded bg-fuchsia-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-fuchsia-500">${stale ? "Send decision again" : "Review"}</button>` : hasReview ? `<button data-review="${esc(t2.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">View diff</button>` : "";
@@ -42570,10 +47022,10 @@ function renderPlan(tasks) {
             <button type="button" data-gate="${esc(t2.id)}" title="${gateLabel}" aria-label="${esc(t2.id)}: ${gateLabel}" class="mt-1 size-4 shrink-0 rounded-sm ${gateColor} hover:ring-2 hover:ring-white focus-visible:ring-2 focus-visible:ring-white"></button>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t2.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t2.status] ?? t2.status ?? "planned")}</span>
           </div>
-          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t2.owner] ?? "text-slate-300"}">${esc(t2.owner ?? "?")}</span>${diffChip(t2)}${assignee} &middot; ${deps}${pin}${t2.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t2.branch)}</span>` : ""}${t2.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t2.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
+          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t2.owner] ?? "text-slate-300"}">${esc(t2.owner ?? "?")}</span>${diffChip(t2)}${assignee} &middot; ${deps}${pin}${t2.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t2.branch)}</span>` : ""}${t2.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t2.merged)}</span>` : ""}${round2 > 0 ? ` &middot; round ${round2}${max2 && max2 <= 12 ? "/" + max2 : ""}` : ""}</div>
           <details data-task-stats="${esc(t2.id)}"${openState.get("task-stats:" + t2.id) ? " open" : ""} class="mt-1 text-[11px] text-slate-400">
-            <summary class="cursor-pointer">${fmt(tokens.input)} in / ${fmt(tokens.output)} out / ${fmt(tokens.cacheRead + tokens.cacheWrite)} cache &middot; ${cost}</summary>
-            <div class="mt-1 text-slate-500">Input: ${fmt(tokens.input)} &middot; Output: ${fmt(tokens.output)} &middot; Cache read: ${fmt(tokens.cacheRead)} &middot; Cache write: ${fmt(tokens.cacheWrite)} &middot; Reasoning: ${fmt(tokens.reasoning)} &middot; Cost: ${cost}</div>
+            <summary class="cursor-pointer">${fmt2(tokens.input)} in / ${fmt2(tokens.output)} out / ${fmt2(tokens.cacheRead + tokens.cacheWrite)} cache &middot; ${cost}</summary>
+            <div class="mt-1 text-slate-500">Input: ${fmt2(tokens.input)} &middot; Output: ${fmt2(tokens.output)} &middot; Cache read: ${fmt2(tokens.cacheRead)} &middot; Cache write: ${fmt2(tokens.cacheWrite)} &middot; Reasoning: ${fmt2(tokens.reasoning)} &middot; Cost: ${cost}</div>
           </details>
           ${owns ? `<div class="mt-1.5 flex flex-wrap gap-1">${owns}</div>` : ""}
           ${reviewBtn || canConfigure(t2) ? `<div class="mt-2 flex justify-end gap-2">${canConfigure(t2) ? `<button type="button" data-configure="${esc(t2.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">Configure</button>` : ""}${reviewBtn}</div>` : ""}
@@ -42587,8 +47039,8 @@ function renderDetail() {
     parts.push(`<div class="rounded-md border border-slate-800 bg-slate-950/60 p-2">${describe(selEvent, true)}</div>`);
   }
   if (selAgent) {
-    const state = stateAt(store.events, pos);
-    const board = state.boards.get(selAgent);
+    const state2 = stateAt(store.events, pos);
+    const board = state2.boards.get(selAgent);
     const meta2 = infoMap().get(selAgent);
     const color = agentColor(selAgent, allAgents());
     const revs = store.events.map((ev, i2) => ({ ev, i: i2 })).filter((x) => x.ev.type === "board" && x.ev.key === selAgent);
@@ -42656,13 +47108,13 @@ function refresh() {
   const events = store.events;
   pos = Math.max(0, Math.min(pos, events.length));
   const agents = allAgents();
-  const state = stateAt(events, pos);
+  const state2 = stateAt(events, pos);
   const info = infoMap();
-  const cardBoards = new Map(state.boards);
+  const cardBoards = new Map(state2.boards);
   if (!cardBoards.has("general") && cardBoards.has("spec")) cardBoards.set("general", { ...cardBoards.get("spec"), label: "spec" });
   graph.update({ agents, edges: edgesOf(events), boards: cardBoards, selected: selAgent, info });
   seq.update({ events, agents, pos, info });
-  renderTasks(state.tasks);
+  renderTasks(state2.tasks);
   const planTasks = stateAt(events, events.length).tasks;
   renderPlan(planTasks);
   showGatePopup(planTasks);
@@ -42819,14 +47271,14 @@ function setTab(next) {
   $("viewBranches").classList.toggle("hidden", tab2 !== "branches");
   $("viewFiles").classList.toggle("hidden", tab2 !== "files");
   $("viewConfig").classList.toggle("hidden", tab2 !== "config");
-  const on = "rounded-md bg-slate-700 px-3 py-1 font-medium text-white";
-  const off = "rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800";
-  $("tabBoard").className = tab2 === "board" ? on : off;
-  $("tabChat").className = "relative " + (tab2 === "chat" ? on : off);
-  $("tabProject").className = tab2 === "project" ? on : off;
-  $("tabBranches").className = tab2 === "branches" ? on : off;
-  $("tabFiles").className = tab2 === "files" ? on : off;
-  $("tabConfig").className = tab2 === "config" ? on : off;
+  const on2 = "rounded-md bg-slate-700 px-3 py-1 font-medium text-white";
+  const off2 = "rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800";
+  $("tabBoard").className = tab2 === "board" ? on2 : off2;
+  $("tabChat").className = "relative " + (tab2 === "chat" ? on2 : off2);
+  $("tabProject").className = tab2 === "project" ? on2 : off2;
+  $("tabBranches").className = tab2 === "branches" ? on2 : off2;
+  $("tabFiles").className = tab2 === "files" ? on2 : off2;
+  $("tabConfig").className = tab2 === "config" ? on2 : off2;
   if (tab2 === "config") configPanel.show();
   if (tab2 === "files") filesPanel.show();
   if (tab2 === "chat") {
@@ -42934,9 +47386,9 @@ async function sendText(text, ref) {
   if (!text || !conn) return false;
   const cs = chatState();
   const session = cs.current ?? "req-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[-:T]/g, "");
-  const round = cs.mine.length + 1;
+  const round2 = cs.mine.length + 1;
   try {
-    await conn.sendMessage({ text, session, round, ref });
+    await conn.sendMessage({ text, session, round: round2, ref });
     return true;
   } catch (e) {
     notice = "send failed: " + e.message;

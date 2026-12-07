@@ -4,6 +4,7 @@ import { Store, agentColor, agentsOf, edgesOf, esc, fmtTime, isTaskKey, kindColo
 import { Graph } from "./graph.js";
 import { Sequence } from "./sequence.js";
 import { renderActivity, shortModel } from "./activity.js";
+import { destroyGraph, renderTokenGraph } from "./tokengraph.js";
 import { taskStartTimes, taskStats } from "./stats.js";
 import { BranchGraph, describeCommit } from "./branches.js";
 import { ConfigPanel } from "./config.js";
@@ -484,6 +485,16 @@ const designPanel = new DesignPanel({
 const configPanel = new ConfigPanel({
   root: document.getElementById("viewConfig"),
   conn: () => conn,
+  renderGraph: renderTokenGraph,
+  destroyGraph,
+  graphData: () => {
+    const activityByAgent = new Map();
+    for (const rec of activity) {
+      if (!activityByAgent.has(rec.agent)) activityByAgent.set(rec.agent, []);
+      activityByAgent.get(rec.agent).push(rec);
+    }
+    return { activityByAgent, events: store.events };
+  },
   busy: () => [...registry.values()].filter((e) => entryOnline(e) && e.status && e.status !== "idle").map((e) => e.name),
 });
 

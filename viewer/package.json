@@ -32,5 +32,8 @@
     "esbuild": "^0.28.2",
     "tailwindcss": "^4.3.5"
   },
-  "private": true
+  "private": true,
+  "dependencies": {
+    "uplot": "^1.6.32"
+  }
 }
