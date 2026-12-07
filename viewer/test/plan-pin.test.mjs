@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { runInNewContext } from "node:vm";
 import { canConfigure } from "../src/configure.js";
 import { esc, stateAt, Store } from "../src/model.js";
+import { taskStartTimes, taskStats } from "../src/stats.js";
 
 // Exercise the actual plan renderer and board-event handler without booting the browser UI.
 const source = readFileSync(new URL("../src/main.js", import.meta.url), "utf8");
@@ -15,10 +16,10 @@ const section = (start, end) => {
 };
 
 function viewer() {
-  const elements = { planBox: {}, planCount: {} };
+  const elements = { planBox: { querySelectorAll: () => [] }, planCount: {} };
   const store = new Store();
   const ctx = {
-    $: (id) => elements[id], esc, canConfigure, store,
+    $: (id) => elements[id], esc, canConfigure, store, taskStartTimes, taskStats, activity: [], openState: new Map(),
     reviewCount: () => 0, infoMap: () => new Map(), latestBoard: () => null,
     gateFailures: () => [], pendingDecision: () => null,
     projects: new Map(), activeProject: "test", planMode: "list",
@@ -61,4 +62,20 @@ test("a new task board event refreshes the card after a pin without a reload", (
   ctx.onEvent(taskEvent({ ...task, pinned_bot: "lisa" }, 3));
   assert.match(elements.planBox.innerHTML, /\[pinned bot Lisa\]/);
   assert.doesNotMatch(elements.planBox.innerHTML, /\[pinned bot Homer\]/);
+});
+
+test("plan cards show and preserve expandable task totals, including merged tasks", () => {
+  const { ctx, elements } = viewer();
+  ctx.activity.push(
+    { agent: "homer", kind: "wake", ts: 1, signals: [{ kind: "task_assigned", task: "T1" }] },
+    { agent: "homer", kind: "step", tokens: { input: 1200, output: 4, reasoning: 2, cache: { read: 20, write: 3 } }, cost: 0.125 },
+  );
+  for (const status of ["in_progress", "merged"]) {
+    ctx.renderPlan(new Map([["task.T1", { id: "T1", status, assignee: "homer" }]]));
+    assert.match(elements.planBox.innerHTML, /1,200 in \/ 4 out \/ 23 cache &middot; \$0\.1250/);
+    assert.match(elements.planBox.innerHTML, /Cache read: 20 &middot; Cache write: 3 &middot; Reasoning: 2/);
+  }
+  elements.planBox.querySelectorAll = () => [{ dataset: { taskStats: "T1" }, open: true }];
+  ctx.renderPlan(new Map([["task.T1", { id: "T1", status: "merged" }]]));
+  assert.match(elements.planBox.innerHTML, /data-task-stats="T1" open/);
 });
