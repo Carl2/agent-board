@@ -230,7 +230,7 @@ async def diagram_cmd(kv, args):
     return 0
 
 
-FLOW_COMMANDS = {"file", "merge-user", "reassign", "run", "team", "dispatch", "status", "merge", "rework", "deliver", "done", "blocked"}
+FLOW_COMMANDS = {"file", "merge-user", "reassign", "pin", "run", "team", "dispatch", "status", "merge", "rework", "deliver", "done", "blocked"}
 
 
 async def file_cmd(ctx, args):
@@ -301,6 +301,8 @@ async def flow_cmd(nc, js, projects, kv, ns, args):
             return await flow.rework(ctx, args.id, comment, human=args.human or args.from_decision)
         if args.cmd == "reassign":
             return await flow.reassign(ctx, args.id, args.bot)
+        if args.cmd == "pin":
+            return await flow.pin(ctx, args.id, args.bot)
         if args.cmd == "deliver":
             return await flow.deliver(ctx)
         if args.cmd == "done":
@@ -382,6 +384,9 @@ def parse():
     s.add_argument("--from-decision", action="store_true", help="use the human's comment from decision.<id>")
     s.add_argument("--human", action="store_true", help="the HUMAN asked for this change: it does not count against the automatic round limit")
     s = sub.add_parser("reassign", help="General: give a task that is not merged yet to another free bot (it continues on the old bot's commits)")
+    s.add_argument("id")
+    s.add_argument("bot")
+    s = sub.add_parser("pin", help="pin a task to a developer bot (human choice): planned tasks wait for it, started ones are reassigned")
     s.add_argument("id")
     s.add_argument("bot")
     sub.add_parser("deliver", help="General: push the finished feature branch into the real repo (the branch only)")

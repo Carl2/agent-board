@@ -234,7 +234,17 @@ async def dispatch(ctx):
         key=lambda t: (-rank(tasks[t].get("difficulty")), len(t), t),
     )
     assigned = []
+    for tid in [t for t in ready if tasks[t].get("pinned_bot")]:
+        bot = tasks[tid]["pinned_bot"]
+        if not any(b["name"] == bot for b in free):
+            continue  # the human chose this bot: the task waits for it, it is not given to another one
+        free = [b for b in free if b["name"] != bot]
+        await ctx.update_task(tid, assignee=bot, branch=f"bot/{bot}/{tid}", status="assigned", base=run["feature"], round=0)
+        await ctx.signal(bot, "task_assigned", tid, 0)
+        assigned.append(f"{tid}->{bot}")
     for tid in ready:
+        if tasks[tid].get("pinned_bot"):
+            continue
         need = rank(tasks[tid].get("difficulty"))
         # the lowest tier that is good enough goes first: trivial work to the cheapest bot, a stronger one helps out when it is busy
         able = sorted((b for b in free if rank(b.get("tier", "hard")) >= need), key=lambda b: (rank(b.get("tier", "hard")), b["name"]))
@@ -319,6 +329,44 @@ async def reassign(ctx, tid, bot):
     await ctx.signal(bot, "task_assigned", tid, int(task.get("round", 0)))
     print(f"{tid} now belongs to {bot} (branch {new_branch}, continuing from {task.get('assignee')}'s work)")
     return 0
+
+
+async def pin(ctx, tid, bot):
+    """The human picks the bot for a task. A planned task waits for that bot (dispatch honours `pinned_bot`); a started one is
+    reassigned (refused if the bot is busy or offline). Picking a bot below the task's tier is allowed, with a warning."""
+    task = await ctx.get(f"task.{tid}")
+    if not task or task.get("owner") != "developer":
+        print(f"no developer task '{tid}'", file=sys.stderr)
+        return 1
+    if task.get("status") == "merged":
+        print(f"{tid} is already merged", file=sys.stderr)
+        return 1
+    bots = {b["name"]: b for b in await ctx.bots()}
+    if bot not in bots:
+        print(f"'{bot}' is not a developer bot. Bots: {', '.join(sorted(bots)) or 'none'}", file=sys.stderr)
+        return 1
+    if task.get("status") != "planned" and task.get("assignee") != bot:
+        if await reassign(ctx, tid, bot) != 0:
+            return 1
+    await ctx.update_task(tid, pinned_bot=bot)
+    if task.get("status") == "planned":
+        print(f"{tid} is pinned to {bot}: it starts when {bot} is free")
+    else:
+        print(f"{tid} is pinned to {bot}")
+    if rank(bots[bot].get("tier", "hard")) < rank(task.get("difficulty")):
+        print(f"WARNING: {tid} is '{task.get('difficulty') or 'hard'}' but {bot} is a '{bots[bot].get('tier', 'hard')}' bot: it may struggle", file=sys.stderr)
+    return 0
+
+
+async def bot_list(ctx):
+    """Developer bots with model, tier and state (free, busy or offline), for the viewer."""
+    tasks = await ctx.tasks()
+    out = []
+    for b in await ctx.bots():
+        busy = [t for t, r in tasks.items() if r.get("assignee") == b["name"] and r.get("status") in ACTIVE]
+        state = "offline" if not b["online"] else "busy" if busy else "free"
+        out.append({"name": b["name"], "model": b.get("model"), "tier": b.get("tier", "hard"), "state": state, "tasks": busy})
+    return out
 
 
 async def merge(ctx, tid):
