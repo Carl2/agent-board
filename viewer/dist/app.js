@@ -9595,6 +9595,38 @@ ${fb.comment.length > 3500 ? fb.comment.slice(0, 3500) + "\u2026" : fb.comment}`
   return out.join("\n\n");
 }
 
+// src/configure.js
+var RANK2 = { trivial: 0, easy: 1, hard: 2 };
+var rank = (v) => RANK2[v] ?? RANK2.hard;
+var canConfigure = (task) => !!task && task.owner === "developer" && task.status !== "merged";
+function tierWarning(task, bot) {
+  if (!task || !bot || rank(bot.tier) >= rank(task.difficulty)) return "";
+  return `${task.id} is "${task.difficulty ?? "hard"}" but ${bot.name} is a "${bot.tier ?? "hard"}" bot: it may struggle.`;
+}
+var STATE_COLOR = { free: "text-emerald-300", busy: "text-amber-300", offline: "text-slate-500" };
+function botRows(task, bots) {
+  if (!bots.length) return '<div class="text-xs text-slate-500">No developer bots found.</div>';
+  return bots.map((b) => {
+    const mark = task.pinned_bot === b.name ? " (pinned)" : task.assignee === b.name ? " (current)" : "";
+    return `<button type="button" data-bot="${esc(b.name)}" class="mb-1 flex w-full items-center gap-3 rounded border border-slate-700 bg-slate-950/60 px-3 py-2 text-left text-sm hover:border-slate-500">
+        <span class="font-semibold text-slate-100">${esc(b.name)}${mark}</span>
+        <span class="flex-1 truncate font-mono text-[11px] text-slate-400">${esc(b.model ?? "?")}</span>
+        <span class="text-[11px] text-slate-400">${esc(b.tier ?? "hard")}</span>
+        <span class="text-[11px] ${STATE_COLOR[b.state] ?? ""}">${esc(b.state)}</span>
+      </button>`;
+  }).join("");
+}
+async function pinBot(conn2, project, task, bots, botName) {
+  let res;
+  try {
+    res = await conn2.request("ops.user.pin", { project, task: task.id, bot: botName }, 6e4);
+  } catch (e) {
+    return { ok: false, text: `Request failed: ${e.message ?? e}`, warning: "" };
+  }
+  const warning = res.warning || tierWarning(task, bots.find((b) => b.name === botName));
+  return res.ok ? { ok: true, text: res.message ?? "Done", warning } : { ok: false, text: res.error ?? "Refused", warning: "" };
+}
+
 // src/graph.js
 var FONT = "ui-sans-serif, system-ui, sans-serif";
 var MONO = "ui-monospace, SFMono-Regular, Menlo, monospace";
@@ -13823,11 +13855,11 @@ function findSharedChunks(a2, b, textDiff) {
   return shared;
 }
 var LayerCursor = class {
-  constructor(layer2, skip, minPoint, rank = 0) {
+  constructor(layer2, skip, minPoint, rank2 = 0) {
     this.layer = layer2;
     this.skip = skip;
     this.minPoint = minPoint;
-    this.rank = rank;
+    this.rank = rank2;
   }
   get startSide() {
     return this.value ? this.value.startSide : 0;
@@ -14002,12 +14034,12 @@ var SpanCursor = class {
     this.minActive = findMinIndex(this.active, this.activeTo);
   }
   addActive(trackOpen) {
-    let i2 = 0, { value, to, rank } = this.cursor;
-    while (i2 < this.activeRank.length && (rank - this.activeRank[i2] || to - this.activeTo[i2]) > 0)
+    let i2 = 0, { value, to, rank: rank2 } = this.cursor;
+    while (i2 < this.activeRank.length && (rank2 - this.activeRank[i2] || to - this.activeTo[i2]) > 0)
       i2++;
     insert(this.active, i2, value);
     insert(this.activeTo, i2, to);
-    insert(this.activeRank, i2, rank);
+    insert(this.activeRank, i2, rank2);
     if (trackOpen)
       insert(trackOpen, i2, this.cursor.from);
     this.minActive = findMinIndex(this.active, this.activeTo);
@@ -14804,11 +14836,11 @@ function addRange(from, to, ranges, margin = 0) {
     ranges.push(from, to);
 }
 var BlockWrapper = class _BlockWrapper extends RangeValue {
-  constructor(tagName, attributes, rank) {
+  constructor(tagName, attributes, rank2) {
     super();
     this.tagName = tagName;
     this.attributes = attributes;
-    this.rank = rank;
+    this.rank = rank2;
   }
   eq(other) {
     return other == this || other instanceof _BlockWrapper && this.tagName == other.tagName && attrsEq(this.attributes, other.attributes);
@@ -16546,11 +16578,11 @@ var TilePointer = class {
   }
 };
 var OpenWrapper = class {
-  constructor(from, to, wrapper, rank) {
+  constructor(from, to, wrapper, rank2) {
     this.from = from;
     this.to = to;
     this.wrapper = wrapper;
-    this.rank = rank;
+    this.rank = rank2;
   }
 };
 var TileBuilder = class {
@@ -16733,8 +16765,8 @@ var TileBuilder = class {
         this.wrappers.splice(i2, 1);
     for (let cur = this.blockWrappers; cur.value && cur.from <= this.pos; cur.next())
       if (cur.to >= this.pos) {
-        let rank = cur.rank * 102 + cur.value.rank;
-        let wrap3 = new OpenWrapper(cur.from, cur.to, cur.value, rank), i2 = this.wrappers.length;
+        let rank2 = cur.rank * 102 + cur.value.rank;
+        let wrap3 = new OpenWrapper(cur.from, cur.to, cur.value, rank2), i2 = this.wrappers.length;
         while (i2 > 0 && (this.wrappers[i2 - 1].rank - wrap3.rank || this.wrappers[i2 - 1].to - wrap3.to) < 0)
           i2--;
         this.wrappers.splice(i2, 0, wrap3);
@@ -42287,6 +42319,38 @@ async function saveTask() {
     $("tmErr").classList.remove("hidden");
   }
 }
+var cfgState = null;
+var currentTask = (id2) => stateAt(store.events, store.events.length).tasks.get("task." + id2);
+function cfgMsg(text, kind) {
+  const el = $("cfgMsg");
+  el.textContent = text;
+  el.className = "mt-2 rounded border p-2 text-xs " + (kind === "ok" ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-200" : kind === "warn" ? "border-amber-500/40 bg-amber-500/10 text-amber-200" : "border-rose-500/40 bg-rose-500/10 text-rose-200");
+}
+async function openConfigure(id2) {
+  const task = currentTask(id2);
+  if (!task || !canConfigure(task)) return;
+  cfgState = { id: id2, bots: [] };
+  $("cfgTitle").textContent = `Configure ${id2} \xB7 ${task.title ?? ""}`;
+  $("cfgBots").innerHTML = '<div class="text-xs text-slate-500">Loading bots\u2026</div>';
+  $("cfgMsg").className = "hidden";
+  $("cfgModal").classList.remove("hidden");
+  try {
+    const res = await conn.request("ops.user.bots", { project: activeProject }, 1e4);
+    if (!res.ok) throw new Error(res.error ?? "refused");
+    cfgState.bots = res.bots;
+    $("cfgBots").innerHTML = botRows(task, res.bots);
+  } catch (e) {
+    $("cfgBots").innerHTML = "";
+    cfgMsg(`Could not load the bots: ${e.message ?? e}`, "err");
+  }
+}
+async function choosePinBot(name2) {
+  const task = cfgState && currentTask(cfgState.id);
+  if (!task) return;
+  cfgMsg("Sending\u2026", "warn");
+  const r = await pinBot(conn, activeProject, task, cfgState.bots, name2);
+  cfgMsg(r.text + (r.warning ? "\n" + r.warning : ""), r.ok ? r.warning ? "warn" : "ok" : "err");
+}
 function showTaskGate(task) {
   const gate = latestBoard("gate." + task.id);
   $("gmTitle").textContent = `${task.id} \xB7 ${task.title ?? ""} \u2014 ${!gate ? "No gate result yet" : gate.ok ? "Build and tests passed" : "Build or tests failed"}`;
@@ -42420,6 +42484,8 @@ function renderPlan(tasks) {
   }
   box.innerHTML = runBox + gateBox + toggle + list.map((t2) => {
     const deps = Array.isArray(t2.depends_on) && t2.depends_on.length ? `after ${t2.depends_on.map(esc).join(", ")}` : "can start right away";
+    const pinnedName = t2.pinned_bot && String(t2.pinned_bot);
+    const pin = pinnedName && t2.status !== "merged" ? ` <span class="rounded bg-sky-500/20 px-1.5 py-0.5 text-sky-300">[pinned bot ${esc(pinnedName[0].toUpperCase() + pinnedName.slice(1))}]</span>` : "";
     const owns = Array.isArray(t2.owns) && t2.owns.length ? t2.owns.map((o) => `<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">${esc(o)}</span>`).join(" ") : "";
     const bot = t2.assignee ? info.get(t2.assignee) : null;
     const assignee = t2.assignee ? ` &middot; <span class="text-slate-200">${esc(t2.assignee)}</span>${bot ? ` <span class="text-slate-500">(${esc(bot.model)})</span>` : ""}` : "";
@@ -42439,9 +42505,9 @@ function renderPlan(tasks) {
             <button type="button" data-gate="${esc(t2.id)}" title="${gateLabel}" aria-label="${esc(t2.id)}: ${gateLabel}" class="mt-1 size-4 shrink-0 rounded-sm ${gateColor} hover:ring-2 hover:ring-white focus-visible:ring-2 focus-visible:ring-white"></button>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t2.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t2.status] ?? t2.status ?? "planned")}</span>
           </div>
-          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t2.owner] ?? "text-slate-300"}">${esc(t2.owner ?? "?")}</span>${diffChip(t2)}${assignee} &middot; ${deps}${t2.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t2.branch)}</span>` : ""}${t2.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t2.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
+          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t2.owner] ?? "text-slate-300"}">${esc(t2.owner ?? "?")}</span>${diffChip(t2)}${assignee} &middot; ${deps}${pin}${t2.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t2.branch)}</span>` : ""}${t2.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t2.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
           ${owns ? `<div class="mt-1.5 flex flex-wrap gap-1">${owns}</div>` : ""}
-          ${reviewBtn ? `<div class="mt-2 flex justify-end">${reviewBtn}</div>` : ""}
+          ${reviewBtn || canConfigure(t2) ? `<div class="mt-2 flex justify-end gap-2">${canConfigure(t2) ? `<button type="button" data-configure="${esc(t2.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">Configure</button>` : ""}${reviewBtn}</div>` : ""}
         </div>`;
   }).join("");
 }
@@ -43033,6 +43099,8 @@ function initControls() {
     if (f) openFileRef(JSON.parse(f.dataset.openFile));
   });
   $("planBox").addEventListener("click", (e) => {
+    const cfg = e.target.closest("[data-configure]");
+    if (cfg) openConfigure(cfg.dataset.configure);
     const b = e.target.closest("[data-planmode]");
     if (!b) return;
     planMode = b.dataset.planmode;
@@ -43088,6 +43156,11 @@ function initControls() {
   $("tmClose").addEventListener("click", () => $("taskModal").classList.add("hidden"));
   $("tmCancel").addEventListener("click", () => $("taskModal").classList.add("hidden"));
   $("tmSave").addEventListener("click", saveTask);
+  $("cfgClose").addEventListener("click", () => $("cfgModal").classList.add("hidden"));
+  $("cfgBots").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-bot]");
+    if (b) choosePinBot(b.dataset.bot);
+  });
   $("revClose").addEventListener("click", () => $("reviewModal").classList.add("hidden"));
   $("revApprove").addEventListener("click", () => decide("approved"));
   $("revChanges").addEventListener("click", () => decide("changes_requested"));

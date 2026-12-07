@@ -580,6 +580,8 @@ function renderPlan(tasks) {
     list
       .map((t) => {
         const deps = Array.isArray(t.depends_on) && t.depends_on.length ? `after ${t.depends_on.map(esc).join(", ")}` : "can start right away";
+        const pinnedName = t.pinned_bot && String(t.pinned_bot);
+        const pin = pinnedName && t.status !== "merged" ? ` <span class="rounded bg-sky-500/20 px-1.5 py-0.5 text-sky-300">[pinned bot ${esc(pinnedName[0].toUpperCase() + pinnedName.slice(1))}]</span>` : "";
         const owns = Array.isArray(t.owns) && t.owns.length ? t.owns.map((o) => `<span class="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-300">${esc(o)}</span>`).join(" ") : "";
         const bot = t.assignee ? info.get(t.assignee) : null;
         const assignee = t.assignee ? ` &middot; <span class="text-slate-200">${esc(t.assignee)}</span>${bot ? ` <span class="text-slate-500">(${esc(bot.model)})</span>` : ""}` : "";
@@ -605,7 +607,7 @@ function renderPlan(tasks) {
             <button type="button" data-gate="${esc(t.id)}" title="${gateLabel}" aria-label="${esc(t.id)}: ${gateLabel}" class="mt-1 size-4 shrink-0 rounded-sm ${gateColor} hover:ring-2 hover:ring-white focus-visible:ring-2 focus-visible:ring-white"></button>
             <span class="shrink-0 rounded-full border px-2 py-0.5 text-[11px] ${TASK_BADGE[t.status] ?? TASK_BADGE.planned}">${esc(pending ? "decision sent" : TASK_LABEL[t.status] ?? t.status ?? "planned")}</span>
           </div>
-          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t.owner] ?? "text-slate-300"}">${esc(t.owner ?? "?")}</span>${diffChip(t)}${assignee} &middot; ${deps}${t.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t.branch)}</span>` : ""}${t.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
+          <div class="mt-1 text-[11px] text-slate-500"><span class="${ownerColor[t.owner] ?? "text-slate-300"}">${esc(t.owner ?? "?")}</span>${diffChip(t)}${assignee} &middot; ${deps}${pin}${t.branch ? ` &middot; <span class="font-mono text-slate-400">${esc(t.branch)}</span>` : ""}${t.merged ? ` &middot; merged <span class="font-mono text-emerald-300">${esc(t.merged)}</span>` : ""}${round > 0 ? ` &middot; round ${round}${max && max <= 12 ? "/" + max : ""}` : ""}</div>
           ${owns ? `<div class="mt-1.5 flex flex-wrap gap-1">${owns}</div>` : ""}
           ${reviewBtn || canConfigure(t) ? `<div class="mt-2 flex justify-end gap-2">${canConfigure(t) ? `<button type="button" data-configure="${esc(t.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">Configure</button>` : ""}${reviewBtn}</div>` : ""}
         </div>`;
