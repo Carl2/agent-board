@@ -211,12 +211,16 @@ export class ConfigPanel {
             .join("")}</div>
           ${(dd.invalid ?? []).length ? `<div class="mt-2 text-xs text-rose-300">Invalid: ${esc(JSON.stringify(dd.invalid))}</div>` : ""}`
         : '<div class="text-slate-500">Loading...</div>';
+    } else if (this.sub === "tokens") {
+      body = '<div id="tokenGraph"></div>';
     } else {
       body = `<button data-restart="1" ${dis} title="${esc(why)}" id="cfgRestart" class="rounded-md bg-rose-600 px-4 py-1.5 font-medium text-white hover:bg-rose-500 disabled:opacity-40">Restart</button>
         <div class="mt-2 text-xs text-slate-400">Restarts the runner and the bots. ${esc(why)}</div>`;
     }
-    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab("agents", "Agent configuration")}${tab("locales", "Locales")}${tab("system", "System")}</div>
+    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab("agents", "Agent configuration")}${tab("locales", "Locales")}${tab("tokens", "Token graph")}${tab("system", "System")}</div>
       ${body}${this.msg ? `<div id="cfgMsg" class="mt-3 text-xs text-slate-300">${esc(this.msg)}</div>` : ""}</div>`;
+    if (this.sub === "tokens" && this.d.graphData) this.d.renderGraph(this.root.querySelector("#tokenGraph"), this.d.graphData());
+    else this.d.destroyGraph?.();
     this.renderedLocale = this.sub === "locales" ? this.locSel : null;
     if (focus) {
       const input = this.root.querySelectorAll(".loc-row")[focus.index]?.querySelector(focus.key ? ".loc-key" : ".loc-val");
