@@ -588,7 +588,7 @@ async def files_op(js, cfg, op, req):
         feature = json.loads((await kv.get("run")).value).get("feature")
     except Exception:
         pass
-    return await asyncio.to_thread(files.dispatch, op, req, repo, has_clone, feature)
+    return await asyncio.to_thread(files.dispatch, op, req, repo, has_clone, feature, (project.get("base"),))
 
 
 async def user_op(js, cfg, op, req):
