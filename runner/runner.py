@@ -32,6 +32,7 @@ import features
 import files
 import flow
 import locales
+import models_catalog
 import userwork
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js.errors import BucketNotFoundError, NotFoundError
@@ -62,6 +63,8 @@ def load_config():
 
 
 async def config_op(js, op, req):
+    if op == "models":
+        return await asyncio.to_thread(models_catalog.listing)
     busy = await working_agents(js)
     loaded = LOADED["name"] or agentcfg.active_name(HERE)
     if op == "list":
