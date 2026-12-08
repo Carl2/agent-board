@@ -1525,6 +1525,9 @@
   .focus-visible\:ring-white:focus-visible {
     --tw-ring-color: var(--color-white);
   }
+  .disabled\:cursor-not-allowed:disabled {
+    cursor: not-allowed;
+  }
   .disabled\:opacity-40:disabled {
     opacity: 40%;
   }

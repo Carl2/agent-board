@@ -148,6 +148,28 @@ class FilesTest(unittest.TestCase):
         shown = files.show_commit(self.clone, "feature/x", r["commits"][0]["sha"], "new.txt")
         self.assertIn("only on the feature branch", shown["text"])
 
+    def test_delete_branch(self):
+        git(self.clone, "branch", "user/tmp", "main")
+        r = files.delete_branch(self.clone, "user/tmp", "feature/x", ("main",))
+        self.assertEqual(r, {"ok": True, "deleted": "user/tmp"})
+        self.assertEqual(git(self.clone, "branch", "--list", "user/tmp"), "")
+
+    def test_delete_branch_refusals(self):
+        for ref, word in [("origin/old-work", "not a local"), ("main", "base"), ("feature/x", "feature branch"),
+                          ("nope", "no local branch"), ("--force", "valid"), ("a..b", "valid"), ("", "valid")]:
+            r = files.delete_branch(self.clone, ref, "feature/x", ("main",))
+            self.assertFalse(r["ok"], ref)
+            self.assertIn(word, r["error"])
+        git(self.clone, "checkout", "-q", "bot/homer/T1")
+        try:
+            r = files.delete_branch(self.clone, "bot/homer/T1", None, ())
+            self.assertIn("checked out", r["error"])
+        finally:
+            git(self.clone, "checkout", "-q", "main")
+        self.assertIn("origin/old-work", git(self.clone, "branch", "-r"))
+        self.assertIn("old-work", git(self.origin, "branch"))
+        self.assertFalse(files.dispatch("delete_branch", {"ref": "x"}, self.origin, False, None)["ok"])
+
     def test_dispatch(self):
         self.assertTrue(files.dispatch("refs", {}, self.clone, True, "feature/x")["ok"])
         self.assertFalse(files.dispatch("rm", {}, self.clone, True, None)["ok"])
