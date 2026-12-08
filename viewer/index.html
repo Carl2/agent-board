@@ -21,7 +21,11 @@
       <button id="tabProject" class="rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800">Project</button>
       <button id="tabConfig" title="Settings" class="rounded-md px-2 py-1 font-medium text-slate-300 hover:bg-slate-800">&#9881;</button>
     </nav>
-    <span id="projectPill" class="hidden rounded-full border border-slate-600 bg-slate-800 px-2 py-0.5 text-[11px] text-slate-300"></span>
+    <span id="projectPill" class="hidden text-[11px] text-slate-300">
+      <select id="projectSel" title="Project" class="rounded border border-slate-600 bg-slate-800 px-1 py-0.5"></select>
+      <select id="featureSel" title="Feature" class="rounded border border-slate-600 bg-slate-800 px-1 py-0.5"></select>
+      <span id="featureMsg" class="text-rose-300"></span>
+    </span>
     <span id="live" class="hidden rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/40 px-2 py-0.5 text-[11px] font-semibold tracking-wide">LIVE</span>
     <form id="conn" class="ml-auto flex flex-wrap items-center gap-2 text-xs">
       <label class="flex items-center gap-1 text-slate-400">NATS WS
