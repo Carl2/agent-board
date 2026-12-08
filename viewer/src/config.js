@@ -1,5 +1,6 @@
 // Sprocket menu: "Agent configuration" (pick the agents file) and "System" (restart the runner).
 import { esc } from "./model.js";
+import { AgentsPanel } from "./agents.js";
 
 export class ConfigPanel {
   sub = "agents";
@@ -11,6 +12,15 @@ export class ConfigPanel {
   constructor(deps) {
     this.d = deps; // request(subject, payload, timeoutMs) or null, root element
     this.root = deps.root;
+    this.agents = new AgentsPanel((op, p) => this.call(op, p), async () => {
+      await this.show();
+    });
+    this.root.addEventListener("submit", (ev) => {
+      const f = ev.target.closest?.("[data-ag]");
+      if (!f) return;
+      ev.preventDefault();
+      this.agents.handle(f, f);
+    });
     this.root.addEventListener("input", (ev) => {
       if (ev.target.matches(".loc-key, .loc-val")) this.readRows();
     });
@@ -25,6 +35,8 @@ export class ConfigPanel {
       }
     });
     this.root.addEventListener("click", (ev) => {
+      const ag = ev.target.closest("button[data-ag]");
+      if (ag) return void (ag.disabled || this.agents.handle(ag, ag.closest("form")));
       const l = ev.target.closest("[data-loc]");
       if (l?.dataset.loc === "restart") return void this.restart();
       if (l) {
@@ -65,6 +77,7 @@ export class ConfigPanel {
     const r = await this.call("list");
     if (r.ok) this.data = r;
     else this.msg = r.error;
+    if (!this.agents.models.length) await this.agents.loadModels();
     const l = await this.lcall("list");
     if (l.ok) {
       this.loc = l;
@@ -211,13 +224,15 @@ export class ConfigPanel {
             .join("")}</div>
           ${(dd.invalid ?? []).length ? `<div class="mt-2 text-xs text-rose-300">Invalid: ${esc(JSON.stringify(dd.invalid))}</div>` : ""}`
         : '<div class="text-slate-500">Loading...</div>';
+    } else if (this.sub === "editor") {
+      body = this.agents.html(this.data, busy);
     } else if (this.sub === "tokens") {
       body = '<div id="tokenGraph"></div>';
     } else {
       body = `<button data-restart="1" ${dis} title="${esc(why)}" id="cfgRestart" class="rounded-md bg-rose-600 px-4 py-1.5 font-medium text-white hover:bg-rose-500 disabled:opacity-40">Restart</button>
         <div class="mt-2 text-xs text-slate-400">Restarts the runner and the bots. ${esc(why)}</div>`;
     }
-    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab("agents", "Agent configuration")}${tab("locales", "Locales")}${tab("tokens", "Token graph")}${tab("system", "System")}</div>
+    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab("agents", "Agent configuration")}${tab("editor", "Agents")}${tab("locales", "Locales")}${tab("tokens", "Token graph")}${tab("system", "System")}</div>
       ${body}${this.msg ? `<div id="cfgMsg" class="mt-3 text-xs text-slate-300">${esc(this.msg)}</div>` : ""}</div>`;
     if (this.sub === "tokens" && this.d.graphData) this.d.renderGraph(this.root.querySelector("#tokenGraph"), this.d.graphData());
     else this.d.destroyGraph?.();
