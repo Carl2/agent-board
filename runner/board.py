@@ -15,6 +15,7 @@ import time
 import nats
 import flow
 import diagrams
+import features
 import files
 from nats.js.errors import KeyNotFoundError, NoKeysError, NotFoundError
 
@@ -33,9 +34,10 @@ async def resolve_ns(js):
         return NS
     projects = await js.key_value("projects")
     try:
-        return ns_of((await projects.get("_active")).value.decode())
+        name = (await projects.get("_active")).value.decode()
     except KeyNotFoundError:
         sys.exit("no active project: add and activate one first (board project add/use)")
+    return await features.active_ns(projects, name)
 
 
 async def publish_chat(js, ns, kind, text, agent=AGENT, session=SESSION):
@@ -86,6 +88,8 @@ async def run(args):
     js = nc.jetstream()
     try:
         projects = await js.key_value("projects")
+        if args.cmd == "feature":
+            return await feature_cmd(nc, projects, args)
         if args.cmd == "project":
             return await project_cmd(nc, projects, args)
         ns = await resolve_ns(js)
@@ -315,6 +319,38 @@ async def flow_cmd(nc, js, projects, kv, ns, args):
     return 0
 
 
+async def feature_cmd(nc, projects, args):
+    name = os.environ.get("BOARD_PROJECT")
+    if not name:
+        try:
+            name = (await projects.get("_active")).value.decode()
+        except KeyNotFoundError:
+            sys.exit("no active project")
+    if args.action == "list":
+        act = await features.active(projects, name)
+        for r in await features.list_features(projects, name):
+            print(("* " if r["name"] == act["name"] else "  ") + f"{r['name']}  {r['branch']}  (boards_{features.feature_ns(name, r)})")
+        return 0
+    if not args.name:
+        sys.exit(f"feature {args.action} needs a name")
+    if args.action == "add":
+        try:
+            await features.add(projects, name, args.name)
+        except ValueError as e:
+            print(e, file=sys.stderr)
+            return 1
+        print(f"saved feature '{args.name}' (branch feature/{args.name})")
+        return 0
+    try:
+        reply = await nc.request("ops.feature.use", json.dumps({"project": name, "feature": args.name}).encode(), timeout=10)
+    except Exception:
+        print("could not reach the General's runner (is it running?): the feature was not switched", file=sys.stderr)
+        return 1
+    res = json.loads(reply.data)
+    print(f"active feature is now '{args.name}' (branch {res['branch']})" if res.get("ok") else res.get("error"), file=None if res.get("ok") else sys.stderr)
+    return 0 if res.get("ok") else 1
+
+
 async def project_cmd(nc, projects, args):
     try:
         active = (await projects.get("_active")).value.decode()
@@ -408,6 +444,9 @@ def parse():
     sub.add_parser("ready", help="mark the current spec (and plan) as ready for the human to Execute")
     s = sub.add_parser("task-rm", help="remove a task record")
     s.add_argument("id")
+    s = sub.add_parser("feature", help="manage features of the active project (list, add, use)")
+    s.add_argument("action", choices=["list", "add", "use"])
+    s.add_argument("name", nargs="?")
     s = sub.add_parser("project", help="manage projects (list, add, use)")
     s.add_argument("action", choices=["list", "add", "use"])
     s.add_argument("name", nargs="?")

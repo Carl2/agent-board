@@ -28,6 +28,7 @@ from pathlib import Path
 import nats
 import agentcfg
 import diagrams
+import features
 import files
 import flow
 import locales
@@ -542,7 +543,7 @@ async def archive_and_reset(js, cfg):
     project = await get_project(js)
     if not project:
         return {"ok": False, "error": "There is no active project."}
-    ns = ns_of(project["name"])
+    ns = await project_ns(js, project)
     n = names(ns)
     streams = [n["signals"], n["chat"], n["activity"], "KV_" + n["boards"], "KV_" + n["seen"]]
     stamp = time.strftime("%Y%m%d-%H%M%S")
@@ -560,6 +561,36 @@ async def archive_and_reset(js, cfg):
     return {"ok": True, "dir": str(outdir), "counts": counts}
 
 
+async def project_ns(js, project):
+    return await features.active_ns(await js.key_value("projects"), project["name"])
+
+
+async def feature_op(js, op, req):
+    projects = await js.key_value("projects")
+    name = req.get("project")
+    if not name:
+        try:
+            name = (await projects.get("_active")).value.decode()
+        except Exception:
+            return {"ok": False, "error": "There is no active project."}
+    try:
+        if op == "list":
+            act = await features.active(projects, name)
+            return {"ok": True, "active": act["name"], "features": await features.list_features(projects, name)}
+        if op == "guard":
+            return await features.guard(projects, name, await working_agents(js))
+        if op == "add":
+            return {"ok": True, "feature": await features.add(projects, name, req.get("feature", ""))}
+        if op == "use":
+            res = await features.switch(projects, name, req.get("feature", ""), await working_agents(js))
+            if res["ok"]:
+                await ensure_project_infra(js, res["ns"])
+            return res
+    except ValueError as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": False, "error": f"unknown feature op '{op}'"}
+
+
 async def activate_project(js, name):
     busy = await working_agents(js)
     if busy:
@@ -567,7 +598,7 @@ async def activate_project(js, name):
     project = await get_project(js, name=name)
     if not project:
         return {"ok": False, "error": f"There is no project called '{name}'."}
-    await ensure_project_infra(js, ns_of(name))
+    await ensure_project_infra(js, await features.active_ns(await js.key_value("projects"), name))
     projects = await js.key_value("projects")
     await projects.put("_active", name.encode())
     return {"ok": True, "active": name}
@@ -578,7 +609,7 @@ async def files_op(js, cfg, op, req):
     project = await get_project(js, name=req.get("project"))
     if not project:
         return {"ok": False, "error": f"There is no project called '{req.get('project')}'."}
-    ns = ns_of(project["name"])
+    ns = await project_ns(js, project)
     clone = workdir(cfg) / ns / "general" / "repo"
     has_clone = (clone / ".git").exists()
     repo = clone if has_clone else Path(project["repo"])
@@ -596,7 +627,7 @@ async def user_op(js, cfg, op, req):
     project = await get_project(js, name=req.get("project"))
     if not project:
         return {"ok": False, "error": f"There is no project called '{req.get('project')}'."}
-    return await userwork.handle(js, workdir(cfg), ns_of(project["name"]), project, op, req)
+    return await userwork.handle(js, workdir(cfg), await project_ns(js, project), project, op, req)
 
 
 async def serve_ops(nc, js, cfg):
@@ -607,6 +638,8 @@ async def serve_ops(nc, js, cfg):
                 res = await asyncio.to_thread(check_project, req["repo"], req["base"])
             elif msg.subject == "ops.project.activate":
                 res = await activate_project(js, req["name"])
+            elif msg.subject.startswith("ops.feature."):
+                res = await feature_op(js, msg.subject.rsplit(".", 1)[1], req)
             elif msg.subject == "ops.diagram.render":
                 res = await diagrams.arender(req.get("source", ""))
             elif msg.subject == "ops.archive_reset":
@@ -728,7 +761,7 @@ async def graph_loop(js, cfg):
         try:
             project = await get_project(js)
             if project:
-                ns = ns_of(project["name"])
+                ns = await project_ns(js, project)
                 repo = workdir(cfg) / ns / "general" / "repo"
                 boards = await js.key_value(names(ns)["boards"])
                 feature = None
@@ -791,7 +824,7 @@ async def main(agent):
                 await asyncio.sleep(5)
                 continue
             warned = False
-            ns = ns_of(project["name"])
+            ns = await project_ns(js, project)
             if not bound or bound[0] != ns:
                 await ensure_project_infra(js, ns)
                 n = names(ns)
