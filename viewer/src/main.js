@@ -80,7 +80,7 @@ function softRefresh() {
 
 function onRegistry(entry) {
   registry.set(entry.name, entry);
-  if (tab === "config") configPanel.render();
+  if (tab === "config") configPanel.render({ preserveEditor: true });
   softRefresh();
 }
 
