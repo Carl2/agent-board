@@ -74,10 +74,11 @@ export class FilesPanel {
     this.d = deps; // request(subject, payload), project(), defaultRef(), onComment(text, ref)
     const $ = (id) => document.getElementById(id);
     this.el = Object.fromEntries(
-      ["Ref", "Commit", "Reload", "Source", "NewBtn", "UserBar", "Toast", "Msg", "SaveBtn", "StopBtn", "EditBtn", "Mode", "Query", "Tree", "Results", "Path", "HistoryBtn", "CommentBtn", "Comment", "CommentTitle", "CommentCode", "CommentText", "CommentCancel", "CommentSend", "Editor", "Note", "Side"].map((k) => [k, $("files" + k)]),
+      ["Ref", "DelBranch", "Commit", "Reload", "Source", "NewBtn", "UserBar", "Toast", "Msg", "SaveBtn", "StopBtn", "EditBtn", "Mode", "Query", "Tree", "Results", "Path", "HistoryBtn", "CommentBtn", "Comment", "CommentTitle", "CommentCode", "CommentText", "CommentCancel", "CommentSend", "Editor", "Note", "Side"].map((k) => [k, $("files" + k)]),
     );
     this.el.Ref.addEventListener("change", () => this.switchRef(this.el.Ref.value));
     this.el.Reload.addEventListener("click", () => this.reload());
+    this.el.DelBranch.addEventListener("click", () => this.deleteBranch());
     this.el.Query.addEventListener("keydown", (e) => {
       if (e.key === "Enter") this.runSearch();
       if (e.key === "Escape") this.clearSearch();
@@ -214,6 +215,7 @@ export class FilesPanel {
     const repo = this.refs.filter((r) => r.group === "repo");
     const custom = this.ref && !this.refs.some((r) => r.name === this.ref) ? `<option value="${esc(this.ref)}" selected>commit ${esc(this.ref.slice(0, 10))}</option>` : "";
     this.el.Ref.innerHTML = custom + (run.length ? `<optgroup label="This run">${run.map(opt).join("")}</optgroup>` : "") + (repo.length ? `<optgroup label="Repository">${repo.map(opt).join("")}</optgroup>` : "");
+    this.el.DelBranch.disabled = !this.ref || this.ref.startsWith("origin/") || !this.refs.some((r) => r.name === this.ref);
     this.el.Commit.textContent = this.commit ? `at ${this.commit}` : "";
   }
 
@@ -478,6 +480,21 @@ export class FilesPanel {
   toast(text, bad = false) {
     this.el.Toast.textContent = text;
     this.el.Toast.className = `${text ? "" : "hidden "}${bad ? "text-rose-300" : "text-emerald-300"}`;
+  }
+
+  async deleteBranch() {
+    const name = this.ref;
+    if (!name || name.startsWith("origin/")) return;
+    if (!confirm(`Delete the branch "${name}" from the General's clone? This cannot be undone.`)) return;
+    const res = await this.call("delete_branch", { ref: name });
+    if (!res.ok) return this.toast(res.error, true);
+    this.dirty = false;
+    this.ref = null;
+    this.customRef = false;
+    this.file = null;
+    await this.loadRefs();
+    await this.loadRoot();
+    this.toast(`Deleted ${name}.`);
   }
 
   async newFile() {
