@@ -29,12 +29,20 @@ unset, overriding any `workdir` in the agent configuration. The first launch cop
 locales, then **System → Restart** when agents are idle to apply changes. Direct invocations of `runner.py` or `team.sh` do not
 load a locale themselves; export the desired variables first or use `../start.sh`.
 
-## One workspace per project
+## Features
 
-Every project has its own chat, boards, signals and tool calls, so switching project switches the whole view and each
-project keeps its own history. `<ns>` is the project name (anything other than letters, digits, `_` and `-` becomes `_`).
+Each project can have multiple features, with one active at a time. A feature has its own chat, boards, signals and tool calls;
+its branch is `feature/<name>`. Feature names contain only lowercase letters, digits and dashes. Use `board feature list`,
+`board feature add <name>`, and `board feature use <name>` for the active project. Switching is refused while an online bot
+with a recent heartbeat is working or retrying, and allowed when the bots are idle. Switching changes the active namespace and
+returns the feature's branch; each feature's workspace retains its history.
 
-| Per project | Name |
+New features use `<ns> = <project>-<feature>`; in the project part, characters other than letters, digits, `_` and `-` become
+`_`. On first use, an existing project's workspace is registered as feature `main`: it keeps its original `<ns>` (the sanitized
+project name) and data, rather than copying it to `<project>-main`. The global KV `projects` stores feature records at
+`feature.<project>.<feature>` and the selected name at `featureactive.<project>`.
+
+| Per feature | Name |
 |---|---|
 | signals | stream `SIGNALS_<ns>`, subjects `p.<ns>.board.<agent>.inbox` |
 | chat | stream `CHAT_<ns>`, subjects `p.<ns>.chat.<from>` (status pings `working` / `idle`, messages, questions) |
@@ -44,8 +52,8 @@ project keeps its own history. `<ns>` is the project name (anything other than l
 | branch graph | KV `boards_<ns>` key `git.graph`: lanes, commits and branches of the General's clone, published by the General's runner within seconds of any branch change |
 
 Global: KV `registry` (`agent.<name>`: model, provider, location, host, online, status, lastSeen, heartbeat every 15 s)
-and KV `projects` (`project.<name>` records and `_active`). The runner creates a project's workspace when it is activated
-and follows `_active`: after a switch every agent listens on the new project's inbox.
+and KV `projects` (`project.<name>` records and `_active`, plus feature records and selections). The runner creates a feature's
+workspace when activated and follows the active project and feature: after a switch every agent listens on the new inbox.
 
 ## Prompts, sessions and caching
 

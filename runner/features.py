@@ -17,7 +17,7 @@ def ns_part(name):
 
 
 def valid(name):
-    return bool(name and NAME_RE.match(name))
+    return bool(name and NAME_RE.fullmatch(name))
 
 
 def feature_ns(project, rec):
