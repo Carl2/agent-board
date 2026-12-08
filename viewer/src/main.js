@@ -1195,7 +1195,8 @@ function renderProjects() {
   const cur = featureActive.get(activeProject) ?? recs[0]?.name;
   fsel.innerHTML =
     recs.map((r) => `<option value="${esc(r.name)}"${r.name === cur ? " selected" : ""}>${esc(r.name)}</option>`).join("") +
-    '<option value="__new__">+ New feature…</option>';
+    '<option value="__new__">+ New feature…</option>' +
+    '<option value="__del__">− Delete feature…</option>';
 
   const list = $("projectList");
   const names = [...projects.keys()].sort();
@@ -1296,6 +1297,21 @@ async function useFeature(name) {
   renderProjects();
 }
 
+async function deleteFeature() {
+  renderProjects();
+  const cur = featureActive.get(activeProject);
+  const names = [...(featureRecs.get(activeProject)?.keys() ?? [])].filter((n) => n !== cur).sort();
+  if (!names.length) return featureMsg("No other feature to delete: switch to another feature first.");
+  const name = (prompt(`Delete which feature?\n${names.join("\n")}`) ?? "").trim();
+  if (!name) return;
+  if (!names.includes(name)) return featureMsg(`Cannot delete '${name}': pick one of the listed non-active features.`);
+  if (!confirm(`Delete feature '${name}'? Its boards and local branch feature/${name} are removed.`)) return;
+  featureMsg("");
+  const res = await featureOp("remove", { feature: name });
+  if (!res.ok) featureMsg(res.error);
+  renderProjects();
+}
+
 async function activateProject(name) {
   projMsg(`switching to ${name}…`);
   try {
@@ -1382,6 +1398,7 @@ function initControls() {
   });
   $("featureSel").addEventListener("change", async (e) => {
     const sel = e.target.value;
+    if (sel === "__del__") return deleteFeature();
     if (sel !== "__new__") return useFeature(sel);
     const name = (prompt("New feature name (lowercase a-z, 0-9 and dashes):") ?? "").trim();
     renderProjects();

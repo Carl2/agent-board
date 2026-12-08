@@ -47538,7 +47538,7 @@ function renderProjects() {
   const fsel = $("featureSel");
   const recs = [...featureRecs.get(activeProject)?.values() ?? []].sort((a2, b) => a2.name.localeCompare(b.name));
   const cur = featureActive.get(activeProject) ?? recs[0]?.name;
-  fsel.innerHTML = recs.map((r) => `<option value="${esc(r.name)}"${r.name === cur ? " selected" : ""}>${esc(r.name)}</option>`).join("") + '<option value="__new__">+ New feature\u2026</option>';
+  fsel.innerHTML = recs.map((r) => `<option value="${esc(r.name)}"${r.name === cur ? " selected" : ""}>${esc(r.name)}</option>`).join("") + '<option value="__new__">+ New feature\u2026</option><option value="__del__">\u2212 Delete feature\u2026</option>';
   const list = $("projectList");
   const names = [...projects.keys()].sort();
   list.innerHTML = names.length ? names.map((name2) => {
@@ -47621,6 +47621,21 @@ async function featureOp(op, extra) {
 async function useFeature(name2) {
   featureMsg("");
   const res = await featureOp("use", { feature: name2 });
+  if (!res.ok) featureMsg(res.error);
+  renderProjects();
+}
+async function deleteFeature() {
+  renderProjects();
+  const cur = featureActive.get(activeProject);
+  const names = [...featureRecs.get(activeProject)?.keys() ?? []].filter((n) => n !== cur).sort();
+  if (!names.length) return featureMsg("No other feature to delete: switch to another feature first.");
+  const name2 = (prompt(`Delete which feature?
+${names.join("\n")}`) ?? "").trim();
+  if (!name2) return;
+  if (!names.includes(name2)) return featureMsg(`Cannot delete '${name2}': pick one of the listed non-active features.`);
+  if (!confirm(`Delete feature '${name2}'? Its boards and local branch feature/${name2} are removed.`)) return;
+  featureMsg("");
+  const res = await featureOp("remove", { feature: name2 });
   if (!res.ok) featureMsg(res.error);
   renderProjects();
 }
@@ -47709,6 +47724,7 @@ function initControls() {
   });
   $("featureSel").addEventListener("change", async (e) => {
     const sel = e.target.value;
+    if (sel === "__del__") return deleteFeature();
     if (sel !== "__new__") return useFeature(sel);
     const name2 = (prompt("New feature name (lowercase a-z, 0-9 and dashes):") ?? "").trim();
     renderProjects();
