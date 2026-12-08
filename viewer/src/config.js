@@ -8,11 +8,13 @@ export class ConfigPanel {
   msg = "";
   drafts = new Map();
   rows = [];
+  editorDirty = false;
 
   constructor(deps) {
     this.d = deps; // request(subject, payload, timeoutMs) or null, root element
     this.root = deps.root;
-    this.agents = new AgentsPanel((op, p) => this.call(op, p), async () => {
+    this.agents = new AgentsPanel((op, p) => this.call(op, p), async (result) => {
+      if (result?.ok) this.render();
       await this.show();
     });
     this.root.addEventListener("submit", (ev) => {
@@ -23,7 +25,9 @@ export class ConfigPanel {
     });
     this.root.addEventListener("input", (ev) => {
       if (ev.target.matches(".loc-key, .loc-val")) this.readRows();
+      this.markEditorDirty(ev.target);
     });
+    this.root.addEventListener("change", (ev) => this.markEditorDirty(ev.target));
     this.root.addEventListener("compositionstart", (ev) => {
       if (ev.target.matches(".loc-key, .loc-val")) this.composing = true;
     });
@@ -36,7 +40,12 @@ export class ConfigPanel {
     });
     this.root.addEventListener("click", (ev) => {
       const ag = ev.target.closest("button[data-ag]");
-      if (ag) return void (ag.disabled || this.agents.handle(ag, ag.closest("form")));
+      if (ag) {
+        if (ag.disabled) return;
+        this.agents.handle(ag, ag.closest("form"));
+        if (["edit", "cancel"].includes(ag.dataset.ag)) this.render();
+        return;
+      }
       const l = ev.target.closest("[data-loc]");
       if (l?.dataset.loc === "restart") return void this.restart();
       if (l) {
@@ -83,7 +92,32 @@ export class ConfigPanel {
       this.loc = l;
       if (!this.locSel || !l.locales.some((x) => x.name === this.locSel)) this.locLoad(l.active);
     } else this.msg = l.error;
-    this.render();
+    this.render({ preserveEditor: true });
+  }
+
+  markEditorDirty(target) {
+    if (this.sub === "editor" && target.matches("input, select, textarea") && target.closest("form[data-ag]")) {
+      this.editorDirty = true;
+    }
+  }
+
+  refreshEditorState() {
+    const busy = this.busy();
+    const why = busy.length ? `${busy.join(", ")} is working right now` : "";
+    for (const button of this.root.querySelectorAll("button[data-ag], form[data-ag] button")) {
+      const action = button.dataset.ag || button.closest("form[data-ag]")?.dataset.ag;
+      if (!["edit", "remove", "delete", "save", "addbot", "create"].includes(action)) continue;
+      button.disabled = !!busy.length || (action === "delete" && button.dataset.config === this.data?.active);
+      button.title = why;
+    }
+    let message = this.root.querySelector("#agMsg");
+    if (!message && this.agents.msg) {
+      message = this.root.ownerDocument.createElement("div");
+      message.id = "agMsg";
+      message.className = "mt-2 text-xs text-slate-300";
+      this.root.querySelector('form[data-ag="create"]')?.insertAdjacentElement("afterend", message);
+    }
+    if (message) message.textContent = this.agents.msg;
   }
 
   locLoad(name, reset = false) {
@@ -174,11 +208,17 @@ export class ConfigPanel {
     return [...new Set([...(this.data?.busy ?? []), ...this.d.busy()])];
   }
 
-  render() {
+  render({ preserveEditor = false } = {}) {
+    const active = this.root.ownerDocument.activeElement;
+    const focusedEditorControl = active?.matches?.("input, select, textarea") && active.closest("form[data-ag]") && this.root.contains(active);
+    if (preserveEditor && this.sub === "editor" && this.renderedSub === "editor" && (this.editorDirty || focusedEditorControl)) {
+      this.refreshEditorState();
+      return;
+    }
+    this.editorDirty = false;
     // Replacing an input during IME composition cancels the in-progress text.
     if (this.composing && this.sub === "locales" && this.renderedLocale === this.locSel) return;
     // Preserve the editing position across heartbeat redraws as well as the draft text.
-    const active = this.root.ownerDocument.activeElement;
     const row = active?.closest(".loc-row");
     const rows = [...this.root.querySelectorAll(".loc-row")];
     const focus = this.sub === "locales" && this.renderedLocale === this.locSel && row && rows.includes(row)
@@ -237,6 +277,8 @@ export class ConfigPanel {
     if (this.sub === "tokens" && this.d.graphData) this.d.renderGraph(this.root.querySelector("#tokenGraph"), this.d.graphData());
     else this.d.destroyGraph?.();
     this.renderedLocale = this.sub === "locales" ? this.locSel : null;
+    this.renderedSub = this.sub;
+    if (this.sub === "editor") this.refreshEditorState();
     if (focus) {
       const input = this.root.querySelectorAll(".loc-row")[focus.index]?.querySelector(focus.key ? ".loc-key" : ".loc-val");
       if (input) {

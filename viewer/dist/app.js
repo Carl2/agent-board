@@ -15177,6 +15177,127 @@ function describeCommit(c) {
     <div class="text-slate-400">${c.author.replace(/</g, "&lt;")} &middot; ${fmtTime(c.ts).slice(0, 8)} &middot; on ${c.lane.replace(/</g, "&lt;")}</div>`;
 }
 
+// src/agents.js
+var TIERS = ["trivial", "easy", "hard"];
+function formatCost(cost) {
+  const t2 = Array.isArray(cost) ? cost[0] : cost;
+  if (!t2 || typeof t2 !== "object") return "cost n/a";
+  const f = (v) => typeof v === "number" ? `$${v}` : "?";
+  return `${f(t2.input)} in / ${f(t2.output)} out per M`;
+}
+function modelField(models, value, name2) {
+  const v = value ?? "";
+  if (!models?.length) return `<input name="${name2}" value="${esc(v)}" placeholder="provider/model" class="ag-model rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono">`;
+  const known = models.some((m) => m.id === v);
+  return `<select name="${name2}" class="ag-model rounded border border-slate-700 bg-slate-900 px-2 py-1">${known || !v ? "" : `<option value="${esc(v)}" selected>${esc(v)} (not in catalog)</option>`}${models.map((m) => `<option value="${esc(m.id)}" ${m.id === v ? "selected" : ""}>${esc(m.id)} - ${esc(formatCost(m.cost))}</option>`).join("")}</select>`;
+}
+var AgentsPanel = class {
+  models = [];
+  modelsError = "";
+  msg = "";
+  restartNeeded = false;
+  editing = null;
+  // {config, bot}
+  constructor(call, onChange) {
+    this.call = call;
+    this.onChange = onChange || (() => {
+    });
+  }
+  async loadModels() {
+    const r = await this.call("models");
+    this.models = r.ok ? r.models : r.models ?? [];
+    this.modelsError = r.ok ? "" : r.error ?? "Model catalog unavailable";
+  }
+  async run(op, payload) {
+    const r = await this.call(op, payload);
+    if (r.ok) {
+      this.msg = "Saved.";
+      if (r.restart_needed) this.restartNeeded = true;
+      this.editing = null;
+    } else this.msg = r.error;
+    this.onChange(r);
+    return r;
+  }
+  createConfig(v) {
+    return this.run("create_config", {
+      name: v.name,
+      workdir: v.workdir ?? "",
+      providers: v.providers ?? {},
+      general: { name: v.generalName || "general", model: v.generalModel }
+    });
+  }
+  addBot(config, v) {
+    return this.run("add_bot", { name: config, bot: v.bot, model: v.model, tier: v.tier, enabled: !!v.enabled });
+  }
+  editBot(config, bot, v) {
+    const p = { name: config, bot, model: v.model, tier: v.tier, enabled: !!v.enabled };
+    if (v.bot && v.bot !== bot) p.new_name = v.bot;
+    return this.run("edit_bot", p);
+  }
+  editGeneral(config, v) {
+    const p = { name: config, model: v.model };
+    if (v.bot) p.new_name = v.bot;
+    if (v.workdir !== void 0) p.workdir = v.workdir;
+    return this.run("edit_general", p);
+  }
+  removeBot(config, bot) {
+    return this.run("remove_bot", { name: config, bot });
+  }
+  deleteConfig(name2) {
+    return this.run("delete_config", { name: name2 });
+  }
+  html(data2, busy) {
+    const dis = busy.length ? "disabled" : "";
+    const why = busy.length ? `${busy.join(", ")} is working right now` : "";
+    const b = "rounded border border-slate-600 px-2 py-0.5 hover:bg-slate-800 disabled:opacity-40";
+    const inp = "rounded border border-slate-700 bg-slate-900 px-2 py-1";
+    const cfgs = (data2?.configs ?? []).map((c) => {
+      const rows = c.bots.map((x) => {
+        const ed = this.editing?.config === c.name && this.editing.bot === x.name;
+        const gen = x.role === "general";
+        if (ed) {
+          return `<tr class="ag-edit"><td colspan="5"><form data-ag="save" data-config="${esc(c.name)}" data-bot="${esc(x.name)}" data-general="${gen ? 1 : 0}" class="flex flex-wrap items-center gap-2">
+              <input name="bot" value="${esc(x.name)}" class="${inp} w-32">${modelField(this.models, x.model, "model")}
+              ${gen ? "" : `<select name="tier" class="${inp}">${TIERS.map((t2) => `<option ${t2 === x.tier ? "selected" : ""}>${t2}</option>`).join("")}</select><label><input type="checkbox" name="enabled" ${x.enabled ? "checked" : ""}> enabled</label>`}
+              <button class="rounded bg-emerald-600 px-2 py-0.5 text-white">Save</button><button type="button" data-ag="cancel" class="${b}">Cancel</button></form></td></tr>`;
+        }
+        return `<tr><td class="pr-4">${esc(x.name)}${gen ? " (general)" : ""}</td><td class="pr-4">${esc(x.model)}</td><td class="pr-4">${esc(x.tier ?? "-")}</td><td class="pr-4">${x.enabled ? "yes" : "no"}</td>
+            <td><button data-ag="edit" data-config="${esc(c.name)}" data-bot="${esc(x.name)}" ${dis} title="${esc(why)}" class="${b}">Edit</button>${gen ? "" : ` <button data-ag="remove" data-config="${esc(c.name)}" data-bot="${esc(x.name)}" ${dis} title="${esc(why)}" class="${b}">Remove</button>`}</td></tr>`;
+      });
+      const add2 = `<form data-ag="addbot" data-config="${esc(c.name)}" class="mt-2 flex flex-wrap items-center gap-2"><input name="bot" placeholder="bot name" class="${inp} w-32">${modelField(this.models, "", "model")}
+          <select name="tier" class="${inp}">${TIERS.map((t2) => `<option>${t2}</option>`).join("")}</select><label><input type="checkbox" name="enabled" checked> enabled</label><button ${dis} title="${esc(why)}" class="${b}">Add bot</button></form>`;
+      return `<div class="ag-config mb-3 rounded-lg border border-slate-700 bg-slate-900 p-3"><div class="flex justify-between"><b>${esc(c.name)}${c.name === data2.active ? " (active)" : ""}</b>
+          <button data-ag="delete" data-config="${esc(c.name)}" ${dis || c.name === data2.active ? "disabled" : ""} title="${esc(why)}" class="${b}">Delete config</button></div>
+          <table class="mt-1 text-xs text-slate-300">${rows.join("")}</table>${add2}</div>`;
+    }).join("");
+    return `${this.restartNeeded ? '<div id="agRestartNeeded" class="mb-3 rounded border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-amber-200">Restart needed for the changes to take effect (System tab).</div>' : ""}
+      ${this.modelsError ? `<div id="agModelsErr" class="mb-2 text-xs text-amber-300">${esc(this.modelsError)} Type the model by hand.</div>` : ""}
+      ${cfgs}
+      <form data-ag="create" class="flex flex-wrap items-center gap-2"><input name="name" placeholder="new config name" class="${inp}"><input name="workdir" placeholder="workdir" class="${inp}"><input name="generalName" placeholder="general name" value="general" class="${inp} w-32">${modelField(this.models, "", "generalModel")}<button ${dis} title="${esc(why)}" class="${b}">Add config</button></form>
+      ${this.msg ? `<div id="agMsg" class="mt-2 text-xs text-slate-300">${esc(this.msg)}</div>` : ""}`;
+  }
+  values(form) {
+    const v = {};
+    for (const el of form.elements ?? []) if (el.name) v[el.name] = el.type === "checkbox" ? el.checked : el.value;
+    return v;
+  }
+  async handle(el, form) {
+    const d = el.dataset;
+    if (d.ag === "edit") this.editing = { config: d.config, bot: d.bot };
+    else if (d.ag === "cancel") this.editing = null;
+    else if (d.ag === "remove") await this.removeBot(d.config, d.bot);
+    else if (d.ag === "delete") {
+      if (globalThis.confirm && !globalThis.confirm(`Delete config ${d.config}?`)) return;
+      await this.deleteConfig(d.config);
+    } else if (d.ag === "save") {
+      const v = this.values(form);
+      await (d.general === "1" ? this.editGeneral(d.config, v) : this.editBot(d.config, d.bot, v));
+    } else if (d.ag === "addbot") await this.addBot(d.config, this.values(form));
+    else if (d.ag === "create") await this.createConfig(this.values(form));
+    this.onChange();
+  }
+};
+
 // src/config.js
 var ConfigPanel = class {
   sub = "agents";
@@ -15184,12 +15305,25 @@ var ConfigPanel = class {
   msg = "";
   drafts = /* @__PURE__ */ new Map();
   rows = [];
+  editorDirty = false;
   constructor(deps) {
     this.d = deps;
     this.root = deps.root;
+    this.agents = new AgentsPanel((op, p) => this.call(op, p), async (result) => {
+      if (result?.ok) this.render();
+      await this.show();
+    });
+    this.root.addEventListener("submit", (ev) => {
+      const f = ev.target.closest?.("[data-ag]");
+      if (!f) return;
+      ev.preventDefault();
+      this.agents.handle(f, f);
+    });
     this.root.addEventListener("input", (ev) => {
       if (ev.target.matches(".loc-key, .loc-val")) this.readRows();
+      this.markEditorDirty(ev.target);
     });
+    this.root.addEventListener("change", (ev) => this.markEditorDirty(ev.target));
     this.root.addEventListener("compositionstart", (ev) => {
       if (ev.target.matches(".loc-key, .loc-val")) this.composing = true;
     });
@@ -15201,6 +15335,13 @@ var ConfigPanel = class {
       }
     });
     this.root.addEventListener("click", (ev) => {
+      const ag = ev.target.closest("button[data-ag]");
+      if (ag) {
+        if (ag.disabled) return;
+        this.agents.handle(ag, ag.closest("form"));
+        if (["edit", "cancel"].includes(ag.dataset.ag)) this.render();
+        return;
+      }
       const l = ev.target.closest("[data-loc]");
       if (l?.dataset.loc === "restart") return void this.restart();
       if (l) {
@@ -15238,12 +15379,36 @@ var ConfigPanel = class {
     const r = await this.call("list");
     if (r.ok) this.data = r;
     else this.msg = r.error;
+    if (!this.agents.models.length) await this.agents.loadModels();
     const l = await this.lcall("list");
     if (l.ok) {
       this.loc = l;
       if (!this.locSel || !l.locales.some((x) => x.name === this.locSel)) this.locLoad(l.active);
     } else this.msg = l.error;
-    this.render();
+    this.render({ preserveEditor: true });
+  }
+  markEditorDirty(target) {
+    if (this.sub === "editor" && target.matches("input, select, textarea") && target.closest("form[data-ag]")) {
+      this.editorDirty = true;
+    }
+  }
+  refreshEditorState() {
+    const busy = this.busy();
+    const why = busy.length ? `${busy.join(", ")} is working right now` : "";
+    for (const button of this.root.querySelectorAll("button[data-ag], form[data-ag] button")) {
+      const action = button.dataset.ag || button.closest("form[data-ag]")?.dataset.ag;
+      if (!["edit", "remove", "delete", "save", "addbot", "create"].includes(action)) continue;
+      button.disabled = !!busy.length || action === "delete" && button.dataset.config === this.data?.active;
+      button.title = why;
+    }
+    let message = this.root.querySelector("#agMsg");
+    if (!message && this.agents.msg) {
+      message = this.root.ownerDocument.createElement("div");
+      message.id = "agMsg";
+      message.className = "mt-2 text-xs text-slate-300";
+      this.root.querySelector('form[data-ag="create"]')?.insertAdjacentElement("afterend", message);
+    }
+    if (message) message.textContent = this.agents.msg;
   }
   locLoad(name2, reset = false) {
     if (this.locSel && (this.locSel !== name2 || reset)) this.drafts.delete(this.locSel);
@@ -15327,9 +15492,15 @@ var ConfigPanel = class {
   busy() {
     return [.../* @__PURE__ */ new Set([...this.data?.busy ?? [], ...this.d.busy()])];
   }
-  render() {
-    if (this.composing && this.sub === "locales" && this.renderedLocale === this.locSel) return;
+  render({ preserveEditor = false } = {}) {
     const active = this.root.ownerDocument.activeElement;
+    const focusedEditorControl = active?.matches?.("input, select, textarea") && active.closest("form[data-ag]") && this.root.contains(active);
+    if (preserveEditor && this.sub === "editor" && this.renderedSub === "editor" && (this.editorDirty || focusedEditorControl)) {
+      this.refreshEditorState();
+      return;
+    }
+    this.editorDirty = false;
+    if (this.composing && this.sub === "locales" && this.renderedLocale === this.locSel) return;
     const row = active?.closest(".loc-row");
     const rows = [...this.root.querySelectorAll(".loc-row")];
     const focus = this.sub === "locales" && this.renderedLocale === this.locSel && row && rows.includes(row) && active.matches(".loc-key, .loc-val") ? { index: rows.indexOf(row), key: active.matches(".loc-key"), start: active.selectionStart, end: active.selectionEnd, direction: active.selectionDirection } : null;
@@ -15363,17 +15534,21 @@ var ConfigPanel = class {
                 ${c.bots.map((b) => `<tr><td class="pr-4">${esc(b.name)}</td><td class="pr-4">${esc(b.model)}</td><td class="pr-4">${esc(b.tier ?? "-")}</td><td>${b.enabled ? "yes" : "no"}</td></tr>`).join("")}</table></button>`;
       }).join("")}</div>
           ${(dd.invalid ?? []).length ? `<div class="mt-2 text-xs text-rose-300">Invalid: ${esc(JSON.stringify(dd.invalid))}</div>` : ""}` : '<div class="text-slate-500">Loading...</div>';
+    } else if (this.sub === "editor") {
+      body = this.agents.html(this.data, busy);
     } else if (this.sub === "tokens") {
       body = '<div id="tokenGraph"></div>';
     } else {
       body = `<button data-restart="1" ${dis} title="${esc(why)}" id="cfgRestart" class="rounded-md bg-rose-600 px-4 py-1.5 font-medium text-white hover:bg-rose-500 disabled:opacity-40">Restart</button>
         <div class="mt-2 text-xs text-slate-400">Restarts the runner and the bots. ${esc(why)}</div>`;
     }
-    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab3("agents", "Agent configuration")}${tab3("locales", "Locales")}${tab3("tokens", "Token graph")}${tab3("system", "System")}</div>
+    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab3("agents", "Agent configuration")}${tab3("editor", "Agents")}${tab3("locales", "Locales")}${tab3("tokens", "Token graph")}${tab3("system", "System")}</div>
       ${body}${this.msg ? `<div id="cfgMsg" class="mt-3 text-xs text-slate-300">${esc(this.msg)}</div>` : ""}</div>`;
     if (this.sub === "tokens" && this.d.graphData) this.d.renderGraph(this.root.querySelector("#tokenGraph"), this.d.graphData());
     else this.d.destroyGraph?.();
     this.renderedLocale = this.sub === "locales" ? this.locSel : null;
+    this.renderedSub = this.sub;
+    if (this.sub === "editor") this.refreshEditorState();
     if (focus) {
       const input = this.root.querySelectorAll(".loc-row")[focus.index]?.querySelector(focus.key ? ".loc-key" : ".loc-val");
       if (input) {
@@ -46741,7 +46916,7 @@ function softRefresh() {
 }
 function onRegistry(entry) {
   registry.set(entry.name, entry);
-  if (tab2 === "config") configPanel.render();
+  if (tab2 === "config") configPanel.render({ preserveEditor: true });
   softRefresh();
 }
 function onActivity(rec) {
