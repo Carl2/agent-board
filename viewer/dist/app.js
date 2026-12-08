@@ -7609,17 +7609,17 @@ var StreamAPIImpl = class extends BaseApiClientImpl {
     const subj = `${this.prefix}.STREAM.INFO.${name2}`;
     const r = await this._request(subj, data2);
     let si = r;
-    let { total, limit } = si;
+    let { total: total2, limit } = si;
     let have = si.state.subjects ? Object.getOwnPropertyNames(si.state.subjects).length : 1;
-    if (total && total > have) {
+    if (total2 && total2 > have) {
       const infos = [si];
       const paged = data2 || {};
       let i2 = 0;
-      while (total > have) {
+      while (total2 > have) {
         i2++;
         paged.offset = limit * i2;
         const r2 = await this._request(subj, paged);
-        total = r2.total;
+        total2 = r2.total;
         infos.push(r2);
         const count2 = Object.getOwnPropertyNames(r2.state.subjects).length;
         have += count2;
@@ -9298,6 +9298,8 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
   });
   const js = jetstream(nc);
   const kvm = new Kvm(js);
+  let jsmP;
+  const jsm = () => jsmP ??= jetstreamManager(nc);
   const watchGlobal = async (bucketName, handler) => {
     const kv = await kvm.open(bucketName);
     const w = await kv.watch();
@@ -9356,6 +9358,30 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
       }
     })().catch(fail("boards unavailable"));
   };
+  const loadActivity = async (ns) => {
+    const info = await (await jsm()).streams.info(`ACTIVITY_${ns}`);
+    const total2 = info.state.messages;
+    const out = [];
+    if (!total2) return out;
+    const consumer = await js.consumers.get(`ACTIVITY_${ns}`);
+    const msgs = await consumer.consume();
+    for await (const m of msgs) {
+      try {
+        out.push({ ...JSON.parse(m.string()), seq: m.seq });
+      } catch {
+      }
+      if (m.info.pending === 0) {
+        msgs.stop();
+        break;
+      }
+    }
+    return out;
+  };
+  const listActivityNs = async () => {
+    const out = [];
+    for await (const i2 of (await jsm()).streams.list()) if (i2.config.name.startsWith("ACTIVITY_")) out.push(i2.config.name.slice(9));
+    return out;
+  };
   const now = () => Date.now();
   const current = () => {
     if (!feed) throw new Error("no active project");
@@ -9364,6 +9390,8 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
   return {
     attach,
     detach,
+    loadActivity,
+    listActivityNs,
     close: async () => {
       closing = true;
       detach();
@@ -9998,9 +10026,9 @@ var Sequence = class {
     const gap = Math.min(64, (h - top2 - 22) / Math.max(1, lanes.length - 1));
     const laneY = new Map(lanes.map((l, i2) => [l, top2 + i2 * gap]));
     const avail = w - LABEL_W - 16;
-    const total = this.events.length * COL_W;
+    const total2 = this.events.length * COL_W;
     let target = 0;
-    if (total > avail) target = this.clampScroll((this.pos - 0.5) * COL_W - avail * 0.6);
+    if (total2 > avail) target = this.clampScroll((this.pos - 0.5) * COL_W - avail * 0.6);
     if (!this.manual) {
       const diff2 = target - this.scroll;
       if (Math.abs(diff2) > 0.5) {
@@ -14671,34 +14699,184 @@ function graphData(points2, starts = /* @__PURE__ */ new Map(), { bot = "", log 
     markers.push({ x: sp.start / 1e3, label: sp.id }, { x: sp.end / 1e3, label: sp.id, end: true });
   }
   markers.sort((a2, b) => a2.x - b.x);
-  return { cols, totals, markers, perTask: [...perTask].map(([id2, total]) => ({ id: id2, total })) };
+  return { cols, totals, markers, perTask: [...perTask].map(([id2, total2]) => ({ id: id2, total: total2 })) };
 }
 var fmt = (n) => Math.round(n).toLocaleString("en-US");
 function totalsHtml(t2) {
   return `in <b>${fmt(t2.input)}</b> / out <b>${fmt(t2.output)}</b> / cache <b>${fmt(t2.cache)}</b> / <b>$${t2.cost.toFixed(2)}</b>`;
 }
 
+// src/allfeatures.js
+var DAY = 864e5;
+var total = (p) => p.input + p.output + p.cacheRead + p.cacheWrite;
+var hasCost = (r) => r.kind === "step" && typeof r.cost === "number" && Number.isFinite(r.cost);
+function groupByFeature(byFeature) {
+  const entries = typeof byFeature?.entries === "function" ? byFeature.entries() : Object.entries(byFeature ?? {});
+  const groups = [];
+  for (const [feature, records] of entries) {
+    const byAgent = /* @__PURE__ */ new Map();
+    for (const r of records ?? []) {
+      if (!byAgent.has(r.agent)) byAgent.set(r.agent, []);
+      byAgent.get(r.agent).push(r);
+    }
+    const points2 = wakeSeries(byAgent).filter((p) => Number.isFinite(p.t));
+    const na = !(records ?? []).some(hasCost);
+    groups.push({ feature, points: points2, na });
+  }
+  return groups.sort((a2, b) => a2.feature.localeCompare(b.feature));
+}
+var onDisk = (groups, names) => {
+  const keep = new Set(names);
+  return groups.filter((g) => keep.has(g.feature));
+};
+function dailySeries(groups) {
+  const all = groups.flatMap((g) => g.points.map((p) => p.t));
+  if (!all.length) return { days: [], features: groups.map((g) => g.feature), values: Object.fromEntries(groups.map((g) => [g.feature, []])), cumulative: [] };
+  const first = Math.floor(Math.min(...all) / DAY);
+  const last2 = Math.floor(Math.max(...all) / DAY);
+  const n = last2 - first + 1;
+  const days2 = Array.from({ length: n }, (_2, i2) => (first + i2) * DAY / 1e3);
+  const values2 = {};
+  for (const g of groups) {
+    const col = new Array(n).fill(0);
+    for (const p of g.points) col[Math.floor(p.t / DAY) - first] += p.cost;
+    values2[g.feature] = col;
+  }
+  return { days: days2, features: groups.map((g) => g.feature), values: values2, cumulative: cumulative(days2.map((_2, i2) => groups.reduce((s, g) => s + values2[g.feature][i2], 0))) };
+}
+function cumulative(xs) {
+  let c = 0;
+  return xs.map((x) => c += x);
+}
+function stackTops(series) {
+  const run = new Array(series.days.length).fill(0);
+  return series.features.map((f) => series.values[f].map((v, i2) => run[i2] += v));
+}
+function tableRows(groups) {
+  const rows = groups.map((g) => ({
+    feature: g.feature,
+    tokens: g.points.reduce((s, p) => s + total(p), 0),
+    cost: g.points.reduce((s, p) => s + p.cost, 0),
+    sharePct: 0,
+    na: g.na
+  }));
+  const key = rows.some((r) => r.cost > 0) ? "cost" : "tokens";
+  const sum = rows.reduce((s, r) => s + r[key], 0);
+  if (sum > 0) {
+    const raw = rows.map((r) => r[key] / sum * 1e3);
+    const floor2 = raw.map(Math.floor);
+    let left = 1e3 - floor2.reduce((a2, b) => a2 + b, 0);
+    raw.map((v, i2) => [v - floor2[i2], i2]).sort((a2, b) => b[0] - a2[0] || a2[1] - b[1]).forEach(([, i2]) => {
+      if (left-- > 0) floor2[i2]++;
+    });
+    rows.forEach((r, i2) => r.sharePct = floor2[i2] / 10);
+  }
+  return rows.sort((a2, b) => b.cost - a2.cost || b.tokens - a2.tokens || a2.feature.localeCompare(b.feature));
+}
+
 // src/tokengraph.js
-var state = { bot: "", log: false, hideCache: false, bars: false };
+var state = { bot: "", log: false, hideCache: false, bars: false, tab: "this", feature: "", onlyDisk: false };
+var COLORS = ["#38bdf8", "#a78bfa", "#34d399", "#fbbf24", "#fb7185", "#22d3ee", "#f97316", "#a3e635", "#e879f9", "#94a3b8"];
 var plot = null;
 function destroyGraph() {
   plot?.destroy();
   plot = null;
 }
-function renderTokenGraph(root, { activityByAgent, events }) {
+var tabBtn = (id2, label) => `<button data-tgtab="${id2}" class="rounded-md border px-3 py-1 text-xs ${state.tab === id2 ? "border-emerald-500 bg-emerald-500/15 text-emerald-300" : "border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"}">${label}</button>`;
+function renderTokenGraph(root, data2) {
   destroyGraph();
+  const redraw = () => renderTokenGraph(root, data2);
+  root.innerHTML = `<div class="mb-2 flex gap-1">${tabBtn("this", "This feature")}${tabBtn("all", "All features")}</div><div id="tgBody"></div>`;
+  root.querySelectorAll("[data-tgtab]").forEach((b) => b.onclick = () => {
+    state.tab = b.dataset.tgtab;
+    redraw();
+  });
+  const body = root.querySelector("#tgBody");
+  if (state.tab === "all") return renderAll(body, data2);
+  if (!data2.loadFeature || !state.feature || state.feature === data2.current) return renderThis(body, data2, redraw);
+  body.innerHTML = '<div class="text-xs text-slate-500">Loading...</div>';
+  const want = state.feature;
+  Promise.all([data2.loadFeature(want), data2.features()]).then(([act, names]) => {
+    if (state.tab !== "this" || state.feature !== want || !body.isConnected) return;
+    renderThis(body, { ...data2, activityByAgent: act, events: [], names }, redraw);
+  }).catch((e) => {
+    body.innerHTML = `<div class="text-xs text-rose-300">${esc(e.message)}</div>`;
+  });
+}
+async function renderAll(body, data2) {
+  body.innerHTML = '<div class="text-xs text-slate-500">Loading...</div>';
+  let res;
+  try {
+    res = await data2.loadAll();
+  } catch (e) {
+    body.innerHTML = `<div class="text-xs text-rose-300">${esc(e.message)}</div>`;
+    return;
+  }
+  if (state.tab !== "all" || !body.isConnected) return;
+  const all = groupByFeature(res.byFeature);
+  const groups = state.onlyDisk ? onDisk(all, res.onDisk) : all;
+  body.innerHTML = `<div class="mb-2 text-xs text-slate-300"><label><input type="checkbox" id="tgDisk" ${state.onlyDisk ? "checked" : ""}> Only features still on disk</label></div>
+    <div id="tgPlot" class="rounded border border-slate-700 bg-slate-950 p-2"></div><div id="tgTable" class="mt-2"></div>`;
+  body.querySelector("#tgDisk").onchange = (e) => {
+    state.onlyDisk = e.target.checked;
+    renderAll(body, data2);
+  };
+  const rows = tableRows(groups);
+  const fmt2 = (n) => n.toLocaleString("en-US");
+  body.querySelector("#tgTable").innerHTML = rows.length ? `<table class="w-full text-xs text-slate-300"><tr class="text-left text-slate-500"><th>Feature</th><th class="text-right">Tokens</th><th class="text-right">Cost</th><th class="text-right">Share</th></tr>${rows.map((r) => `<tr><td>${esc(r.feature)}${r.na ? ' <span class="rounded bg-slate-800 px-1 text-[10px] text-amber-300" title="no cost recorded">n/a</span>' : ""}</td><td class="text-right">${fmt2(r.tokens)}</td><td class="text-right">$${r.cost.toFixed(4)}</td><td class="text-right">${r.sharePct.toFixed(1)}%</td></tr>`).join("")}</table>` : "";
+  const host = body.querySelector("#tgPlot");
+  const s = dailySeries(groups);
+  if (!s.days.length) {
+    host.innerHTML = '<div class="text-xs text-slate-500">No activity recorded yet.</div>';
+    return;
+  }
+  const tops = stackTops(s);
+  const bars2 = uPlot.paths.bars({ size: [0.7, 60] });
+  const usd = (u2, v) => v == null ? "--" : "$" + v.toFixed(4);
+  const order = s.features.map((_2, i2) => i2).reverse();
+  plot = new uPlot({
+    width: Math.max(300, host.clientWidth - 16 || 640),
+    height: 320,
+    scales: { x: { time: true }, y: { auto: true }, cum: { auto: true } },
+    axes: [
+      { stroke: "#94a3b8", grid: { stroke: "#1e293b" } },
+      { stroke: "#94a3b8", grid: { stroke: "#1e293b" }, size: 70, values: (u2, v) => v.map((x) => "$" + x.toFixed(2)) },
+      { scale: "cum", side: 1, stroke: "#f472b6", grid: { show: false }, values: (u2, v) => v.map((x) => "$" + x.toFixed(2)) }
+    ],
+    series: [
+      {},
+      ...order.map((i2) => ({ label: s.features[i2], stroke: COLORS[i2 % COLORS.length], fill: COLORS[i2 % COLORS.length] + "99", paths: bars2, points: { show: false }, value: (u2, v, si, idx) => idx == null ? "--" : "$" + s.values[s.features[i2]][idx].toFixed(4) })),
+      { label: "cumulative $", scale: "cum", stroke: "#f472b6", width: 2, value: usd }
+    ]
+  }, [s.days, ...order.map((i2) => tops[i2]), s.cumulative], host);
+}
+function renderThis(root, { activityByAgent, events, current, features, names }, redraw) {
   const points2 = wakeSeries(activityByAgent);
   const bots = botsOf(points2);
   if (state.bot && !bots.includes(state.bot)) state.bot = "";
   const input = "rounded border border-slate-700 bg-slate-900 px-2 py-1";
+  const opts0 = names ?? (current ? [current] : []);
   root.innerHTML = `<div class="mb-2 flex flex-wrap items-center gap-3 text-xs text-slate-300">
+      ${features ? `<select id="tgFeature" class="${input}">${opts0.map((f) => `<option value="${esc(f)}" ${f === (state.feature || current) ? "selected" : ""}>${esc(f)}</option>`).join("")}</select>` : ""}
       <select id="tgBot" class="${input}"><option value="">All bots</option>${bots.map((b) => `<option value="${esc(b)}" ${b === state.bot ? "selected" : ""}>${esc(b)}</option>`).join("")}</select>
       <label><input type="checkbox" id="tgCache" ${state.hideCache ? "checked" : ""}> hide cache</label>
       <label><input type="checkbox" id="tgLog" ${state.log ? "checked" : ""}> log scale</label>
       <label><input type="checkbox" id="tgBars" ${state.bars ? "checked" : ""}> per-task bars</label></div>
     <div id="tgTotals" class="mb-2 rounded border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300"></div>
     <div id="tgPlot" class="rounded border border-slate-700 bg-slate-950 p-2"></div>`;
-  const redo2 = () => renderTokenGraph(root, { activityByAgent, events });
+  const redo2 = redraw;
+  const fsel = root.querySelector("#tgFeature");
+  if (fsel) {
+    if (!names) features().then((l) => {
+      if (!fsel.isConnected) return;
+      fsel.innerHTML = l.map((f) => `<option value="${esc(f)}" ${f === (state.feature || current) ? "selected" : ""}>${esc(f)}</option>`).join("");
+    });
+    fsel.onchange = (e) => {
+      state.feature = e.target.value;
+      state.bot = "";
+      redraw();
+    };
+  }
   root.querySelector("#tgBot").onchange = (e) => {
     state.bot = e.target.value;
     redo2();
@@ -14874,8 +15052,8 @@ var BranchGraph = class {
     const laneY = new Map(lanes.map((l, i2) => [l.name, TOP2 + i2 * gap]));
     const colors = new Map(lanes.map((l) => [l.name, laneColor(l, this.agents)]));
     const avail = w - LABEL_W2 - 24;
-    const total = g.commits.length * COL_W2;
-    if (!this.manual) this.scroll = this.clamp(total - avail);
+    const total2 = g.commits.length * COL_W2;
+    if (!this.manual) this.scroll = this.clamp(total2 - avail);
     const index = new Map(g.commits.map((c, i2) => [c.sha, i2]));
     const px = (i2) => LABEL_W2 + (i2 + 0.5) * COL_W2 - this.scroll;
     ctx.save();
@@ -16177,14 +16355,14 @@ var ChangeSet = class _ChangeSet extends ChangeDesc {
   */
   static of(changes, length, lineSep) {
     let sections = [], inserted = [], pos2 = 0;
-    let total = null;
+    let total2 = null;
     function flush(force = false) {
       if (!force && !sections.length)
         return;
       if (pos2 < length)
         addSection(sections, length - pos2, -1);
       let set = new _ChangeSet(sections, inserted);
-      total = total ? total.compose(set.map(total)) : set;
+      total2 = total2 ? total2.compose(set.map(total2)) : set;
       sections = [];
       inserted = [];
       pos2 = 0;
@@ -16197,7 +16375,7 @@ var ChangeSet = class _ChangeSet extends ChangeDesc {
         if (spec.length != length)
           throw new RangeError(`Mismatched change set length (got ${spec.length}, expected ${length})`);
         flush();
-        total = total ? total.compose(spec.map(total)) : spec;
+        total2 = total2 ? total2.compose(spec.map(total2)) : spec;
       } else {
         let { from, to = from, insert: insert2 } = spec;
         if (from > to || from < 0 || to > length)
@@ -16216,8 +16394,8 @@ var ChangeSet = class _ChangeSet extends ChangeDesc {
       }
     }
     process2(changes);
-    flush(!total);
-    return total;
+    flush(!total2);
+    return total2;
   }
   /**
   Create an empty changeset of the given length.
@@ -25246,30 +25424,30 @@ var Viewport = class {
   }
 };
 function lineStructure(from, to, stateDeco) {
-  let ranges = [], pos2 = from, total = 0;
+  let ranges = [], pos2 = from, total2 = 0;
   RangeSet.spans(stateDeco, from, to, {
     span() {
     },
     point(from2, to2) {
       if (from2 > pos2) {
         ranges.push({ from: pos2, to: from2 });
-        total += from2 - pos2;
+        total2 += from2 - pos2;
       }
       pos2 = to2;
     }
   }, 20);
   if (pos2 < to) {
     ranges.push({ from: pos2, to });
-    total += to - pos2;
+    total2 += to - pos2;
   }
-  return { total, ranges };
+  return { total: total2, ranges };
 }
-function findPosition({ total, ranges }, ratio) {
+function findPosition({ total: total2, ranges }, ratio) {
   if (ratio <= 0)
     return ranges[0].from;
   if (ratio >= 1)
     return ranges[ranges.length - 1].to;
-  let dist2 = Math.floor(total * ratio);
+  let dist2 = Math.floor(total2 * ratio);
   for (let i2 = 0; ; i2++) {
     let { from, to } = ranges[i2], size = to - from;
     if (dist2 <= size)
@@ -30158,11 +30336,11 @@ function nodeSize(balanceType, node) {
   return size;
 }
 function balanceRange(balanceType, children, positions, from, to, start, length, mkTop, mkTree) {
-  let total = 0;
+  let total2 = 0;
   for (let i2 = from; i2 < to; i2++)
-    total += nodeSize(balanceType, children[i2]);
+    total2 += nodeSize(balanceType, children[i2]);
   let maxChild = Math.ceil(
-    total * 1.5 / 8
+    total2 * 1.5 / 8
     /* Balance.BranchFactor */
   );
   let localChildren = [], localPositions = [];
@@ -46943,7 +47121,45 @@ var configPanel = new ConfigPanel({
       if (!activityByAgent.has(rec.agent)) activityByAgent.set(rec.agent, []);
       activityByAgent.get(rec.agent).push(rec);
     }
-    return { activityByAgent, events: store.events };
+    const byAgent = (recs2) => {
+      const m = /* @__PURE__ */ new Map();
+      for (const r of recs2) m.set(r.agent, [...m.get(r.agent) ?? [], r]);
+      return m;
+    };
+    const base3 = nsOf(activeProject);
+    const recs = [...featureRecs.get(activeProject)?.values() ?? []];
+    const nsFor = (r) => r.ns ?? `${base3}-${r.name}`;
+    const ns = currentNs();
+    const cur = recs.find((r) => nsFor(r) === ns)?.name ?? "";
+    const entries = async () => {
+      const disk = new Map(recs.map((r) => [nsFor(r), r.name]));
+      const all = new Map(disk);
+      try {
+        for (const n of await conn.listActivityNs()) if (n.startsWith(base3 + "-") && !all.has(n)) all.set(n, n.slice(base3.length + 1));
+      } catch (err) {
+        console.error("listActivityNs", err);
+        throw new Error(`Cannot list features: ${err.message}`);
+      }
+      return [...all].map(([n, name2]) => ({ ns: n, name: name2, onDisk: disk.has(n) }));
+    };
+    return {
+      activityByAgent,
+      events: store.events,
+      current: cur,
+      features: async () => (await entries()).map((e) => e.name).sort(),
+      loadFeature: async (name2) => {
+        const e = (await entries()).find((x) => x.name === name2);
+        return e ? byAgent(await conn.loadActivity(e.ns)) : /* @__PURE__ */ new Map();
+      },
+      loadAll: async () => {
+        const es = await entries();
+        const res = await Promise.all(es.map(async (e) => [e.name, await conn.loadActivity(e.ns).catch((err) => {
+          console.error("loadActivity", e.ns, err);
+          throw new Error(`Failed to load ${e.name}: ${err.message}`);
+        })]));
+        return { byFeature: new Map(res), onDisk: es.filter((e) => e.onDisk).map((e) => e.name) };
+      }
+    };
   },
   busy: () => [...registry.values()].filter((e) => entryOnline(e) && e.status && e.status !== "idle").map((e) => e.name)
 });
@@ -47282,12 +47498,12 @@ function setupSplitter() {
   };
   const saved = Number(localStorage.getItem(PANE_KEY));
   if (saved) apply(saved);
-  const total = () => pane.parentElement.clientWidth;
+  const total2 = () => pane.parentElement.clientWidth;
   bar.addEventListener("pointerdown", (e) => {
     bar.setPointerCapture(e.pointerId);
     const move = (ev) => {
       const right = pane.parentElement.getBoundingClientRect().right - 12;
-      apply((right - ev.clientX) / total() * 100);
+      apply((right - ev.clientX) / total2() * 100);
     };
     const up = () => {
       bar.removeEventListener("pointermove", move);
@@ -47664,10 +47880,10 @@ Chat, boards, tasks, signals and tool calls are saved first. Git branches and wo
       msg.textContent = res.error;
       return;
     }
-    const total = Object.values(res.counts).reduce((a2, b) => a2 + b, 0);
+    const total2 = Object.values(res.counts).reduce((a2, b) => a2 + b, 0);
     switchWorkspace();
     msg.className = "text-xs text-emerald-300";
-    msg.textContent = `Archived ${total} records to ${res.dir}. Clean slate.`;
+    msg.textContent = `Archived ${total2} records to ${res.dir}. Clean slate.`;
   } catch {
     msg.className = "text-xs text-rose-300";
     msg.textContent = "The General's runner did not answer. Is it running?";

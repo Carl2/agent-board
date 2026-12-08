@@ -531,7 +531,10 @@ const configPanel = new ConfigPanel({
       const all = new Map(disk);
       try {
         for (const n of await conn.listActivityNs()) if (n.startsWith(base + "-") && !all.has(n)) all.set(n, n.slice(base.length + 1));
-      } catch {}
+      } catch (err) {
+        console.error("listActivityNs", err);
+        throw new Error(`Cannot list features: ${err.message}`);
+      }
       return [...all].map(([n, name]) => ({ ns: n, name, onDisk: disk.has(n) }));
     };
     return {
@@ -545,7 +548,7 @@ const configPanel = new ConfigPanel({
       },
       loadAll: async () => {
         const es = await entries();
-        const res = await Promise.all(es.map(async (e) => [e.name, await conn.loadActivity(e.ns).catch(() => [])]));
+        const res = await Promise.all(es.map(async (e) => [e.name, await conn.loadActivity(e.ns).catch((err) => { console.error("loadActivity", e.ns, err); throw new Error(`Failed to load ${e.name}: ${err.message}`); })]));
         return { byFeature: new Map(res), onDisk: es.filter((e) => e.onDisk).map((e) => e.name) };
       },
     };

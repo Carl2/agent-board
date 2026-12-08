@@ -1,5 +1,5 @@
 import { wsconnect } from "@nats-io/nats-core";
-import { jetstream } from "@nats-io/jetstream";
+import { jetstream, jetstreamManager } from "@nats-io/jetstream";
 import { Kvm, KvWatchInclude } from "@nats-io/kv";
 
 // Each project has its own workspace in NATS: streams SIGNALS_<ns>, CHAT_<ns>, ACTIVITY_<ns>,
@@ -82,6 +82,8 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
 
   const js = jetstream(nc);
   const kvm = new Kvm(js);
+  let jsmP;
+  const jsm = () => (jsmP ??= jetstreamManager(nc));
 
   const watchGlobal = async (bucketName, handler) => {
     const kv = await kvm.open(bucketName);
@@ -150,7 +152,7 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
 
   // One-shot read of a whole ACTIVITY stream (any feature's ns), for the all-features cost view.
   const loadActivity = async (ns) => {
-    const info = await js.streams.info(`ACTIVITY_${ns}`);
+    const info = await (await jsm()).streams.info(`ACTIVITY_${ns}`);
     const total = info.state.messages;
     const out = [];
     if (!total) return out;
@@ -172,7 +174,7 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
 
   const listActivityNs = async () => {
     const out = [];
-    for await (const i of js.streams.list()) if (i.config.name.startsWith("ACTIVITY_")) out.push(i.config.name.slice(9));
+    for await (const i of (await jsm()).streams.list()) if (i.config.name.startsWith("ACTIVITY_")) out.push(i.config.name.slice(9));
     return out;
   };
 
