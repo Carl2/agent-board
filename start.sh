@@ -21,7 +21,8 @@ if [ -z "${AGENTBOARD_WORKDIR+x}" ] && [ -n "${WORKDIR+x}" ]; then
   export AGENTBOARD_WORKDIR="$WORKDIR"
 fi
 run="$here/.run"
-mkdir -p "$run"
+nats_store="$(real_home)/.local/share/agent-board/nats"
+mkdir -p "$run" "$nats_store"
 
 nats_bin="$(command -v nats-server || echo "$(real_home)/.local/bin/nats-server")"
 port_open() { (timeout 1 bash -c "echo > /dev/tcp/127.0.0.1/$1") 2>/dev/null; }
