@@ -70,6 +70,8 @@ async def config_op(js, op, req):
         return agentcfg.select(HERE, loaded, busy, req.get("name"))
     if op == "restart":
         return restart_team(busy)
+    if op in agentcfg.WRITE_OPS:
+        return getattr(agentcfg, op)(HERE, busy, req)
     return {"ok": False, "error": f"unknown operation config.{op}"}
 
 
