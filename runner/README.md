@@ -96,6 +96,7 @@ Environment overrides for testing: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD
 
 ## Files tab operations
 
+- `ops.feature.remove` `{project, feature}`: deletes the feature record, its `boards_<ns>` bucket and the local branch `feature/<name>` in the General's clone (never the real repo). Refuses unknown, only, active features and while bots work.
 - `ops.files.refs|tree|read|find|search|define|history|show` `{project, ref, ...}`: read-only git access (`files.py`). `ops.files.delete_branch` `{project, ref}`: `git branch -D` of a local branch in the General's clone only; refuses origin/*, the base branch, the checked-out branch, the run's feature branch and unknown names. Refs and paths are validated; files over 500 KB and binary files are not returned.
 - `ops.user.status|save|update|conflicts|resolve|finish|abort|discard|merge` `{project, ...}`: the human's own branch (`userwork.py`, state in the board key `userwork`).
   The human's clone is `<workdir>/<ns>/user/repo` (origin = the General's clone), the branch `user/<n>` is pushed to the General's clone after every save.
