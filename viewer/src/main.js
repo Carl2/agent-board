@@ -112,12 +112,24 @@ function switchWorkspace() {
   notice = "";
   clearTimeout(loadTimer);
   if (conn && activeProject) {
-    conn.attach(nsOf(activeProject), { onEvent, onActivity });
+    attachedNs = currentNs();
+    conn.attach(attachedNs, { onEvent, onActivity });
     loadTimer = setTimeout(finishLoad, 1500);
   } else if (conn) {
     conn.detach();
   }
   refresh();
+}
+
+let attachedNs = null;
+const featureRecs = new Map(); // project -> Map(feature name -> record)
+const featureActive = new Map(); // project -> active feature name
+
+function currentNs() {
+  const recs = featureRecs.get(activeProject);
+  const rec = recs?.get(featureActive.get(activeProject)) ?? (recs?.size === 1 ? [...recs.values()][0] : null);
+  if (!rec) return nsOf(activeProject);
+  return rec.ns ?? `${nsOf(activeProject)}-${rec.name}`;
 }
 
 function onProject(key, value) {
@@ -130,7 +142,18 @@ function onProject(key, value) {
     const name = key.slice(8);
     if (value === null) projects.delete(name);
     else projects.set(name, JSON.parse(value));
+  } else if (key.startsWith("featureactive.")) {
+    const p = key.slice(14);
+    if (value === null) featureActive.delete(p);
+    else featureActive.set(p, value);
+  } else if (key.startsWith("feature.")) {
+    const rest = key.slice(8);
+    const [p, ...f] = rest.split(".");
+    if (!featureRecs.has(p)) featureRecs.set(p, new Map());
+    if (value === null) featureRecs.get(p).delete(f.join("."));
+    else featureRecs.get(p).set(f.join("."), JSON.parse(value));
   }
+  if (activeProject && attachedNs !== null && currentNs() !== attachedNs) switchWorkspace();
   renderProjects();
 }
 
@@ -853,6 +876,8 @@ async function doConnect() {
   activeProject = null;
   registry.clear();
   projects.clear();
+  featureRecs.clear();
+  featureActive.clear();
   switchWorkspace();
   try {
     conn = await connect({ ...cfg, onStatus: setStatus, onNotice: (t) => { notice = t; renderChat(); }, onRegistry, onProject });
@@ -1162,7 +1187,15 @@ async function decide(decision) {
 function renderProjects() {
   const pill = $("projectPill");
   pill.classList.toggle("hidden", !activeProject);
-  pill.textContent = activeProject ? "project: " + activeProject : "";
+  const psel = $("projectSel");
+  const pnames = [...projects.keys()].sort();
+  psel.innerHTML = pnames.map((n) => `<option value="${esc(n)}"${n === activeProject ? " selected" : ""}>${esc(n)}</option>`).join("");
+  const fsel = $("featureSel");
+  const recs = [...(featureRecs.get(activeProject)?.values() ?? [])].sort((a, b) => a.name.localeCompare(b.name));
+  const cur = featureActive.get(activeProject) ?? recs[0]?.name;
+  fsel.innerHTML =
+    recs.map((r) => `<option value="${esc(r.name)}"${r.name === cur ? " selected" : ""}>${esc(r.name)}</option>`).join("") +
+    '<option value="__new__">+ New feature…</option>';
 
   const list = $("projectList");
   const names = [...projects.keys()].sort();
@@ -1240,6 +1273,27 @@ async function saveProject(e) {
   const notes = check ? (check.warnings ?? []).join(" ") : "Saved, but the repo could not be verified because the General's runner did not answer.";
   fillProjectForm(null);
   projMsg(`Saved ${rec.name}. ${notes}`);
+}
+
+const FEATURE_RE = /^[a-z0-9-]+$/;
+
+function featureMsg(text) {
+  $("featureMsg").textContent = text;
+}
+
+async function featureOp(op, extra) {
+  try {
+    return await conn.request(`ops.feature.${op}`, { project: activeProject, ...extra }, 15000);
+  } catch {
+    return { ok: false, error: "The General's runner did not answer. Is it running?" };
+  }
+}
+
+async function useFeature(name) {
+  featureMsg("");
+  const res = await featureOp("use", { feature: name });
+  if (!res.ok) featureMsg(res.error);
+  renderProjects();
 }
 
 async function activateProject(name) {
@@ -1320,6 +1374,22 @@ function initControls() {
     if (!b) return;
     if (b.dataset.proj === "use") await activateProject(b.dataset.name);
     else fillProjectForm(projects.get(b.dataset.name));
+  });
+  $("projectSel").addEventListener("change", async (e) => {
+    featureMsg("");
+    await activateProject(e.target.value);
+    renderProjects();
+  });
+  $("featureSel").addEventListener("change", async (e) => {
+    const sel = e.target.value;
+    if (sel !== "__new__") return useFeature(sel);
+    const name = (prompt("New feature name (lowercase a-z, 0-9 and dashes):") ?? "").trim();
+    renderProjects();
+    if (!name) return;
+    if (!FEATURE_RE.test(name)) return featureMsg("Invalid name: use lowercase a-z, 0-9 and dashes only.");
+    const add = await featureOp("add", { feature: name });
+    if (!add.ok) return featureMsg(add.error);
+    await useFeature(name);
   });
   $("chatStatus").addEventListener("click", (e) => {
     const b = e.target.closest("[data-activity]");
