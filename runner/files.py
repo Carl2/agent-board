@@ -251,7 +251,32 @@ def show_commit(repo, ref, sha, path):
     return {"ok": True, "text": text[:MAX_FILE], "truncated": len(text) > MAX_FILE}
 
 
-def dispatch(op, req, repo, clone, feature):
+def delete_branch(repo, ref, feature, protected=()):
+    """`git branch -D` of one local branch of the General's clone. Never origin/* refs, the base branch, the checked-out or the run's branch."""
+    if not ref or ref.startswith("-") or ".." in ref or not _REF_OK.match(ref):
+        return fail(f"'{ref}' is not a valid branch name")
+    if ref.startswith(("origin/", "refs/")):
+        return fail(f"'{ref}' is not a local branch; only local branches can be deleted")
+    if ref in protected:
+        return fail(f"'{ref}' is the base branch and cannot be deleted")
+    if ref == feature:
+        return fail(f"'{ref}' is the run's feature branch and cannot be deleted")
+    if _git(repo, "show-ref", "--verify", "--quiet", f"refs/heads/{ref}").returncode != 0:
+        return fail(f"there is no local branch '{ref}'")
+    head = _text(_git(repo, "symbolic-ref", "--quiet", "--short", "HEAD")).strip()
+    if ref == head:
+        return fail(f"'{ref}' is currently checked out and cannot be deleted")
+    p = _git(repo, "branch", "-D", ref)
+    if p.returncode != 0:
+        return fail(_text(p).strip() or p.stderr.decode("utf-8", "replace").strip() or "git branch -D failed")
+    return {"ok": True, "deleted": ref}
+
+
+def dispatch(op, req, repo, clone, feature, protected=()):
+    if op == "delete_branch":
+        if not clone:
+            return fail("branches can only be deleted in the General's clone")
+        return delete_branch(repo, req.get("ref", ""), feature, protected)
     if op == "refs":
         return refs(repo, clone, feature)
     ref = req.get("ref", "")
