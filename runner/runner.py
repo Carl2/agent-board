@@ -565,7 +565,21 @@ async def project_ns(js, project):
     return await features.active_ns(await js.key_value("projects"), project["name"])
 
 
-async def feature_op(js, op, req):
+async def feature_remove(js, cfg, projects, name, feature):
+    act = await features.active(projects, name)
+    rec = await features.remove(projects, name, feature, act["name"], await working_agents(js))
+    ns = features.feature_ns(name, rec)
+    try:
+        await js.delete_key_value(f"boards_{ns}")
+    except (BucketNotFoundError, NotFoundError):
+        pass
+    clone = workdir(cfg) / features.feature_ns(name, act) / "general" / "repo"
+    if (clone / ".git").exists():
+        run_git(clone, "branch", "-D", rec["branch"])  # a missing branch is not an error
+    return {"ok": True, "removed": rec["name"]}
+
+
+async def feature_op(js, op, req, cfg=None):
     projects = await js.key_value("projects")
     name = req.get("project")
     if not name:
@@ -581,6 +595,8 @@ async def feature_op(js, op, req):
             return await features.guard(projects, name, await working_agents(js))
         if op == "add":
             return {"ok": True, "feature": await features.add(projects, name, req.get("feature", ""))}
+        if op == "remove":
+            return await feature_remove(js, cfg, projects, name, req.get("feature", ""))
         if op == "use":
             res = await features.switch(projects, name, req.get("feature", ""), await working_agents(js))
             if res["ok"]:
@@ -639,7 +655,7 @@ async def serve_ops(nc, js, cfg):
             elif msg.subject == "ops.project.activate":
                 res = await activate_project(js, req["name"])
             elif msg.subject.startswith("ops.feature."):
-                res = await feature_op(js, msg.subject.rsplit(".", 1)[1], req)
+                res = await feature_op(js, msg.subject.rsplit(".", 1)[1], req, cfg)
             elif msg.subject == "ops.diagram.render":
                 res = await diagrams.arender(req.get("source", ""))
             elif msg.subject == "ops.archive_reset":

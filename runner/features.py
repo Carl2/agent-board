@@ -87,3 +87,20 @@ async def switch(projects, project, name, busy):
         return g
     await projects.put(f"featureactive.{project}", name.encode())
     return {"ok": True, "active": name, "branch": rec["branch"], "ns": feature_ns(project, rec)}
+
+
+async def remove(projects, project, name, active_name, busy=()):
+    """Delete the feature record after the refusals; returns the removed record (caller cleans boards and branch)."""
+    recs = await list_features(projects, project)
+    rec = next((r for r in recs if r["name"] == name), None)
+    if not rec:
+        raise ValueError(f"There is no feature '{name}' in project '{project}'.")
+    if len(recs) <= 1:
+        raise ValueError(f"'{name}' is the only feature of project '{project}' and cannot be deleted.")
+    if name == active_name:
+        raise ValueError(f"'{name}' is the active feature: switch to another feature first.")
+    g = await guard(projects, project, busy)
+    if not g["ok"]:
+        raise ValueError(g["error"])
+    await projects.delete(f"feature.{project}.{name}")
+    return rec

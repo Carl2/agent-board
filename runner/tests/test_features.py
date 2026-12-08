@@ -28,6 +28,9 @@ class MemoryKV:
     async def keys(self):
         return list(self.data)
 
+    async def delete(self, key):
+        del self.data[key]
+
 
 class MemoryJS:
     def __init__(self):
@@ -35,6 +38,11 @@ class MemoryJS:
 
     async def key_value(self, name):
         return self.buckets[name]
+
+    async def delete_key_value(self, name):
+        if name not in self.buckets:
+            raise runner.BucketNotFoundError()
+        del self.buckets[name]
 
 
 class NameValidation(unittest.TestCase):
@@ -121,6 +129,64 @@ class FeatureOperations(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result["ok"])
         self.assertIn("missing", result["error"])
         self.assertEqual((await self.projects.get("featureactive.demo")).value, b"main")
+
+
+class RemoveFeature(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        import subprocess
+        import tempfile
+        self.js = MemoryJS()
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.cfg = {"workdir": self.tmp.name}
+        await features.list_features(self.js.buckets["projects"], "p")
+        await features.add(self.js.buckets["projects"], "p", "old")
+        self.clone = Path(self.tmp.name) / "p" / "general" / "repo"
+        self.clone.mkdir(parents=True)
+        for a in (["init", "-q", "-b", "main"], ["-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "x"], ["branch", "feature/old"]):
+            subprocess.run(["git", "-C", str(self.clone), *a], check=True)
+        self.js.buckets["boards_p-old"] = MemoryKV()
+
+    def branches(self):
+        return runner.run_git(self.clone, "branch", "--list", "feature/old").stdout.strip()
+
+    async def remove(self, name="old", busy=()):
+        with patch.object(runner, "working_agents", AsyncMock(return_value=list(busy))):
+            return await runner.feature_op(self.js, "remove", {"project": "p", "feature": name}, self.cfg)
+
+    async def test_success(self):
+        res = await self.remove()
+        self.assertTrue(res["ok"], res)
+        self.assertNotIn("feature.p.old", self.js.buckets["projects"].data)
+        self.assertNotIn("boards_p-old", self.js.buckets)
+        self.assertEqual(self.branches(), "")
+        self.assertIn("feature.p.main", self.js.buckets["projects"].data)
+
+    async def test_missing_bucket_and_branch_ok(self):
+        del self.js.buckets["boards_p-old"]
+        runner.run_git(self.clone, "branch", "-D", "feature/old")
+        self.assertTrue((await self.remove())["ok"])
+
+    async def test_unknown(self):
+        self.assertIn("no feature", (await self.remove("nope"))["error"])
+
+    async def test_only_feature(self):
+        await self.js.buckets["projects"].delete("feature.p.old")
+        res = await self.remove("main")
+        self.assertIn("only feature", res["error"])
+
+    async def test_active(self):
+        await features.switch(self.js.buckets["projects"], "p", "old", [])
+        res = await self.remove("old")
+        self.assertFalse(res["ok"])
+        self.assertIn("switch to another feature first", res["error"])
+
+    async def test_busy(self):
+        res = await self.remove(busy=["bob"])
+        self.assertFalse(res["ok"])
+        self.assertIn("bob", res["error"])
+        self.assertIn("feature.p.old", self.js.buckets["projects"].data)
+        self.assertIn("boards_p-old", self.js.buckets)
 
 
 if __name__ == "__main__":
