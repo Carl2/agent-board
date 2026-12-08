@@ -52,6 +52,8 @@ Once the requirements below are installed (and, the first time, `npm install && 
 ./start.sh stop       # stop everything
 ```
 
+NATS JetStream data is stored persistently at `~/.local/share/agent-board/nats`. `start.sh` creates the directory before starting NATS, so boards and chat survive a restart or reboot.
+
 Open http://127.0.0.1:8090/. Closing the terminal or your editor does not stop it; logs and pids are in `.run/` and `runner/logs/`.
 The steps below are what `start.sh` does, one by one.
 
