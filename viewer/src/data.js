@@ -148,6 +148,28 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
     })().catch(fail("boards unavailable"));
   };
 
+  // One-shot read of a whole ACTIVITY stream (any feature's ns), for the all-features cost view.
+  const loadActivity = async (ns) => {
+    const info = await js.streams.info(`ACTIVITY_${ns}`);
+    const total = info.state.messages;
+    const out = [];
+    if (!total) return out;
+    const consumer = await js.consumers.get(`ACTIVITY_${ns}`);
+    const msgs = await consumer.consume();
+    for await (const m of msgs) {
+      try {
+        out.push({ ...JSON.parse(m.string()), seq: m.seq });
+      } catch {
+        /* ignore malformed */
+      }
+      if (m.info.pending === 0) {
+        msgs.stop();
+        break;
+      }
+    }
+    return out;
+  };
+
   const now = () => Date.now();
   const current = () => {
     if (!feed) throw new Error("no active project");
@@ -157,6 +179,7 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
   return {
     attach,
     detach,
+    loadActivity,
     close: async () => {
       closing = true;
       detach();
