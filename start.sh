@@ -40,7 +40,7 @@ start() {
   else
     [ -x "$nats_bin" ] || { echo "nats-server not found: install it or put it on PATH" >&2; exit 1; }
     cd "$here"
-    setsid nohup "$nats_bin" -c nats.conf -l "$run/nats-server.log" > /dev/null 2>&1 < /dev/null &
+    setsid nohup "$nats_bin" -c nats.conf -sd "$nats_store" -l "$run/nats-server.log" > /dev/null 2>&1 < /dev/null &
     echo $! > "$run/nats.pid"
     wait_port 4222 NATS nats-server && echo "NATS: started (pid $(cat "$run/nats.pid"))"
   fi

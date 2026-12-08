@@ -71,8 +71,8 @@ unless that variable is already set. The locale workspace overrides the agent co
 `IDF_SRC` is the ESP-IDF path used by `idf-env.sh` (which also supports its legacy `local.env` fallback when used directly).
 
 ```sh
-# 1. NATS (edit store_dir in nats.conf first; it also opens a WebSocket on 8081 for the viewer)
-nats-server -c nats.conf
+# 1. NATS (the persistent store dir is passed with -sd; it also opens a WebSocket on 8081 for the viewer)
+nats-server -c nats.conf -sd ~/.local/share/agent-board/nats
 
 # 2. Runner
 cd runner
