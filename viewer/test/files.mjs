@@ -192,6 +192,19 @@ try {
   check("the feature branch has the human's work", execFileSync("git", ["-C", process.env.GENERAL_CLONE, "show", "feature/x:docs/note.txt"], { encoding: "utf8" }).includes("notes from the human"));
   await b.screenshot(`${SHOTS}/9_merged.png`);
 
+  // ---- delete branch
+  await b.eval(`window.confirm = () => true; (() => { const s = document.getElementById("filesRef"); s.value = "origin/main"; s.dispatchEvent(new Event("change")); })()`);
+  await b.waitFor(`document.getElementById("filesRef").value === "origin/main"`, 10, "origin/main");
+  check("Delete branch is disabled for origin/* refs", await b.eval(`document.getElementById("filesDelBranch").disabled`));
+  execFileSync("git", ["-C", process.env.GENERAL_CLONE, "branch", "stale/x", "feature/x"]);
+  await b.click("#filesReload");
+  await b.waitFor(`[...document.querySelectorAll("#filesRef option")].some((o) => o.value === "stale/x")`, 20, "stale/x in the picker");
+  await b.eval(`(() => { const s = document.getElementById("filesRef"); s.value = "stale/x"; s.dispatchEvent(new Event("change")); })()`);
+  await b.waitFor(`!document.getElementById("filesDelBranch").disabled`, 10, "the button to enable");
+  await b.click("#filesDelBranch");
+  await b.waitFor(`document.getElementById("filesRef").value === "feature/x" && ![...document.querySelectorAll("#filesRef option")].some((o) => o.value === "stale/x")`, 20, "the picker to refresh");
+  check("Delete branch removes the branch and falls back to the feature branch", execFileSync("git", ["-C", process.env.GENERAL_CLONE, "branch", "--list", "stale/x"], { encoding: "utf8" }).trim() === "");
+
   // ---- binary file and the rest of the page
   await b.eval(`document.querySelector('#filesTree [data-file="blob.bin"]').click()`);
   await b.waitFor(`document.getElementById("filesNote").textContent.includes("binary")`, 10, "the binary note");
