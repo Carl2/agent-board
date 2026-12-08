@@ -15,7 +15,7 @@ The runner needs the same `HOME` as your opencode setup (providers and the Mac S
 
 ## Files
 
-- `agents/<name>.json`: configs (the active one is named in `agents.active`, git-ignored, default `default`; ops `config.list`, `config.select`, `config.restart`), each with agents (role, model, workspace) and provider labels shown in the viewer ("GitHub Copilot, cloud" / "Mac Studio, local llama.cpp").
+- `agents/<name>.json`: configs (the active one is named in `agents.active`, git-ignored, default `default`; see `ops.config.*` below), each with one `general`, developer bots, a `workdir`, and provider labels shown in the viewer ("GitHub Copilot, cloud" / "Mac Studio, local llama.cpp").
 - `locales/<name>.env`: named project/machine environment settings; `locale.active` selects the name, defaulting to `default`.
   Both are local, git-ignored settings. Copy `locales/default.env.example` to `locales/default.env` for manual setup.
 - `roles/common.md` and `roles/<role>.md`: the prompts. `common.md` is filled in from the active project (repo, base branch, notes).
@@ -77,6 +77,19 @@ never changes at the start and what changes at the end:
 - `ops.project.check` `{repo, base}`: is it a git repo, does the branch exist, how many uncommitted changes.
 - `ops.project.activate` `{name}`: creates the project's workspace if needed and makes it active. Refuses while an agent is working.
 - `ops.archive_reset`: for the active project; refuses while an agent is working, writes `archive/<project>-<time>/` (one `.jsonl` per stream plus `manifest.json`), then clears that project's streams and buckets. Git is never touched.
+
+- `ops.config.list` `{}`: lists configs, the active and loaded names, busy agents and invalid files.
+- `ops.config.select` `{name}`: selects the active config. Refuses while an agent is working.
+- `ops.config.restart` `{}`: restarts the runner and bots. Refuses while an agent is working.
+- `ops.config.models` `{}`: lists the model catalog for the viewer's dropdown.
+- `ops.config.create_config` `{name, workdir, providers, general, bots?}`: creates a config with exactly one general.
+- `ops.config.add_bot` `{name, bot, model, tier, enabled}`: adds a developer bot.
+- `ops.config.edit_bot` `{name, bot, new_name?, model?, tier?, enabled?}`: edits or renames a developer bot.
+- `ops.config.edit_general` `{name, bot?, new_name?, model?, workdir?, providers?}`: edits or renames the general and config-level general fields.
+- `ops.config.remove_bot` `{name, bot}`: removes a developer bot; refuses to remove the general.
+- `ops.config.delete_config` `{name}`: deletes a config. Refuses the active config.
+
+  All config writes are validated server-side and refused while any agent is busy. Successful writes return `restart_needed: true` (deleting a config is the exception and is not loaded by the runners); the changes take effect after **System → Restart**.
 
 - `ops.diagram.render` `{source}`: PlantUML to SVG (or a syntax error with its line). Used by the viewer's Design tab.
 

@@ -83,9 +83,12 @@ Opens by itself when the General draws a diagram; `[[diagram:id]]` in a General 
 
 ## Sprocket menu (settings)
 
-The sprocket button next to the tabs opens two entries:
-- **Agent configuration** lists the configs in `runner/agents/` (via `ops.config.list`), each with its bots: name, model, tier, enabled. Click one to make it active (`ops.config.select`); the active one is green. A "Restart needed" notice shows while the runner still runs another config. Selecting is greyed out while any bot is working.
-- **System** has a **Restart** button (`ops.config.restart`), also greyed out while any bot is working.
+The sprocket button next to the tabs opens the Config panel. It has tabs for:
+- **Agent configuration**: lists the configs in `runner/agents/` (via `ops.config.list`) and marks the active one. Click another config to make it active (`ops.config.select`). Selection is greyed out while any bot is working. A **Restart needed** notice means the runner is still using the old config; use **System → Restart** (`ops.config.restart`) when the bots are idle.
+- **Agents**: the **Agents panel** for editing `runner/agents/<name>.json`. Add a config with a name, workdir, providers and exactly one general. Add, edit or remove developer bots, including rename, model, tier (`trivial`, `easy`, `hard`) and enabled state; edit the general or its workdir/providers; rename the general; and delete a non-active config. The general cannot be removed or a second one added. Model names come from `ops.config.models` with cost and an edited/free-text fallback. Create and edit controls are disabled while an agent is busy, and successful writes show **Restart needed** because a runner restart is required to load them.
+- **Locales**: named environment settings (`ops.locale.*`).
+- **Token graph**: per-feature and all-feature cost views.
+- **System**: restarts the runner and bots (`ops.config.restart`), also greyed out while any bot is working.
 
 ## Files tab
 
