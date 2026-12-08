@@ -130,3 +130,12 @@ npm run build     # dist/app.js (esbuild) and dist/tailwind.css (Tailwind CLI)
 
 `dist/` is committed so the viewer runs without a build step. The NATS client
 libraries and Tailwind are bundled locally, so nothing loads from a CDN.
+
+## Token graph tabs
+
+Config > Token graph has two tabs. "This feature" is the per-bot graph, with a dropdown to show any
+recorded feature (its history is read from the NATS `ACTIVITY_*` streams, so deleted features stay
+selectable; task markers are only shown for the active feature). "All features" shows stacked cost
+bars per feature and day with a cumulative line, and a table of feature, tokens, cost and share %.
+"Only features still on disk" hides features whose record was removed. `n/a` marks features whose
+runs recorded no cost.

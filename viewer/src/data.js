@@ -170,6 +170,12 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
     return out;
   };
 
+  const listActivityNs = async () => {
+    const out = [];
+    for await (const i of js.streams.list()) if (i.config.name.startsWith("ACTIVITY_")) out.push(i.config.name.slice(9));
+    return out;
+  };
+
   const now = () => Date.now();
   const current = () => {
     if (!feed) throw new Error("no active project");
@@ -180,6 +186,7 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
     attach,
     detach,
     loadActivity,
+    listActivityNs,
     close: async () => {
       closing = true;
       detach();
