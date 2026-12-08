@@ -516,7 +516,39 @@ const configPanel = new ConfigPanel({
       if (!activityByAgent.has(rec.agent)) activityByAgent.set(rec.agent, []);
       activityByAgent.get(rec.agent).push(rec);
     }
-    return { activityByAgent, events: store.events };
+    const byAgent = (recs) => {
+      const m = new Map();
+      for (const r of recs) m.set(r.agent, [...(m.get(r.agent) ?? []), r]);
+      return m;
+    };
+    const base = nsOf(activeProject);
+    const recs = [...(featureRecs.get(activeProject)?.values() ?? [])];
+    const nsFor = (r) => r.ns ?? `${base}-${r.name}`;
+    const ns = currentNs();
+    const cur = recs.find((r) => nsFor(r) === ns)?.name ?? "";
+    const entries = async () => {
+      const disk = new Map(recs.map((r) => [nsFor(r), r.name]));
+      const all = new Map(disk);
+      try {
+        for (const n of await conn.listActivityNs()) if (n.startsWith(base + "-") && !all.has(n)) all.set(n, n.slice(base.length + 1));
+      } catch {}
+      return [...all].map(([n, name]) => ({ ns: n, name, onDisk: disk.has(n) }));
+    };
+    return {
+      activityByAgent,
+      events: store.events,
+      current: cur,
+      features: async () => (await entries()).map((e) => e.name).sort(),
+      loadFeature: async (name) => {
+        const e = (await entries()).find((x) => x.name === name);
+        return e ? byAgent(await conn.loadActivity(e.ns)) : new Map();
+      },
+      loadAll: async () => {
+        const es = await entries();
+        const res = await Promise.all(es.map(async (e) => [e.name, await conn.loadActivity(e.ns).catch(() => [])]));
+        return { byFeature: new Map(res), onDisk: es.filter((e) => e.onDisk).map((e) => e.name) };
+      },
+    };
   },
   busy: () => [...registry.values()].filter((e) => entryOnline(e) && e.status && e.status !== "idle").map((e) => e.name),
 });
