@@ -62,6 +62,11 @@ function chatEvent(m) {
   };
 }
 
+export function registryEvent(onRegistry, e) {
+  if (!e.key.startsWith("agent.")) return;
+  onRegistry(e.operation === "PUT" ? JSON.parse(e.string()) : null, e.key.slice(6));
+}
+
 // One NATS connection. Global feeds (registry, projects) run for the whole connection;
 // attach(ns) starts the per-project feeds and detach() stops them again.
 export async function connect({ url, onStatus, onNotice, onRegistry, onProject }) {
@@ -90,9 +95,7 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
     const w = await kv.watch();
     for await (const e of w) handler(e);
   };
-  watchGlobal("registry", (e) => {
-    if (e.operation === "PUT") onRegistry(JSON.parse(e.string()));
-  }).catch((e) => onNotice(`registry unavailable: ${e.message}`));
+  watchGlobal("registry", (e) => registryEvent(onRegistry, e)).catch((e) => onNotice(`registry unavailable: ${e.message}`));
   watchGlobal("projects", (e) => onProject(e.key, e.operation === "PUT" ? e.string() : null)).catch((e) =>
     onNotice(`projects unavailable: ${e.message}`),
   );

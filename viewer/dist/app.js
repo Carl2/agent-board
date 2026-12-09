@@ -9281,6 +9281,10 @@ function chatEvent(m) {
     ref: body.ref
   };
 }
+function registryEvent(onRegistry2, e) {
+  if (!e.key.startsWith("agent.")) return;
+  onRegistry2(e.operation === "PUT" ? JSON.parse(e.string()) : null, e.key.slice(6));
+}
 async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onProject: onProject2 }) {
   onStatus({ state: "connecting" });
   const nc = await wsconnect({ servers: url });
@@ -9305,9 +9309,7 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
     const w = await kv.watch();
     for await (const e of w) handler(e);
   };
-  watchGlobal("registry", (e) => {
-    if (e.operation === "PUT") onRegistry2(JSON.parse(e.string()));
-  }).catch((e) => onNotice(`registry unavailable: ${e.message}`));
+  watchGlobal("registry", (e) => registryEvent(onRegistry2, e)).catch((e) => onNotice(`registry unavailable: ${e.message}`));
   watchGlobal("projects", (e) => onProject2(e.key, e.operation === "PUT" ? e.string() : null)).catch(
     (e) => onNotice(`projects unavailable: ${e.message}`)
   );
@@ -9523,6 +9525,10 @@ function agentsOf(events, extra = []) {
     if (i2 > 0) list.unshift(...list.splice(i2, 1));
   }
   return list;
+}
+function activeAgentsOf(events, registered) {
+  const active = new Set(registered);
+  return agentsOf(events, registered).filter((name2) => name2 === "user" || active.has(name2));
 }
 function edgesOf(events) {
   const set = /* @__PURE__ */ new Set();
@@ -46914,8 +46920,9 @@ function softRefresh() {
   clearTimeout(softTimer);
   softTimer = setTimeout(refresh, 120);
 }
-function onRegistry(entry) {
-  registry.set(entry.name, entry);
+function onRegistry(entry, name2) {
+  if (entry) registry.set(entry.name, entry);
+  else registry.delete(name2);
   if (tab2 === "config") configPanel.render({ preserveEditor: true });
   softRefresh();
 }
@@ -47540,7 +47547,7 @@ function refresh() {
   const info = infoMap();
   const cardBoards = new Map(state2.boards);
   if (!cardBoards.has("general") && cardBoards.has("spec")) cardBoards.set("general", { ...cardBoards.get("spec"), label: "spec" });
-  graph.update({ agents, edges: edgesOf(events), boards: cardBoards, selected: selAgent, info });
+  graph.update({ agents: activeAgentsOf(events, [...registry.keys()]), edges: edgesOf(events), boards: cardBoards, selected: selAgent, info });
   seq.update({ events, agents, pos, info });
   renderTasks(state2.tasks);
   const planTasks = stateAt(events, events.length).tasks;

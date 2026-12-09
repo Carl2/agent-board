@@ -35,7 +35,7 @@ import locales
 import models_catalog
 import userwork
 from nats.errors import TimeoutError as NatsTimeout
-from nats.js.errors import BucketNotFoundError, NotFoundError
+from nats.js.errors import BucketNotFoundError, NoKeysError, NotFoundError
 
 HERE = Path(__file__).resolve().parent
 URL = os.environ.get("NATS_URL", "nats://127.0.0.1:4222")
@@ -167,6 +167,27 @@ async def register(js, cfg, agent, online, status="idle"):
         "lastSeen": now_ms(),
     }
     await reg.put(f"agent.{agent}", json.dumps(entry).encode())
+
+
+async def clean_registry(js, cfg):
+    """Remove agent entries not enabled in the loaded configuration."""
+    reg = await js.key_value("registry")
+    enabled = {name for name, agent in cfg["agents"].items() if agent.get("enabled", True)}
+    try:
+        keys = await reg.keys()
+    except NoKeysError:
+        return
+    for key in keys:
+        if key.startswith("agent.") and key[6:] not in enabled:
+            await reg.delete(key)
+
+
+async def unregister(js, cfg, agent):
+    try:
+        await register(js, cfg, agent, False, "offline")
+    finally:
+        # A previous-config runner can stop after its replacement starts.
+        await clean_registry(js, load_config())
 
 
 async def get_project(js, cfg=None, name=None):
@@ -821,6 +842,7 @@ async def main(agent):
     nc = await nats.connect(URL)
     js = nc.jetstream()
     await ensure_global_infra(js)
+    await clean_registry(js, cfg)
     state = {"status": "idle"}
     hb_task = asyncio.create_task(heartbeat_loop(js, cfg, agent, state))
     if acfg.get("ops"):
@@ -969,7 +991,7 @@ async def main(agent):
     if acfg.get("ops"):
         graph_task.cancel()
     try:
-        await register(js, cfg, agent, False, "offline")
+        await unregister(js, cfg, agent)
     finally:
         await nc.close()
 
@@ -977,20 +999,18 @@ async def main(agent):
 async def register_all():
     cfg = load_config()
     nc = await nats.connect(URL)
-    js = nc.jetstream()
-    await ensure_global_infra(js)
-    reg = await js.key_value("registry")
-    for agent in cfg["agents"]:
-        if cfg["agents"][agent].get("enabled", True):
-            await register(js, cfg, agent, False, "offline")
-            print("registered", agent, cfg["agents"][agent]["model"])
-        else:
-            try:
-                await reg.delete(f"agent.{agent}")  # disabled agents do not show up in the viewer
-            except Exception:
-                pass
-            print("disabled", agent)
-    await nc.close()
+    try:
+        js = nc.jetstream()
+        await ensure_global_infra(js)
+        await clean_registry(js, cfg)
+        for agent in cfg["agents"]:
+            if cfg["agents"][agent].get("enabled", True):
+                await register(js, cfg, agent, False, "offline")
+                print("registered", agent, cfg["agents"][agent]["model"])
+            else:
+                print("disabled", agent)
+    finally:
+        await nc.close()
 
 
 if __name__ == "__main__":

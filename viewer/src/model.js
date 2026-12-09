@@ -75,6 +75,12 @@ export function agentsOf(events, extra = []) {
   return list;
 }
 
+// Historical events remain available in the timeline, but not as live agent cards.
+export function activeAgentsOf(events, registered) {
+  const active = new Set(registered);
+  return agentsOf(events, registered).filter((name) => name === "user" || active.has(name));
+}
+
 export function edgesOf(events) {
   const set = new Set();
   for (const ev of events) {
