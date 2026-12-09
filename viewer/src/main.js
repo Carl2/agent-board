@@ -1,6 +1,6 @@
 import { connect, nsOf } from "./data.js";
 import { botRows, canConfigure, pinBot } from "./configure.js";
-import { Store, agentColor, agentsOf, edgesOf, esc, fmtTime, isTaskKey, kindColor, signalLabel, stateAt, taskEditable, taskPrompt } from "./model.js";
+import { Store, activeAgentsOf, agentColor, agentsOf, edgesOf, esc, fmtTime, isTaskKey, kindColor, signalLabel, stateAt, taskEditable, taskPrompt } from "./model.js";
 import { Graph } from "./graph.js";
 import { Sequence } from "./sequence.js";
 import { renderActivity, shortModel } from "./activity.js";
@@ -78,8 +78,9 @@ function softRefresh() {
   softTimer = setTimeout(refresh, 120);
 }
 
-function onRegistry(entry) {
-  registry.set(entry.name, entry);
+function onRegistry(entry, name) {
+  if (entry) registry.set(entry.name, entry);
+  else registry.delete(name);
   if (tab === "config") configPanel.render({ preserveEditor: true });
   softRefresh();
 }
@@ -790,7 +791,7 @@ function refresh() {
   // The General keeps its requirements in the "spec" board; show that on its card when it has no board of its own.
   const cardBoards = new Map(state.boards);
   if (!cardBoards.has("general") && cardBoards.has("spec")) cardBoards.set("general", { ...cardBoards.get("spec"), label: "spec" });
-  graph.update({ agents, edges: edgesOf(events), boards: cardBoards, selected: selAgent, info });
+  graph.update({ agents: activeAgentsOf(events, [...registry.keys()]), edges: edgesOf(events), boards: cardBoards, selected: selAgent, info });
   seq.update({ events, agents, pos, info });
   renderTasks(state.tasks);
   const planTasks = stateAt(events, events.length).tasks;

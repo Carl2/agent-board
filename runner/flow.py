@@ -165,8 +165,17 @@ class Ctx:
 
     async def bots(self):
         out = []
-        for key in await self.registry.keys():
-            e = json.loads((await self.registry.get(key)).value)
+        try:
+            keys = await self.registry.keys()
+        except NoKeysError:
+            return out
+        for key in keys:
+            if not key.startswith("agent."):
+                continue
+            try:
+                e = json.loads((await self.registry.get(key)).value)
+            except KeyNotFoundError:  # removed after listing
+                continue
             if e.get("role") == "developer":
                 e["online"] = bool(e.get("online")) and time.time() * 1000 - e.get("lastSeen", 0) < 45_000
                 out.append(e)
