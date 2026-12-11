@@ -33,6 +33,7 @@ import files
 import flow
 import locales
 import models_catalog
+import projects as project_support
 import userwork
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js.errors import BucketNotFoundError, NoKeysError, NotFoundError
@@ -646,6 +647,20 @@ async def activate_project(js, name):
     return {"ok": True, "active": name}
 
 
+async def save_project(js, rec):
+    """ops.project.save: accept a project record, return {ok, project} after preparing and saving it.
+
+    In particular, work projects may omit repo; the returned record contains the resolved path.
+    """
+    rec = await asyncio.to_thread(project_support.prepare, rec)
+    name = rec.get("name", "")
+    if not isinstance(name, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", name):
+        raise ValueError("project name must contain only letters, digits, dash and underscore")
+    projects = await js.key_value("projects")
+    await projects.put(f"project.{name}", json.dumps(rec).encode())
+    return {"ok": True, "project": rec}
+
+
 async def files_op(js, cfg, op, req):
     """Read-only file browsing (files.py) for the named project: the General's clone if it exists, else the real repo."""
     project = await get_project(js, name=req.get("project"))
@@ -678,6 +693,8 @@ async def serve_ops(nc, js, cfg):
             req = json.loads(msg.data or b"{}")
             if msg.subject == "ops.project.check":
                 res = await asyncio.to_thread(check_project, req["repo"], req["base"])
+            elif msg.subject == "ops.project.save":
+                res = await save_project(js, req)
             elif msg.subject == "ops.project.activate":
                 res = await activate_project(js, req["name"])
             elif msg.subject.startswith("ops.feature."):

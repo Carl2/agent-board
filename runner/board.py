@@ -17,6 +17,7 @@ import flow
 import diagrams
 import features
 import files
+import projects as project_support
 from nats.js.errors import KeyNotFoundError, NoKeysError, NotFoundError
 
 URL = os.environ.get("NATS_URL", "nats://127.0.0.1:4222")
@@ -364,6 +365,16 @@ async def project_cmd(nc, projects, args):
     if args.action == "add":
         context = open(args.context_file).read() if args.context_file else ""
         rec = {"name": args.name, "repo": args.repo, "base": args.base, "context": context, "build_cmd": args.build_cmd or "", "test_cmd": args.test_cmd or "", "created": int(time.time() * 1000)}
+        if args.work:
+            rec["kind"] = "work"
+            try:
+                rec = project_support.prepare(rec)
+            except (OSError, ValueError, RuntimeError) as e:
+                print(f"could not prepare work project: {e}", file=sys.stderr)
+                return 1
+        elif not args.repo:
+            print("--repo is required unless --work is set", file=sys.stderr)
+            return 1
         await projects.put(f"project.{args.name}", json.dumps(rec).encode())
         print(f"saved project '{args.name}'")
         if active is None:
@@ -451,6 +462,7 @@ def parse():
     s.add_argument("action", choices=["list", "add", "use"])
     s.add_argument("name", nargs="?")
     s.add_argument("--repo")
+    s.add_argument("--work", action="store_true", help="create a work project (repo defaults to work_dir/name)")
     s.add_argument("--base", default="main")
     s.add_argument("--context-file")
     s.add_argument("--build-cmd")

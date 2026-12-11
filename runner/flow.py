@@ -203,6 +203,7 @@ def gate_text(results):
 # ------------------------------------------------------------------ General
 
 async def run_start(ctx, feature, review):
+    review = bool(review or ctx.project.get("kind") == "work")
     repo = general_repo(ctx.ns)
     if not (repo / ".git").exists():
         print("The General's clone is missing; the runner creates it before each wake.", file=sys.stderr)
