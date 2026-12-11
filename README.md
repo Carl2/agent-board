@@ -96,6 +96,27 @@ Then in the browser:
 3. Watch the **Plan**, **Board** (live graph, who does what, tool calls) and **Branches** tabs. **Archive and reset** on the
    Project tab saves a run to `runner/archive/` and gives you a clean slate.
 
+### Work projects
+
+Use a **work project** for directories that are not normal software repositories, such as remote-server documentation,
+configuration, or a Yocto setup whose build runs on another machine. Work projects keep their work in a git repository and
+run tasks in normal bot clones, but they do not use a build/test gate by default. Instead, each task is reviewed and approved
+by you before it is merged.
+
+Create one from the CLI:
+
+```sh
+board project add matrix --work
+```
+
+This creates a work project named `matrix` with its repository at `<work_root>/matrix`. The work root is
+`~/git/work` by default, and can be changed with the `work_dir` key in `~/.config/agent-board/config.json` or the
+`AGENT_BOARD_WORK_DIR` environment variable. You can also provide a specific directory with `--repo DIR`.
+
+If the directory does not exist or is not a git repository, it is created and initialized with an initial commit. Optional
+`build_cmd` and `test_cmd` values are still run when configured; with no commands, no build/test gate is applied. In the
+viewer, enable **Work project** in the project form; the repository field may be left empty to use the default directory.
+
 More detail: [`runner/README.md`](runner/README.md) (agents, streams, operations) and [`viewer/README.md`](viewer/README.md) (the tabs).
 
 ## Layout
