@@ -1245,6 +1245,7 @@ function renderProjects() {
           return `<div class="rounded-md border p-3 ${active ? "border-emerald-500/50 bg-emerald-500/5" : "border-slate-700 bg-slate-950/40"}">
             <div class="flex items-center gap-2">
               <b>${esc(name)}</b>
+              ${p.kind === "work" ? '<span class="rounded-full border border-sky-500/50 px-2 py-0.5 text-[11px] text-sky-300">WORK</span>' : ""}
               ${active ? '<span class="rounded-full border border-emerald-500/50 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-300">ACTIVE</span>' : ""}
               <span class="ml-auto flex gap-2 text-xs">
                 ${active ? "" : `<button data-proj="use" data-name="${esc(name)}" class="rounded bg-slate-700 px-2 py-1 hover:bg-slate-600">Activate</button>`}
@@ -1270,11 +1271,17 @@ function projMsg(text, bad = false) {
   el.className = "text-xs " + (bad ? "text-rose-300" : "text-slate-400");
 }
 
+function updateProjectRepoRequirement() {
+  $("projRepo").required = !$("projWork").checked;
+}
+
 function fillProjectForm(p) {
   editingProject = p ? p.name : null;
   $("projFormTitle").textContent = p ? `Edit ${p.name}` : "Add a project";
   $("projName").value = p?.name ?? "";
   $("projName").readOnly = !!p;
+  $("projWork").checked = p?.kind === "work";
+  updateProjectRepoRequirement();
   $("projRepo").value = p?.repo ?? "";
   $("projBase").value = p?.base ?? "main";
   $("projBuild").value = p?.build_cmd ?? "";
@@ -1296,7 +1303,21 @@ async function saveProject(e) {
     test_cmd: $("projTest").value.trim(),
     created: projects.get($("projName").value.trim())?.created ?? Date.now(),
   };
+  if ($("projWork").checked) rec.kind = "work";
   if (!/^[A-Za-z0-9_-]+$/.test(rec.name)) return projMsg("Name: letters, digits, dash and underscore only.", true);
+  if (rec.kind === "work") {
+    projMsg("preparing the work repo…");
+    let result;
+    try {
+      result = await conn.request("ops.project.save", rec, 15000);
+    } catch {
+      return projMsg("Could not save: the General's runner did not answer.", true);
+    }
+    if (!result.ok) return projMsg(result.error || "Could not save the work project.", true);
+    if (!activeProject) await activateProject(rec.name);
+    fillProjectForm(null);
+    return projMsg(`Saved ${rec.name}.`);
+  }
   projMsg("checking the repo…");
   let check = null;
   try {
@@ -1419,6 +1440,7 @@ function initControls() {
     renderChat();
   });
   $("projForm").addEventListener("submit", saveProject);
+  $("projWork").addEventListener("change", updateProjectRepoRequirement);
   $("projCancel").addEventListener("click", () => fillProjectForm(null));
   $("resetBtn").addEventListener("click", archiveReset);
   $("projectList").addEventListener("click", async (e) => {
