@@ -353,7 +353,7 @@ def write_instructions(cfg, ns, agent, role, project):
     return path
 
 
-def build_wake_message(agent, signals, details="", retry=False):
+def build_wake_message(agent, signals, details="", retry=False, stopped=False):
     lines = "\n".join(f"- {json.dumps(s, ensure_ascii=False)}" for s in signals)
     text = (
         f"# This wake\nYou are `{agent}`. You were woken by these signals (oldest first):\n{lines}\n\n"
@@ -362,6 +362,10 @@ def build_wake_message(agent, signals, details="", retry=False):
     )
     if details:
         text += "\n\n" + details
+    if stopped:
+        text += ("\n\nNOTE: the human stopped you (kill switch) while you were working; your process was killed and your current task was set to blocked. "
+                 "Your work so far is kept on your branch. The human has now sent new information: read it with `board history` (and the task/feedback boards), "
+                 "then continue the task from where you were. When the task is finished, run `board done` as usual.")
     if retry:
         text += ("\n\nIMPORTANT: your previous attempt at this stopped before the task was finished (it ended with just a short message, "
                  "and the task was neither delivered nor reported as blocked). A one-line acknowledgement is NOT an answer. "
@@ -457,6 +461,87 @@ def inline_config(instructions_path):
     return json.dumps(cfg)
 
 
+RUNNING = {}  # agent -> the opencode subprocess it is running now
+
+
+def new_state():
+    return {"status": "idle", "stopped": False, "stopped_task": None, "task": None, "ns": None, "stopped_note": False}
+
+
+async def put_agent_state(js, ns, agent, stopped, task=None):
+    boards = await js.key_value(names(ns)["boards"])
+    rec = {"agent": agent, "stopped": stopped, "task": task, "ts": now_ms()}
+    await boards.put(f"agent.{agent}.state", json.dumps(rec).encode())
+
+
+async def set_task_status(js, ns, agent, task_id, frm, to):
+    """Set the agent's task to `to`, only when it is the agent's own and currently in one of `frm`."""
+    if not task_id:
+        return False
+    boards = await js.key_value(names(ns)["boards"])
+    try:
+        task = json.loads((await boards.get(f"task.{task_id}")).value)
+    except Exception:
+        return False
+    if task.get("assignee") != agent or task.get("status") not in frm:
+        return False
+    task["status"] = to
+    await boards.put(f"task.{task_id}", json.dumps(task, ensure_ascii=False).encode())
+    return True
+
+
+async def apply_stop(js, ns, agent, state):
+    """Kill the agent's opencode process, mark it stopped, block its current task."""
+    was_busy = state["status"] == "working"
+    state["stopped"] = True
+    task = state.get("task") if was_busy else None
+    proc = RUNNING.get(agent)
+    if proc is not None and proc.returncode is None:
+        try:
+            proc.kill()
+        except ProcessLookupError:
+            pass
+    if await set_task_status(js, ns, agent, task, ("assigned", "in_progress", "changes_requested", "needs_rebase"), "blocked"):
+        state["stopped_task"] = task
+    state["status"] = "stopped"
+    await put_agent_state(js, ns, agent, True, state.get("stopped_task"))
+    await register_status(js, agent, state)
+    log(agent, "stopped by the human")
+
+
+async def register_status(js, agent, state):
+    cb = state.get("register")
+    if cb:
+        await cb("stopped" if state["stopped"] else state["status"])
+
+
+async def apply_resume(js, ns, agent, state):
+    """Clear the stopped flag; the task blocked by the stop goes back to in_progress."""
+    if not state["stopped"]:
+        return
+    state["stopped"] = False
+    state["stopped_note"] = True
+    if await set_task_status(js, ns, agent, state.get("stopped_task"), ("blocked",), "in_progress"):
+        pass
+    state["stopped_task"] = None
+    state["status"] = "idle"
+    await put_agent_state(js, ns, agent, False)
+    await register_status(js, agent, state)
+    log(agent, "resumed by the human")
+
+
+def defer_while_stopped(state, signals):
+    """True when the wake must be left alone: the agent is stopped and no signal is from the human."""
+    if not state["stopped"]:
+        return False
+    return not any(s.get("kind") == "user_message" for s in signals)
+
+
+async def resume_signal(js, ns, agent, task):
+    sig = {"task": task, "from": "user", "kind": "user_message", "round": now_ms()}
+    await js.publish(f"p.{ns}.board.{agent}.inbox", json.dumps(sig).encode())
+
+
 async def run_opencode(js, ns, agent, model, cwd, prompt, session, extra_env, project_name, wd, instructions_path, oc_session):
     env = dict(os.environ, BOARD_AGENT=agent, BOARD_NS=ns, BOARD_PROJECT=project_name, BOARD_WORKDIR=str(wd), PATH=f"{HERE / 'bin'}:{os.environ['PATH']}",
                OPENCODE_CONFIG_CONTENT=inline_config(instructions_path), **extra_env)
@@ -472,6 +557,7 @@ async def run_opencode(js, ns, agent, model, cwd, prompt, session, extra_env, pr
     proc = await asyncio.create_subprocess_exec(
         *cmd, cwd=cwd, env=env, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, limit=2**24
     )
+    RUNNING[agent] = proc
 
     tools = 0
 
@@ -498,6 +584,8 @@ async def run_opencode(js, ns, agent, model, cwd, prompt, session, extra_env, pr
         proc.kill()
         await proc.wait()
         code = -1
+    finally:
+        RUNNING.pop(agent, None)
     await pump_task
     return code, logfile, tools
 
@@ -847,7 +935,7 @@ async def graph_loop(js, cfg):
 async def heartbeat_loop(js, cfg, agent, state):
     while True:
         try:
-            await register(js, cfg, agent, True, state["status"])
+            await register(js, cfg, agent, True, "stopped" if state.get("stopped") else state["status"])
         except Exception as e:
             log(agent, f"registry heartbeat failed: {e}")
         await asyncio.sleep(HEARTBEAT_SECONDS)
@@ -860,7 +948,8 @@ async def main(agent):
     js = nc.jetstream()
     await ensure_global_infra(js)
     await clean_registry(js, cfg)
-    state = {"status": "idle"}
+    state = new_state()
+    state["register"] = lambda st: register(js, cfg, agent, True, st)
     hb_task = asyncio.create_task(heartbeat_loop(js, cfg, agent, state))
     if acfg.get("ops"):
         await serve_ops(nc, js, cfg)
@@ -874,6 +963,20 @@ async def main(agent):
 
     async def work():
         bound = None  # (ns, psub, seen)
+        ctl_subs = []
+
+        async def on_stop(msg):
+            try:
+                await apply_stop(js, state["ns"], agent, state)
+            except Exception as e:
+                log(agent, f"stop failed: {e}")
+
+        async def on_resume(msg):
+            try:
+                if state["stopped"]:
+                    await resume_signal(js, state["ns"], agent, state.get("stopped_task") or state.get("task"))
+            except Exception as e:
+                log(agent, f"resume failed: {e}")
         warned = False
         while True:
             project = await get_project(js)
@@ -890,6 +993,12 @@ async def main(agent):
                 n = names(ns)
                 psub = await js.pull_subscribe(f"p.{ns}.board.{agent}.inbox", durable=agent, stream=n["signals"])
                 bound = (ns, psub, await js.key_value(n["seen"]))
+                state["ns"] = ns
+                for sub in ctl_subs:
+                    await sub.unsubscribe()
+                ctl_subs[:] = [await nc.subscribe(f"p.{ns}.ctl.stop.{agent}", cb=on_stop),
+                               await nc.subscribe(f"p.{ns}.ctl.stop.all", cb=on_stop),
+                               await nc.subscribe(f"p.{ns}.ctl.resume.{agent}", cb=on_resume)]
                 log(agent, f"project '{project['name']}': listening on p.{ns}.board.{agent}.inbox, model {acfg['model']}")
             _, psub, seen = bound
 
@@ -919,10 +1028,18 @@ async def main(agent):
                     signals.append(s)
             if not fresh:
                 continue
+            if defer_while_stopped(state, signals):
+                log(agent, f"stopped: leaving {len(fresh)} signal(s) unprocessed")
+                for m in fresh:
+                    await m.nak(delay=10)
+                continue
+            if state["stopped"]:
+                await apply_resume(js, ns, agent, state)
 
             session = next((s.get("task") for s in reversed(signals) if s.get("task")), None)
             log(agent, f"[{project['name']}] woken by {len(signals)} signal(s): " + ", ".join(f"{s.get('kind')} r{s.get('round')}" for s in signals))
             state["status"] = "working"
+            state["task"] = session
             await register(js, cfg, agent, True, "working")
             await post_chat(js, ns, agent, "status", "working", session)
             await publish_activity(js, ns, agent, {"agent": agent, "session": session, "ts": now_ms(), "kind": "wake", "signals": signals, "model": acfg["model"], "project": project["name"]})
@@ -940,7 +1057,10 @@ async def main(agent):
                 cwd, extra_env, oc_session = await prepare_workspace(js, ns, cfg, project, acfg, agent, signals)
                 instructions = write_instructions(cfg, ns, agent, acfg["role"], project)
                 details = await wake_details(js, ns, agent, signals) if acfg["role"] == "developer" else ""
-                prompt = build_wake_message(agent, signals, details)
+                if state["stopped"]:
+                    raise SkipWake("stopped before start")
+                note, state["stopped_note"] = state["stopped_note"], False
+                prompt = build_wake_message(agent, signals, details, stopped=note)
                 code, logfile, tools = await run_opencode(js, ns, agent, acfg["model"], str(cwd), prompt, session, extra_env, project["name"], workdir(cfg), instructions, oc_session)
                 if code == 0 and acfg["role"] == "developer" and oc_session and await task_unfinished(js, ns, agent, signals):
                     # The model stopped (often with just "Acknowledged.") before the task was delivered or reported blocked.
@@ -961,6 +1081,16 @@ async def main(agent):
 
             secs = int(time.time() - started)
             await publish_activity(js, ns, agent, {"agent": agent, "session": session, "ts": now_ms(), "kind": "end", "code": code, "secs": secs})
+            if state["stopped"]:
+                state["status"] = "stopped"
+                for s in signals:
+                    await seen.put(seen_key(agent, s), b"1")
+                for m in fresh:
+                    await m.ack()
+                log(agent, f"run killed by stop after {secs}s")
+                await post_chat(js, ns, agent, "status", "stopped", session)
+                await register(js, cfg, agent, True, "stopped")
+                continue
             state["status"] = "idle"
             if code == 0:
                 for s in signals:
