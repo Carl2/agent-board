@@ -249,6 +249,10 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text: `Approved the design (${Object.keys(revs).length} diagram${Object.keys(revs).length === 1 ? "" : "s"})`, ts }));
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: "design", from: "user", kind: "design_approved", round: 0, n: ts }));
     },
+    // Kill switch: agent is a name or "all"; action is "stop" or "resume".
+    ctl: async (action, agent) => {
+      await js.publish(`p.${current()}.ctl.${action}.${agent}`, JSON.stringify({ from: "user", n: now() }));
+    },
     request: async (subject, payload, timeoutMs = 10000) => {
       const reply = await nc.request(subject, JSON.stringify(payload ?? {}), { timeout: timeoutMs });
       return JSON.parse(reply.string());
