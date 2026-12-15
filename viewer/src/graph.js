@@ -48,7 +48,10 @@ export class Graph {
   rects = new Map();
   scheduled = false;
 
-  constructor(canvas, { onSelect }) {
+  constructor(canvas, { onSelect, onAction }) {
+    this.onAction = onAction || (() => {});
+    this.stopped = new Set();
+    this.btns = [];
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onSelect = onSelect;
@@ -57,6 +60,8 @@ export class Graph {
       const r = canvas.getBoundingClientRect();
       const x = e.clientX - r.left;
       const y = e.clientY - r.top;
+      const b = this.btns.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
+      if (b) return this.onAction(b.action, b.agent);
       let hit = null;
       for (const [name, c] of this.rects) {
         if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) hit = name;
@@ -65,7 +70,8 @@ export class Graph {
     });
   }
 
-  update({ agents, edges, boards, selected, info }) {
+  update({ agents, edges, boards, selected, info, stopped }) {
+    this.stopped = stopped ?? new Set();
     this.info = info ?? new Map();
     this.agents = agents;
     this.edges = edges;
@@ -188,6 +194,7 @@ export class Graph {
     }
 
     // cards
+    this.btns = [];
     let active = false;
     for (const [name, r] of rects) {
       const color = agentColor(name, this.agents);
@@ -243,6 +250,28 @@ export class Graph {
         ctx.font = `10px ${FONT}`;
         ctx.fillStyle = "#94a3b8";
         ctx.fillText(fit(ctx, meta.where, r.w - 24), r.x + 12, r.y + 58);
+      }
+
+      if (this.stopped.has(name) || (meta && meta.online && meta.status && meta.status !== "idle" && name !== "user")) {
+        const stopped = this.stopped.has(name);
+        const bw = 56;
+        const bx = r.x + r.w - bw - 10;
+        const by = r.y + r.h - 26;
+        if (stopped) {
+          ctx.font = `600 11px ${FONT}`;
+          ctx.fillStyle = "#f87171";
+          ctx.fillText("stopped", r.x + 12, by + 15);
+        }
+        ctx.fillStyle = stopped ? "#059669" : "#dc2626";
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, 20, 4);
+        ctx.fill();
+        ctx.font = `600 11px ${FONT}`;
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "center";
+        ctx.fillText(stopped ? "Resume" : "Stop", bx + bw / 2, by + 14);
+        ctx.textAlign = "left";
+        this.btns.push({ x: bx, y: by, w: bw, h: 20, action: stopped ? "resume" : "stop", agent: name });
       }
 
       const lineY = r.y + (meta ? 66 : 34);

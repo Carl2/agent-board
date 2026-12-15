@@ -9451,6 +9451,10 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text: `Approved the design (${Object.keys(revs).length} diagram${Object.keys(revs).length === 1 ? "" : "s"})`, ts }));
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: "design", from: "user", kind: "design_approved", round: 0, n: ts }));
     },
+    // Kill switch: agent is a name or "all"; action is "stop" or "resume".
+    ctl: async (action, agent) => {
+      await js.publish(`p.${current()}.ctl.${action}.${agent}`, JSON.stringify({ from: "user", n: now() }));
+    },
     request: async (subject, payload, timeoutMs = 1e4) => {
       const reply = await nc.request(subject, JSON.stringify(payload ?? {}), { timeout: timeoutMs });
       return JSON.parse(reply.string());
@@ -9705,7 +9709,11 @@ var Graph = class {
   flashes = /* @__PURE__ */ new Map();
   rects = /* @__PURE__ */ new Map();
   scheduled = false;
-  constructor(canvas, { onSelect }) {
+  constructor(canvas, { onSelect, onAction }) {
+    this.onAction = onAction || (() => {
+    });
+    this.stopped = /* @__PURE__ */ new Set();
+    this.btns = [];
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onSelect = onSelect;
@@ -9714,6 +9722,8 @@ var Graph = class {
       const r = canvas.getBoundingClientRect();
       const x = e.clientX - r.left;
       const y = e.clientY - r.top;
+      const b = this.btns.find((c) => x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h);
+      if (b) return this.onAction(b.action, b.agent);
       let hit = null;
       for (const [name2, c] of this.rects) {
         if (x >= c.x && x <= c.x + c.w && y >= c.y && y <= c.y + c.h) hit = name2;
@@ -9721,7 +9731,8 @@ var Graph = class {
       this.onSelect(hit);
     });
   }
-  update({ agents, edges, boards, selected, info }) {
+  update({ agents, edges, boards, selected, info, stopped }) {
+    this.stopped = stopped ?? /* @__PURE__ */ new Set();
     this.info = info ?? /* @__PURE__ */ new Map();
     this.agents = agents;
     this.edges = edges;
@@ -9832,6 +9843,7 @@ var Graph = class {
       ctx.closePath();
       ctx.fill();
     }
+    this.btns = [];
     let active = false;
     for (const [name2, r] of rects) {
       const color = agentColor(name2, this.agents);
@@ -9883,6 +9895,27 @@ var Graph = class {
         ctx.font = `10px ${FONT}`;
         ctx.fillStyle = "#94a3b8";
         ctx.fillText(fit(ctx, meta2.where, r.w - 24), r.x + 12, r.y + 58);
+      }
+      if (this.stopped.has(name2) || meta2 && meta2.online && meta2.status && meta2.status !== "idle" && name2 !== "user") {
+        const stopped = this.stopped.has(name2);
+        const bw = 56;
+        const bx = r.x + r.w - bw - 10;
+        const by = r.y + r.h - 26;
+        if (stopped) {
+          ctx.font = `600 11px ${FONT}`;
+          ctx.fillStyle = "#f87171";
+          ctx.fillText("stopped", r.x + 12, by + 15);
+        }
+        ctx.fillStyle = stopped ? "#059669" : "#dc2626";
+        ctx.beginPath();
+        ctx.roundRect(bx, by, bw, 20, 4);
+        ctx.fill();
+        ctx.font = `600 11px ${FONT}`;
+        ctx.fillStyle = "#fff";
+        ctx.textAlign = "center";
+        ctx.fillText(stopped ? "Resume" : "Stop", bx + bw / 2, by + 14);
+        ctx.textAlign = "left";
+        this.btns.push({ x: bx, y: by, w: bw, h: 20, action: stopped ? "resume" : "stop", agent: name2 });
       }
       const lineY = r.y + (meta2 ? 66 : 34);
       ctx.strokeStyle = "#1e293b";
@@ -46997,7 +47030,11 @@ var graph = new Graph($("graph"), {
   onSelect: (agent) => {
     selAgent = agent;
     refresh();
-  }
+  },
+  onAction: (action, agent) => conn?.ctl(action, agent).catch((e) => {
+    notice = `${action} failed: ${e.message}`;
+    renderChat();
+  })
 });
 var tip = $("tip");
 var seq = new Sequence($("seq"), {
@@ -47539,6 +47576,23 @@ function renderLog() {
     if (top2 < el.scrollTop || top2 > el.scrollTop + el.clientHeight - 30) el.scrollTop = top2 - el.clientHeight / 2;
   }
 }
+function stoppedAgents(events) {
+  const latest = /* @__PURE__ */ new Map();
+  for (const e of events) {
+    const m = e.type === "board" && /^agent\.(.+)\.state$/.exec(e.key);
+    if (m) latest.set(m[1], e.op === "PUT" ? e.value : "");
+  }
+  const out = /* @__PURE__ */ new Set();
+  for (const [n, v] of latest) {
+    let stopped = v.trim() === "stopped";
+    try {
+      stopped = stopped || JSON.parse(v)?.stopped === true || JSON.parse(v) === "stopped";
+    } catch {
+    }
+    if (stopped) out.add(n);
+  }
+  return out;
+}
 function refresh() {
   const events = store.events;
   pos = Math.max(0, Math.min(pos, events.length));
@@ -47547,7 +47601,7 @@ function refresh() {
   const info = infoMap();
   const cardBoards = new Map(state2.boards);
   if (!cardBoards.has("general") && cardBoards.has("spec")) cardBoards.set("general", { ...cardBoards.get("spec"), label: "spec" });
-  graph.update({ agents: activeAgentsOf(events, [...registry.keys()]), edges: edgesOf(events), boards: cardBoards, selected: selAgent, info });
+  graph.update({ agents: activeAgentsOf(events, [...registry.keys()]), edges: edgesOf(events), boards: cardBoards, selected: selAgent, info, stopped: stoppedAgents(events) });
   seq.update({ events, agents, pos, info });
   renderTasks(state2.tasks);
   const planTasks = stateAt(events, events.length).tasks;
@@ -48130,6 +48184,7 @@ function initControls() {
   $("projWork").addEventListener("change", updateProjectRepoRequirement);
   $("projCancel").addEventListener("click", () => fillProjectForm(null));
   $("resetBtn").addEventListener("click", archiveReset);
+  $("stopAll").addEventListener("click", () => conn?.ctl("stop", "all"));
   $("projectList").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-proj]");
     if (!b) return;

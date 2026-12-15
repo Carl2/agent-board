@@ -163,6 +163,10 @@ const graph = new Graph($("graph"), {
     selAgent = agent;
     refresh();
   },
+  onAction: (action, agent) => conn?.ctl(action, agent).catch((e) => {
+    notice = `${action} failed: ${e.message}`;
+    renderChat();
+  }),
 });
 
 const tip = $("tip");
@@ -782,6 +786,25 @@ function renderLog() {
   }
 }
 
+function stoppedAgents(events) {
+  const latest = new Map();
+  for (const e of events) {
+    const m = e.type === "board" && /^agent\.(.+)\.state$/.exec(e.key);
+    if (m) latest.set(m[1], e.op === "PUT" ? e.value : "");
+  }
+  const out = new Set();
+  for (const [n, v] of latest) {
+    let stopped = v.trim() === "stopped";
+    try {
+      stopped = stopped || JSON.parse(v)?.stopped === true || JSON.parse(v) === "stopped";
+    } catch {
+      /* plain text */
+    }
+    if (stopped) out.add(n);
+  }
+  return out;
+}
+
 function refresh() {
   const events = store.events;
   pos = Math.max(0, Math.min(pos, events.length));
@@ -791,7 +814,7 @@ function refresh() {
   // The General keeps its requirements in the "spec" board; show that on its card when it has no board of its own.
   const cardBoards = new Map(state.boards);
   if (!cardBoards.has("general") && cardBoards.has("spec")) cardBoards.set("general", { ...cardBoards.get("spec"), label: "spec" });
-  graph.update({ agents: activeAgentsOf(events, [...registry.keys()]), edges: edgesOf(events), boards: cardBoards, selected: selAgent, info });
+  graph.update({ agents: activeAgentsOf(events, [...registry.keys()]), edges: edgesOf(events), boards: cardBoards, selected: selAgent, info, stopped: stoppedAgents(events) });
   seq.update({ events, agents, pos, info });
   renderTasks(state.tasks);
   const planTasks = stateAt(events, events.length).tasks;
@@ -1443,6 +1466,7 @@ function initControls() {
   $("projWork").addEventListener("change", updateProjectRepoRequirement);
   $("projCancel").addEventListener("click", () => fillProjectForm(null));
   $("resetBtn").addEventListener("click", archiveReset);
+  $("stopAll").addEventListener("click", () => conn?.ctl("stop", "all"));
   $("projectList").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-proj]");
     if (!b) return;
