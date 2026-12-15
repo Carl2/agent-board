@@ -55,6 +55,12 @@ Global: KV `registry` (`agent.<name>`: model, provider, location, host, online, 
 and KV `projects` (`project.<name>` records and `_active`, plus feature records and selections). The runner creates a feature's
 workspace when activated and follows the active project and feature: after a switch every agent listens on the new inbox.
 
+## Kill switch
+
+Use **Stop** on an agent square to kill that agent's running opencode process and leave it stopped. For a developer, the current task is marked `blocked` and remains on its branch. Use **Stop all** in the header to stop every agent, including the General; other agents continue independently. A stopped agent ignores task and other wake signals until the human sends it a chat message or presses **Resume** on its square. Resume clears the stopped state and makes the previously blocked task `in_progress` again.
+
+The NATS control subjects are `p.<ns>.ctl.stop.<agent>` for one agent, `p.<ns>.ctl.stop.all` for every agent, and `p.<ns>.ctl.resume.<agent>` to resume one agent.
+
 ## Prompts, sessions and caching
 
 Providers bill cached input (the same text at the start of a request) at a fraction of the price, so the runner keeps what
