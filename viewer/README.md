@@ -86,6 +86,8 @@ Opens by itself when the General draws a diagram; `[[diagram:id]]` in a General 
 Matplotlib plots made by the bots or by you. Same pattern as Design: pill list, Python source editor, revision list.
 There is no Approve: plots never block Execute.
 - Edit the source and **Save** for a new revision by you; the picture is drawn by the runner (`ops.plot.render`, 30 s limit), errors are shown under the picture.
+- **Re-render** asks the runner to draw the current source again, bypassing the viewer's render cache (useful when the picture looks stale).
+- **Delete** removes the plot and its revisions from the board after a confirmation prompt. This cannot be undone.
 - **Click a picture** (plot or design diagram) to open it large in an overlay; **Expand** does the same.
 - **Export** (or right-click the picture): download the SVG, download the `.py` source, or **Save to repo** (source, image or both) into `docs/plots/<id>/` on the feature branch.
 - Comments go to the General as chat messages that name the plot and revision.

@@ -29,3 +29,13 @@ test("exportRequest and message", () => {
   assert.match(exportMessage({ ok: false, error: "bad" }), /bad/);
   assert.match(exportMessage({ ok: false, error: { message: "worse" } }), /worse/);
 });
+
+test("delete and purge events remove a plot, a later PUT re-adds it", () => {
+  const put = ev("plot.a", { id: "a", rev: 1, source: "x", by: "bot", ts: 1 });
+  for (const op of ["DEL", "PURGE"]) {
+    const m = plotsFromEvents([put, { type: "board", op, key: "plot.a" }]);
+    assert.equal(m.has("a"), false);
+    const m2 = plotsFromEvents([put, { type: "board", op, key: "plot.a" }, ev("plot.a", { id: "a", rev: 2, source: "y", by: "bot", ts: 3 })]);
+    assert.equal(m2.get("a").latest.rev, 2);
+  }
+});
