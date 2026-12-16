@@ -8,10 +8,17 @@ from unittest import mock
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import plots  # noqa: E402
 
+try:
+    import matplotlib  # noqa: F401
+    HAVE_MPL = True
+except ImportError:
+    HAVE_MPL = False
+
 OK = "import matplotlib.pyplot as plt\nplt.plot([1,2,3],[1,4,9])\nplt.title('t')\n"
 
 
 class RenderTests(unittest.TestCase):
+    @unittest.skipUnless(HAVE_MPL, 'matplotlib missing')
     def test_ok(self):
         r = plots.render(OK)
         self.assertTrue(r["ok"], r)
@@ -40,6 +47,7 @@ class RenderTests(unittest.TestCase):
         self.assertFalse(r["ok"])
         self.assertTrue(r["error"].get("timeout"))
 
+    @unittest.skipUnless(HAVE_MPL, 'matplotlib missing')
     def test_oversized(self):
         with mock.patch.object(plots, "MAX_SVG", 100):
             r = plots.render(OK)

@@ -23,11 +23,9 @@ MAX_SVG = 900_000  # a NATS message may be 1 MB
 _WRAPPER = r"""
 import os, runpy, sys
 os.environ["MPLBACKEND"] = "Agg"
-import matplotlib
-matplotlib.use("Agg")
-import matplotlib.pyplot as plt
 runpy.run_path(sys.argv[1], run_name="__main__")
-nums = plt.get_fignums()
+plt = sys.modules.get("matplotlib.pyplot")
+nums = plt.get_fignums() if plt else []
 if nums:
     plt.figure(nums[-1]).savefig("_plot_out.svg", format="svg")
 """
