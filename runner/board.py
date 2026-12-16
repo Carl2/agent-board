@@ -115,6 +115,8 @@ async def run(args):
             print(f"wrote '{args.key}' revision {rev}")
         elif args.cmd == "diagram":
             return await diagram_cmd(kv, args)
+        elif args.cmd == "plot":
+            return await plot_cmd(kv, args)
         elif args.cmd == "ready":
             try:
                 rev = (await kv.get("spec")).revision
@@ -232,6 +234,99 @@ async def diagram_cmd(kv, args):
     # a new picture has to be looked at again
     await kv.put("design.state", json.dumps({"approved": False, "revs": {}, "by": AGENT, "ts": rec["ts"]}).encode())
     print(f"saved diagram '{args.id}' revision {rec['rev']} ({res['type']}, {res['entities']} elements). Approval was reset: the human has to look at it again.")
+    return 0
+
+
+# Keep in sync with MAX_SOURCE in plots.py (not imported here: board.py should start fast without matplotlib).
+PLOT_MAX_SOURCE = 60_000
+
+
+async def all_plots(kv):
+    try:
+        keys = [k for k in await kv.keys() if k.startswith("plot.")]
+    except NoKeysError:
+        return {}
+    out = {}
+    for k in sorted(keys):
+        out[k[5:]] = json.loads((await kv.get(k)).value)
+    return out
+
+
+async def plot_cmd(kv, args):
+    if args.action == "list":
+        found = await all_plots(kv)
+        for i, d in found.items():
+            extra = d.get("title") or d.get("label") or ""
+            print(f"{i}  rev {d['rev']} by {d.get('by', '')}  {extra}".rstrip())
+        if not found:
+            print("(no plots)")
+        return 0
+    if not args.id:
+        print("a plot id is required", file=sys.stderr)
+        return 1
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", args.id):
+        print("the plot id may only contain letters, digits, - and _", file=sys.stderr)
+        return 1
+    if args.action == "read":
+        try:
+            rec = json.loads((await kv.get(f"plot.{args.id}")).value)
+        except KeyNotFoundError:
+            print(f"no plot '{args.id}'", file=sys.stderr)
+            return 1
+        entry = rec
+        if args.rev is not None:
+            history = rec.get("revs") or [{"rev": rec["rev"], "source": rec["source"], "by": rec.get("by", ""), "ts": rec.get("ts", 0)}]
+            entry = next((r for r in history if r.get("rev") == args.rev), None)
+            if entry is None:
+                print(f"no plot '{args.id}' revision {args.rev}", file=sys.stderr)
+                return 1
+        print(f"' {rec.get('title') or rec['id']} (revision {entry['rev']}, last changed by {entry.get('by', '')})")
+        print(entry["source"])
+        return 0
+    # write
+    raw = sys.stdin.read()
+    if not raw.strip():
+        print("NOT SAVED: the plot source is empty", file=sys.stderr)
+        return 1
+    source = raw.strip() + "\n"
+    if len(source) > PLOT_MAX_SOURCE:
+        print(f"NOT SAVED: the plot source is too long ({len(source)} characters, the limit is {PLOT_MAX_SOURCE}).", file=sys.stderr)
+        return 1
+    try:
+        prev = json.loads((await kv.get(f"plot.{args.id}")).value)
+    except KeyNotFoundError:
+        prev = None
+    title = args.title if args.title is not None else (prev or {}).get("title", "")
+    label = args.label if args.label is not None else (prev or {}).get("label", "")
+    if prev and prev["source"].strip() == source.strip():
+        old_title = (prev or {}).get("title", "")
+        old_label = (prev or {}).get("label", "")
+        if title == old_title and label == old_label:
+            print(f"plot '{args.id}' is unchanged (revision {prev['rev']})")
+            return 0
+        rec = dict(prev)
+        for key, value in (("title", title), ("label", label)):
+            if value:
+                rec[key] = value
+            else:
+                rec.pop(key, None)
+        rec["ts"] = int(time.time() * 1000)
+        await kv.put(f"plot.{args.id}", json.dumps(rec, ensure_ascii=False).encode())
+        print(f"saved plot '{args.id}' revision {rec['rev']} (source unchanged)")
+        return 0
+    ts = int(time.time() * 1000)
+    rev = (prev["rev"] + 1) if prev else 1
+    history = list((prev or {}).get("revs", []))
+    if prev and not history:
+        history = [{"rev": prev["rev"], "source": prev["source"], "by": prev.get("by", ""), "ts": prev.get("ts", 0)}]
+    history.append({"rev": rev, "source": source, "by": AGENT, "ts": ts})
+    rec = {"id": args.id, "source": source, "rev": rev, "revs": history, "by": AGENT, "ts": ts}
+    if title:
+        rec["title"] = title
+    if label:
+        rec["label"] = label
+    await kv.put(f"plot.{args.id}", json.dumps(rec, ensure_ascii=False).encode())
+    print(f"saved plot '{args.id}' revision {rec['rev']}")
     return 0
 
 
@@ -452,6 +547,12 @@ def parse():
     s.add_argument("id", nargs="?")
     s.add_argument("--title", default="")
     s.add_argument("--kind", choices=sorted(diagrams.EXPECTED), default="component")
+    s = sub.add_parser("plot", help="plots (Python/matplotlib): write (source on stdin), read, list")
+    s.add_argument("action", choices=["write", "read", "list"])
+    s.add_argument("id", nargs="?")
+    s.add_argument("--title", default=None)
+    s.add_argument("--label", default=None)
+    s.add_argument("--rev", type=int)
     sub.add_parser("ready", help="mark the current spec (and plan) as ready for the human to Execute")
     s = sub.add_parser("task-rm", help="remove a task record")
     s.add_argument("id")
