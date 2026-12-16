@@ -38,6 +38,7 @@ chat, plan, per-bot tool calls, the model each bot runs on and where, and a git 
 - [`nats-server`](https://github.com/nats-io/nats-server/releases) with JetStream (and optionally the `nats` CLI)
 - For design diagrams: Java 17+, Graphviz (`dot`) and `plantuml.jar` (path in `PLANTUML_JAR`, default `~/.local/bin/plantuml.jar`).
   Without them everything else works; `board diagram write` just reports that it cannot check or draw.
+- For plots: `python3` with `matplotlib`. Without it the Plots tab shows the error instead of a picture.
 - [`opencode`](https://opencode.ai) with at least one working provider (for example GitHub Copilot). Agents are started with
   `opencode run -m <provider/model>`, so any model opencode can reach works; a local llama.cpp server works too (add it as an
   OpenAI-compatible provider in your opencode config).
