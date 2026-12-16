@@ -242,6 +242,10 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: id, from: "user", kind: "diagram_edited", round: rev, n: ts }));
     },
     // The human edits a plot: a new revision (by "user"), same record shape as `board plot write`. No approval, no wake-up.
+    deletePlot: async ({ id }) => {
+      const kv = await (await kvm.open(`boards_${current()}`));
+      await kv.delete(`plot.${id}`);
+    },
     savePlot: async ({ id, title, label, source, baseRev }) => {
       const kv = await (await kvm.open(`boards_${current()}`));
       let prev = null;
