@@ -135,4 +135,15 @@ The General draws 1 to 3 PlantUML diagrams (component, state, sequence) before t
 - Signals: `diagram_edited` (the human edited a diagram) and `design_approved`.
 - Tests: `tests/test_diagrams.py`, `tests/integration_diagrams.py` (own NATS on 4339), `tests/e2e_design.py` (real models, needs a sandbox).
 
+## Plots
+
+Matplotlib plots (for example measurements) are artifacts, not design: there is no approval and `board ready` ignores them.
+- `board plot write <id> [--title T] [--label L]` (Python source on stdin), `board plot read <id> [--rev N]`, `board plot list`.
+  Stored as board keys `plot.<id>` with revision history; the source stays on the board, not in the project repo.
+- `plots.py` runs the script with `python3` + matplotlib (Agg backend, no `plt.show()`) in a subprocess in an empty temp folder
+  and returns sanitised SVG. Limits: 30 s timeout, source at most 60 000 characters, SVG at most 900 000 bytes.
+- `ops.plot.render` `{source}` returns the SVG or an error message. `ops.plot.export` writes the chosen source and/or image
+  to `docs/plots/<id>/` in the General's clone and commits it on the feature branch.
+- Tests: `tests/test_plots.py`.
+
 Gotcha: opencode sets `AGENT=1` in every shell it starts, so the board identity uses `BOARD_AGENT`.
