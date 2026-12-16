@@ -241,6 +241,23 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text: `Edited diagram ${title || id} (revision ${rev})`, ts }));
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: id, from: "user", kind: "diagram_edited", round: rev, n: ts }));
     },
+    // The human edits a plot: a new revision (by "user"), same record shape as `board plot write`. No approval, no wake-up.
+    savePlot: async ({ id, title, label, source, baseRev }) => {
+      const kv = await (await kvm.open(`boards_${current()}`));
+      let prev = null;
+      try {
+        prev = JSON.parse((await kv.get(`plot.${id}`)).string());
+      } catch {
+        /* first revision */
+      }
+      const ts = now();
+      const rev = (prev?.rev ?? baseRev ?? 0) + 1;
+      const revs = [...(prev?.revs?.length ? prev.revs : prev ? [{ rev: prev.rev, source: prev.source, by: prev.by ?? "", ts: prev.ts ?? 0 }] : []), { rev, source, by: "user", ts }];
+      const rec = { id, source, rev, revs, by: "user", ts };
+      if (title) rec.title = title;
+      if (label) rec.label = label;
+      await kv.put(`plot.${id}`, JSON.stringify(rec));
+    },
     approveDesign: async ({ revs }) => {
       const ns = current();
       const kv = await kvm.open(`boards_${ns}`);

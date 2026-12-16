@@ -117,11 +117,49 @@
         <div class="flex items-center gap-1 px-3 pt-3 text-xs">
           <button id="rtReq" class="rounded-md bg-slate-700 px-3 py-1 font-medium text-white">Requirements</button>
           <button id="rtDesign" class="rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800">Design <span id="designCount" class="text-slate-500"></span></button>
+          <button id="rtPlots" class="rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800">Plots <span id="plotsCount" class="text-slate-500"></span></button>
           <button id="rtPlan" class="rounded-md px-3 py-1 font-medium text-slate-300 hover:bg-slate-800">Plan <span id="planCount" class="text-slate-500"></span></button>
           <span id="specState" class="ml-auto rounded-full border border-slate-600 px-2 py-0.5 text-[11px] text-slate-400"></span>
         </div>
         <div id="specMeta" class="px-4 pt-2 pb-2 text-[11px] text-slate-500"></div>
         <div id="specBox" class="flex-1 min-h-0 overflow-auto border-t border-slate-800 p-4 font-mono text-xs leading-relaxed text-slate-300 whitespace-pre-wrap"></div>
+        <div id="plotsBox" class="hidden flex-1 min-h-0 flex-col border-t border-slate-800">
+          <div id="plotsBar" class="flex flex-wrap items-center gap-2 px-3 py-2 text-xs"></div>
+          <div class="relative min-h-0 flex-1 overflow-auto px-3 pb-2">
+            <div id="plotsView" class="min-h-24"></div>
+          </div>
+          <div id="plotsComment" class="hidden border-t border-fuchsia-500/40 bg-fuchsia-500/5 px-3 py-2">
+            <div id="plotsCommentTitle" class="mb-1 text-[11px] text-slate-300"></div>
+            <textarea id="plotsCommentText" rows="2" spellcheck="false" placeholder="What should change in this plot? The General answers in the chat."
+              class="w-full resize-none rounded-md border border-slate-700 bg-slate-800 px-2 py-1 text-xs text-slate-100 focus:border-fuchsia-500 focus:outline-none"></textarea>
+            <div class="mt-1 flex justify-end gap-2">
+              <button id="plotsCommentCancel" class="rounded px-2 py-1 text-xs text-slate-300 hover:bg-slate-800">Cancel</button>
+              <button id="plotsCommentSend" class="rounded bg-fuchsia-600 px-3 py-1 text-xs font-semibold text-white hover:bg-fuchsia-500">Send comment</button>
+            </div>
+          </div>
+          <details id="plotsSrc" open class="hidden border-t border-slate-800 px-3 py-2 text-xs">
+            <summary class="cursor-pointer text-slate-300">Source (Python / matplotlib) and revisions</summary>
+            <div class="mt-2 flex items-center gap-2">
+              <select id="plotsRevs" class="rounded border border-slate-700 bg-slate-800 px-1 py-1 text-[11px]"></select>
+              <button id="plotsExpand" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">&#10530; Expand</button>
+              <button id="plotsCommentOpen" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">Comment</button>
+              <button id="plotsExport" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">Export &#9662;</button>
+              <span id="plotsStatus" class="min-w-0 flex-1 truncate text-slate-400"></span>
+              <button id="plotsSave" disabled class="rounded bg-sky-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-sky-500 disabled:opacity-40">Save my edit</button>
+            </div>
+            <div id="plotsBanner" class="mt-2 hidden rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-amber-200"></div>
+            <div id="plotsEditor" class="mt-2 overflow-hidden rounded-md border border-slate-700"></div>
+            <div id="plotsErr" class="mt-1 hidden whitespace-pre-wrap font-mono text-rose-300"></div>
+          </details>
+        </div>
+        <div id="plotsMenu" class="hidden fixed z-50 w-52 rounded-md border border-slate-700 bg-slate-900 py-1 text-xs shadow-xl">
+          <button data-export="dl-svg" class="block w-full px-3 py-1.5 text-left hover:bg-slate-800">Download image (SVG)</button>
+          <button data-export="dl-py" class="block w-full px-3 py-1.5 text-left hover:bg-slate-800">Download source (.py)</button>
+          <div class="px-3 pt-1.5 text-[10px] uppercase text-slate-500">Save to repo</div>
+          <button data-export="source" class="block w-full px-3 py-1.5 text-left hover:bg-slate-800">Source</button>
+          <button data-export="image" class="block w-full px-3 py-1.5 text-left hover:bg-slate-800">Image</button>
+          <button data-export="both" class="block w-full px-3 py-1.5 text-left hover:bg-slate-800">Source and image</button>
+        </div>
         <div id="designBox" class="hidden flex-1 min-h-0 flex-col border-t border-slate-800">
           <div id="designBar" class="flex flex-wrap items-center gap-2 px-3 py-2 text-xs"></div>
           <div class="relative min-h-0 flex-1 overflow-auto px-3 pb-2">
