@@ -3,7 +3,7 @@ import { esc, fmtTime } from "./model.js";
 // ---------------------------------------------------------------- SVG from PlantUML, made safe and clickable
 
 // The picture comes from a renderer fed with LLM and browser text, so it is cleaned again here: no scripts, no event
-// handlers, no links.
+// handlers, no external links. Internal #fragment refs stay because matplotlib draws its text as <use xlink:href="#glyph">.
 export function sanitizeSvg(text) {
   const doc = new DOMParser().parseFromString(text, "image/svg+xml");
   const root = doc.documentElement;
@@ -12,7 +12,8 @@ export function sanitizeSvg(text) {
   for (const el of root.querySelectorAll("*")) {
     for (const a of [...el.attributes]) {
       const n = a.name.toLowerCase();
-      if (n.startsWith("on") || n === "href" || n === "xlink:href") el.removeAttribute(a.name);
+      const localRef = (n === "href" || n === "xlink:href") && a.value.trim().startsWith("#");
+      if (n.startsWith("on") || ((n === "href" || n === "xlink:href") && !localRef)) el.removeAttribute(a.name);
     }
   }
   for (const st of root.querySelectorAll("style")) st.textContent = st.textContent.replace(/@import[^;]*;?/gi, "").replace(/url\([^)]*\)/gi, "");
