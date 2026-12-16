@@ -1,4 +1,4 @@
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/encoders.js
+// node_modules/@nats-io/nats-core/lib/esm/encoders.js
 var Empty = new Uint8Array(0);
 var TE = new TextEncoder();
 var TD = new TextDecoder();
@@ -35,7 +35,7 @@ function decode(a2) {
   return TD.decode(a2);
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/errors.js
+// node_modules/@nats-io/nats-core/lib/esm/errors.js
 var InvalidSubjectError = class extends Error {
   constructor(subject, options) {
     super(`illegal subject: '${subject}'`, options);
@@ -218,7 +218,7 @@ var errors = {
   UserAuthenticationExpiredError
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/util.js
+// node_modules/@nats-io/nats-core/lib/esm/util.js
 function extend(a2, ...b) {
   for (let i2 = 0; i2 < b.length; i2++) {
     const o = b[i2];
@@ -363,7 +363,7 @@ function randomToken() {
   return String.fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7);
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nuid/lib/esm/nuid.js
+// node_modules/@nats-io/nuid/lib/esm/nuid.js
 var digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 var base = 62;
 var preLen = 12;
@@ -493,10 +493,10 @@ var NuidImpl = class {
 };
 var nuid = new NuidImpl();
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nuid/lib/esm/mod.js
+// node_modules/@nats-io/nuid/lib/esm/mod.js
 var nuid2 = nuid;
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/core.js
+// node_modules/@nats-io/nats-core/lib/esm/core.js
 var Match = {
   // Exact option is case-sensitive
   Exact: "exact",
@@ -520,7 +520,7 @@ function createInbox(prefix = "") {
 var DEFAULT_PORT = 4222;
 var DEFAULT_HOST = "127.0.0.1";
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/databuffer.js
+// node_modules/@nats-io/nats-core/lib/esm/databuffer.js
 var DataBuffer = class {
   buffers;
   byteLength;
@@ -622,7 +622,7 @@ var DataBuffer = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/transport.js
+// node_modules/@nats-io/nats-core/lib/esm/transport.js
 var transportConfig;
 function setTransportFactory(config) {
   transportConfig = config;
@@ -663,7 +663,7 @@ function extractProtocolMessage(a2) {
   return "";
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/ipparser.js
+// node_modules/@nats-io/nats-core/lib/esm/ipparser.js
 var IPv4LEN = 4;
 var IPv6LEN = 16;
 var ASCII0 = 48;
@@ -836,7 +836,7 @@ function xtoi(s) {
   return { n, c: i2, ok: true };
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/servers.js
+// node_modules/@nats-io/nats-core/lib/esm/servers.js
 function isIPV4OrHostname(hp) {
   if (hp.indexOf("[") !== -1 || hp.indexOf("::") !== -1) {
     return false;
@@ -1156,7 +1156,7 @@ function checkConnectUrls(urls) {
   }
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/queued_iterator.js
+// node_modules/@nats-io/nats-core/lib/esm/queued_iterator.js
 var QueuedIteratorImpl = class {
   inflight;
   processed;
@@ -1288,7 +1288,7 @@ var QueuedIteratorImpl = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/headers.js
+// node_modules/@nats-io/nats-core/lib/esm/headers.js
 function canonicalMIMEHeaderKey(k) {
   const a2 = 97;
   const A2 = 65;
@@ -1535,7 +1535,7 @@ ${k}: ${v[i2]}`;
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/muxsubscription.js
+// node_modules/@nats-io/nats-core/lib/esm/muxsubscription.js
 var MuxSubscription = class {
   baseInbox;
   reqs;
@@ -1611,7 +1611,7 @@ var MuxSubscription = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/heartbeats.js
+// node_modules/@nats-io/nats-core/lib/esm/heartbeats.js
 var Heartbeat = class {
   ph;
   interval;
@@ -1669,7 +1669,7 @@ var Heartbeat = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/denobuffer.js
+// node_modules/@nats-io/nats-core/lib/esm/denobuffer.js
 var AssertionError = class extends Error {
   constructor(msg) {
     super(msg);
@@ -1822,7 +1822,7 @@ var DenoBuffer = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/parser.js
+// node_modules/@nats-io/nats-core/lib/esm/parser.js
 var Kind = {
   OK: 0,
   ERR: 1,
@@ -2472,7 +2472,7 @@ var cc = {
   TAB: "	".charCodeAt(0)
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/msg.js
+// node_modules/@nats-io/nats-core/lib/esm/msg.js
 var MsgImpl = class {
   _headers;
   _msg;
@@ -2560,7 +2560,7 @@ var MsgImpl = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/semver.js
+// node_modules/@nats-io/nats-core/lib/esm/semver.js
 function parseSemVer(s = "") {
   const m = s.match(/(\d+).(\d+).(\d+)/);
   if (m) {
@@ -2697,7 +2697,7 @@ var Features = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/authenticator.js
+// node_modules/@nats-io/nats-core/lib/esm/authenticator.js
 function isAsyncAuth(a2) {
   return typeof a2?.then === "function";
 }
@@ -2740,7 +2740,7 @@ function tokenAuthenticator(token) {
   };
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/options.js
+// node_modules/@nats-io/nats-core/lib/esm/options.js
 var DEFAULT_MAX_RECONNECT_ATTEMPTS = 10;
 var DEFAULT_JITTER = 100;
 var DEFAULT_JITTER_TLS = 1e3;
@@ -2845,7 +2845,7 @@ function checkOptions(info, options) {
   }
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/request.js
+// node_modules/@nats-io/nats-core/lib/esm/request.js
 var BaseRequest = class {
   token;
   received;
@@ -3098,7 +3098,7 @@ var RequestOne = class extends BaseRequest {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/protocol.js
+// node_modules/@nats-io/nats-core/lib/esm/protocol.js
 var FLUSH_THRESHOLD = 1024 * 32;
 var INFO = /^INFO\s+([^\r\n]+)\r\n/i;
 var PONG_CMD = encode("PONG\r\n");
@@ -4299,7 +4299,7 @@ function callbackName(sub) {
   return `subscription callback for "${sub.subject}"${q}`;
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/nats.js
+// node_modules/@nats-io/nats-core/lib/esm/nats.js
 var whitespaceRegex = /[ \n\r\t]/;
 var NatsConnectionImpl = class _NatsConnectionImpl {
   options;
@@ -4728,7 +4728,7 @@ var CloseListeners = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/idleheartbeat_monitor.js
+// node_modules/@nats-io/nats-core/lib/esm/idleheartbeat_monitor.js
 var IdleHeartbeatMonitor = class {
   interval;
   maxOut;
@@ -4822,10 +4822,10 @@ var IdleHeartbeatMonitor = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/version.js
+// node_modules/@nats-io/nats-core/lib/esm/version.js
 var version = "3.5.0";
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/ws_transport.js
+// node_modules/@nats-io/nats-core/lib/esm/ws_transport.js
 var VERSION = version;
 var LANG = "nats.ws";
 var WsTransport = class {
@@ -5120,7 +5120,7 @@ function wsconnect(opts = {}) {
   return NatsConnectionImpl.connect(opts);
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/types.js
+// node_modules/@nats-io/jetstream/lib/esm/types.js
 function isOrderedPushConsumerOptions(v) {
   if (v && typeof v === "object") {
     return "name_prefix" in v || "deliver_subject_prefix" in v || "filter_subjects" in v || "filter_subject" in v || "deliver_policy" in v || "opt_start_seq" in v || "opt_start_time" in v || "replay_policy" in v || "inactive_threshold" in v || "headers_only" in v || "deliver_prefix" in v;
@@ -5185,7 +5185,7 @@ var DirectMsgHeaders = {
   NumPending: "Nats-Num-Pending"
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jserrors.js
+// node_modules/@nats-io/jetstream/lib/esm/jserrors.js
 var JetStreamNotEnabled = class extends Error {
   constructor(message, opts) {
     super(message, opts);
@@ -5369,7 +5369,7 @@ var StreamNotFoundError = class _StreamNotFoundError extends JetStreamApiError {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsbaseclient_api.js
+// node_modules/@nats-io/jetstream/lib/esm/jsbaseclient_api.js
 var defaultPrefix = "$JS.API";
 var defaultTimeout = 5e3;
 function parseJsResponse(m) {
@@ -5482,7 +5482,7 @@ var BaseApiClientImpl = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jslister.js
+// node_modules/@nats-io/jetstream/lib/esm/jslister.js
 var ListerImpl = class {
   err;
   offset;
@@ -5550,7 +5550,7 @@ var ListerImpl = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsutil.js
+// node_modules/@nats-io/jetstream/lib/esm/jsutil.js
 function validateDurableName(name2) {
   return minValidation("durable", name2);
 }
@@ -5585,7 +5585,7 @@ function consumerCallbackName(c) {
   return `consumer "${c.name}" on stream "${c.stream}" callback`;
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsapi_types.js
+// node_modules/@nats-io/jetstream/lib/esm/jsapi_types.js
 var RetentionPolicy = {
   /**
    * Retain messages until the limits are reached, then trigger the discard policy.
@@ -5739,7 +5739,7 @@ var PubHeaders = {
   ScheduleNext: "Nats-Schedule-Next"
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsmconsumer_api.js
+// node_modules/@nats-io/jetstream/lib/esm/jsmconsumer_api.js
 var ConsumerAPIImpl = class extends BaseApiClientImpl {
   constructor(nc, opts) {
     super(nc, opts);
@@ -5948,7 +5948,7 @@ function validatePriorityGroups(pg) {
   }
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsmsg.js
+// node_modules/@nats-io/jetstream/lib/esm/jsmsg.js
 var ACK = Uint8Array.of(43, 65, 67, 75);
 var NAK = Uint8Array.of(45, 78, 65, 75);
 var WPI = Uint8Array.of(43, 87, 80, 73);
@@ -6106,7 +6106,7 @@ var JsMsgImpl = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/consumer.js
+// node_modules/@nats-io/jetstream/lib/esm/consumer.js
 var PullConsumerType = {
   Unset: "",
   Consume: "consume",
@@ -6864,7 +6864,7 @@ function validatePrioritizedPullOptions(opts) {
   }
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/pushconsumer.js
+// node_modules/@nats-io/jetstream/lib/esm/pushconsumer.js
 var PushConsumerMessagesImpl = class extends QueuedIteratorImpl {
   consumer;
   sub;
@@ -7277,7 +7277,7 @@ var DeliveryTracker = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsmstream_api.js
+// node_modules/@nats-io/jetstream/lib/esm/jsmstream_api.js
 function convertStreamSourceDomain(s) {
   if (s === void 0) {
     return void 0;
@@ -7780,7 +7780,7 @@ var StreamsImpl = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsm_direct.js
+// node_modules/@nats-io/jetstream/lib/esm/jsm_direct.js
 var DirectStreamAPIImpl = class extends BaseApiClientImpl {
   constructor(nc, opts) {
     super(nc, opts);
@@ -7964,7 +7964,7 @@ var DirectMsgImpl = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsclient.js
+// node_modules/@nats-io/jetstream/lib/esm/jsclient.js
 function buildPublishHeaders(opts) {
   const expect = opts.expect || {};
   const mh = opts.headers || headers();
@@ -8278,7 +8278,7 @@ var BatchPublisherImpl = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/kv/lib/esm/types.js
+// node_modules/@nats-io/kv/lib/esm/types.js
 var KvWatchInclude = {
   /**
    * Include the last value for all the keys
@@ -8296,7 +8296,7 @@ var KvWatchInclude = {
 };
 var kvPrefix = "KV_";
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/kv/lib/esm/kv.js
+// node_modules/@nats-io/kv/lib/esm/kv.js
 function NoopKvCodecs() {
   return {
     key: {
@@ -10358,7 +10358,7 @@ function renderActivity(recs, openState2) {
   return changes + wakes;
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/uplot/dist/uPlot.esm.js
+// node_modules/uplot/dist/uPlot.esm.js
 var FEAT_TIME = true;
 var pre = "u-";
 var UPLOT = "uplot";
@@ -15615,7 +15615,7 @@ var ConfigPanel = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@marijn/find-cluster-break/src/index.js
+// node_modules/@marijn/find-cluster-break/src/index.js
 var rangeFrom = [];
 var rangeTo = [];
 (() => {
@@ -15689,7 +15689,7 @@ function codePointSize(code2) {
   return code2 < 65536 ? 1 : 2;
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/state/dist/index.js
+// node_modules/@codemirror/state/dist/index.js
 var Text = class _Text {
   /**
   Get the line description around the given position.
@@ -19101,7 +19101,7 @@ function findColumn(string2, col, tabSize, strict) {
   return strict === true ? -1 : string2.length;
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/style-mod/src/style-mod.js
+// node_modules/style-mod/src/style-mod.js
 var C = "\u037C";
 var COUNT = typeof Symbol == "undefined" ? "__" + C : Symbol.for(C);
 var SET = typeof Symbol == "undefined" ? "__styleSet" + Math.floor(Math.random() * 1e8) : /* @__PURE__ */ Symbol("styleSet");
@@ -19259,7 +19259,7 @@ var StyleSet = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/w3c-keyname/index.js
+// node_modules/w3c-keyname/index.js
 var base2 = {
   8: "Backspace",
   9: "Tab",
@@ -19365,7 +19365,7 @@ function keyName(event) {
   return name2;
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/crelt/index.js
+// node_modules/crelt/index.js
 function crelt() {
   var elt2 = arguments[0];
   if (typeof elt2 == "string") elt2 = document.createElement(elt2);
@@ -19394,7 +19394,7 @@ function add(elt2, child) {
   }
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/view/dist/index.js
+// node_modules/@codemirror/view/dist/index.js
 var nav2 = typeof navigator != "undefined" ? navigator : { userAgent: "", vendor: "", platform: "" };
 var doc2 = typeof document != "undefined" ? document : { documentElement: { style: {} } };
 var ie_edge = /* @__PURE__ */ /Edge\/(\d+)/.exec(nav2.userAgent);
@@ -29090,7 +29090,7 @@ function maxLineNumber(lines2) {
   return last2;
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/common/dist/index.js
+// node_modules/@lezer/common/dist/index.js
 var DefaultBufferLength = 1024;
 var nextPropID = 0;
 var Range2 = class {
@@ -31188,7 +31188,7 @@ function enterFragments(mounts, ranges) {
   return result;
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/highlight/dist/index.js
+// node_modules/@lezer/highlight/dist/index.js
 var nextTagID = 0;
 var Tag = class _Tag {
   /**
@@ -31912,7 +31912,7 @@ var classHighlighter = tagHighlighter([
   { tag: tags.punctuation, class: "tok-punctuation" }
 ]);
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/streamparser/dist/index.js
+// node_modules/@codemirror/streamparser/dist/index.js
 function countCol(string2, end, tabSize, startIndex = 0, startValue = 0) {
   if (end == null) {
     end = string2.search(/[^\s\u00a0]/);
@@ -32083,7 +32083,7 @@ var StringStream = class {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/language/dist/index.js
+// node_modules/@codemirror/language/dist/index.js
 var _a;
 var languageDataProp = /* @__PURE__ */ new NodeProp();
 function defineLanguageFacet(baseData) {
@@ -34003,7 +34003,7 @@ var marks = {
   auto: /* @__PURE__ */ Decoration.mark({ class: "cm-iso", inclusive: true, attributes: { dir: "auto" }, bidiIsolate: null })
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/search/dist/index.js
+// node_modules/@codemirror/search/dist/index.js
 var basicNormalize = typeof String.prototype.normalize == "function" ? (x) => x.normalize("NFKD") : (x) => x;
 var SearchCursor = class {
   /**
@@ -35098,7 +35098,7 @@ var searchExtensions = [
   baseTheme3
 ];
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/commands/dist/index.js
+// node_modules/@codemirror/commands/dist/index.js
 var toggleComment = (target) => {
   let { state: state2 } = target, line = state2.doc.lineAt(state2.selection.main.from), config = getConfig(target.state, line.from);
   return config.line ? toggleLineComment(target) : config.block ? toggleBlockCommentByLine(target) : false;
@@ -36192,7 +36192,7 @@ var defaultKeymap = /* @__PURE__ */ [
   { key: "Ctrl-m", mac: "Shift-Alt-m", run: toggleTabFocusMode }
 ].concat(standardKeymap);
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/theme-one-dark/dist/index.js
+// node_modules/@codemirror/theme-one-dark/dist/index.js
 var chalky = "#e5c07b";
 var coral = "#e06c75";
 var cyan = "#56b6c2";
@@ -36336,7 +36336,7 @@ var oneDarkHighlightStyle = /* @__PURE__ */ HighlightStyle.define([
 ]);
 var oneDark = [oneDarkTheme, /* @__PURE__ */ syntaxHighlighting(oneDarkHighlightStyle)];
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/lr/dist/index.js
+// node_modules/@lezer/lr/dist/index.js
 var Stack = class _Stack {
   /**
   @internal
@@ -38121,7 +38121,7 @@ function getSpecializer(spec) {
   return spec.get;
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/cpp/dist/index.js
+// node_modules/@lezer/cpp/dist/index.js
 var RawString = 1;
 var templateArgsEndFallback = 2;
 var MacroName = 3;
@@ -38260,7 +38260,7 @@ var parser = LRParser.deserialize({
   tokenPrec: 24852
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-cpp/dist/index.js
+// node_modules/@codemirror/lang-cpp/dist/index.js
 var cppLanguage = /* @__PURE__ */ LRLanguage.define({
   name: "cpp",
   parser: /* @__PURE__ */ parser.configure({
@@ -38292,7 +38292,7 @@ function cpp() {
   return new LanguageSupport(cppLanguage);
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/python/dist/index.js
+// node_modules/@lezer/python/dist/index.js
 var printKeyword = 1;
 var indent = 194;
 var dedent = 195;
@@ -38628,7 +38628,7 @@ var parser2 = LRParser.deserialize({
   tokenPrec: 7646
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/autocomplete/dist/index.js
+// node_modules/@codemirror/autocomplete/dist/index.js
 var CompletionContext = class {
   /**
   Create a new completion context. (Mostly useful for testing
@@ -39093,7 +39093,7 @@ closedBracket.startSide = 1;
 closedBracket.endSide = -1;
 var android = typeof navigator == "object" && /* @__PURE__ */ /Android\b/.test(navigator.userAgent);
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-python/dist/index.js
+// node_modules/@codemirror/lang-python/dist/index.js
 var cache = /* @__PURE__ */ new NodeWeakMap();
 var ScopeNodes = /* @__PURE__ */ new Set([
   "Script",
@@ -39513,7 +39513,7 @@ function python() {
   ]);
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/javascript/dist/index.js
+// node_modules/@lezer/javascript/dist/index.js
 var noSemi = 317;
 var noSemiType = 318;
 var incdec = 1;
@@ -39725,7 +39725,7 @@ var parser3 = LRParser.deserialize({
   tokenPrec: 15216
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-javascript/dist/index.js
+// node_modules/@codemirror/lang-javascript/dist/index.js
 var snippets2 = [
   /* @__PURE__ */ snippetCompletion("function ${name}(${params}) {\n	${}\n}", {
     label: "function",
@@ -40037,7 +40037,7 @@ var autoCloseTags = /* @__PURE__ */ EditorView.inputHandler.of((view, from, to, 
   return true;
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/json/dist/index.js
+// node_modules/@lezer/json/dist/index.js
 var jsonHighlighting = styleTags({
   String: tags.string,
   Number: tags.number,
@@ -40069,7 +40069,7 @@ var parser4 = LRParser.deserialize({
   tokenPrec: 0
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-json/dist/index.js
+// node_modules/@codemirror/lang-json/dist/index.js
 var jsonLanguage = /* @__PURE__ */ LRLanguage.define({
   name: "json",
   parser: /* @__PURE__ */ parser4.configure({
@@ -40092,7 +40092,7 @@ function json() {
   return new LanguageSupport(jsonLanguage);
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/markdown/dist/index.js
+// node_modules/@lezer/markdown/dist/index.js
 var CompositeBlock = class _CompositeBlock {
   static create(type, value, from, parentHash, end) {
     let hash3 = parentHash + (parentHash << 8) + type + (value << 4) | 0;
@@ -42204,7 +42204,7 @@ var Emoji = {
   }]
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/html/dist/index.js
+// node_modules/@lezer/html/dist/index.js
 var scriptText = 55;
 var StartCloseScriptTag = 1;
 var styleText = 56;
@@ -42548,7 +42548,7 @@ function configureNesting(tags3 = [], attributes = []) {
   });
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/css/dist/index.js
+// node_modules/@lezer/css/dist/index.js
 var descendantOp = 148;
 var Unit = 1;
 var identifier = 149;
@@ -42728,7 +42728,7 @@ var parser7 = LRParser.deserialize({
   tokenPrec: 2433
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-css/dist/index.js
+// node_modules/@codemirror/lang-css/dist/index.js
 var _properties = null;
 function properties() {
   if (!_properties && typeof document == "object" && document.body) {
@@ -43589,7 +43589,7 @@ function css() {
   return new LanguageSupport(cssLanguage, cssLanguage.data.of({ autocomplete: cssCompletionSource }));
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-html/dist/index.js
+// node_modules/@codemirror/lang-html/dist/index.js
 var Targets = ["_blank", "_self", "_top", "_parent"];
 var Charsets = ["ascii", "utf-8", "utf-16", "latin1", "latin1"];
 var Methods = ["get", "post", "put", "delete"];
@@ -44329,7 +44329,7 @@ var autoCloseTags2 = /* @__PURE__ */ EditorView.inputHandler.of((view, from, to,
   return true;
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-markdown/dist/index.js
+// node_modules/@codemirror/lang-markdown/dist/index.js
 var data = /* @__PURE__ */ defineLanguageFacet({ commentTokens: { block: { open: "<!--", close: "-->" } } });
 var headingProp = /* @__PURE__ */ new NodeProp();
 var commonmark = /* @__PURE__ */ parser5.configure({
@@ -44761,7 +44761,7 @@ var pasteURLAsLink = /* @__PURE__ */ EditorView.domEventHandlers({
   }
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/yaml/dist/index.js
+// node_modules/@lezer/yaml/dist/index.js
 var blockEnd = 63;
 var eof2 = 64;
 var DirectiveEnd = 1;
@@ -45118,7 +45118,7 @@ var parser8 = LRParser.deserialize({
   tokenPrec: 0
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-yaml/dist/index.js
+// node_modules/@codemirror/lang-yaml/dist/index.js
 var parser9 = /* @__PURE__ */ LRParser.deserialize({
   version: 14,
   states: "!vOQOPOOO]OPO'#C_OhOPO'#C^OOOO'#Cc'#CcOpOPO'#CaQOOOOOO{OPOOOOOO'#Cb'#CbO!WOPO'#C`O!`OPO,58xOOOO-E6a-E6aOOOO-E6`-E6`OOOO'#C_'#C_OOOO1G.d1G.d",
@@ -45182,7 +45182,7 @@ var frontmatterLanguage = /* @__PURE__ */ LRLanguage.define({
   })
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/rust/dist/index.js
+// node_modules/@lezer/rust/dist/index.js
 var closureParamDelim = 1;
 var tpOpen = 2;
 var tpClose = 3;
@@ -45352,7 +45352,7 @@ var parser10 = LRParser.deserialize({
   tokenPrec: 18860
 });
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-rust/dist/index.js
+// node_modules/@codemirror/lang-rust/dist/index.js
 var rustLanguage = /* @__PURE__ */ LRLanguage.define({
   name: "rust",
   parser: /* @__PURE__ */ parser10.configure({
@@ -45382,7 +45382,7 @@ function rust() {
   return new LanguageSupport(rustLanguage);
 }
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/legacy-modes/mode/cmake.js
+// node_modules/@codemirror/legacy-modes/mode/cmake.js
 var variable_regex = /({)?[a-zA-Z0-9_]+(})?/;
 function tokenString(stream2, state2) {
   var current, prev, found_var = false;
@@ -45452,7 +45452,7 @@ var cmake = {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/legacy-modes/mode/shell.js
+// node_modules/@codemirror/legacy-modes/mode/shell.js
 var words = {};
 function define(style, dict) {
   for (var i2 = 0; i2 < dict.length; i2++) {
@@ -45673,7 +45673,7 @@ var shell = {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/legacy-modes/mode/toml.js
+// node_modules/@codemirror/legacy-modes/mode/toml.js
 var toml = {
   name: "toml",
   startState: function() {
@@ -45748,7 +45748,7 @@ var toml = {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/legacy-modes/mode/properties.js
+// node_modules/@codemirror/legacy-modes/mode/properties.js
 var properties2 = {
   name: "properties",
   token: function(stream2, state2) {
@@ -45805,7 +45805,7 @@ var properties2 = {
   }
 };
 
-// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/legacy-modes/mode/diff.js
+// node_modules/@codemirror/legacy-modes/mode/diff.js
 var TOKEN_NAMES = {
   "+": "inserted",
   "-": "deleted",
@@ -46610,7 +46610,8 @@ function sanitizeSvg(text) {
   for (const el of root.querySelectorAll("*")) {
     for (const a2 of [...el.attributes]) {
       const n = a2.name.toLowerCase();
-      if (n.startsWith("on") || n === "href" || n === "xlink:href") el.removeAttribute(a2.name);
+      const localRef = (n === "href" || n === "xlink:href") && a2.value.trim().startsWith("#");
+      if (n.startsWith("on") || (n === "href" || n === "xlink:href") && !localRef) el.removeAttribute(a2.name);
     }
   }
   for (const st of root.querySelectorAll("style")) st.textContent = st.textContent.replace(/@import[^;]*;?/gi, "").replace(/url\([^)]*\)/gi, "");

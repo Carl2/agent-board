@@ -129,7 +129,31 @@ try {
   board(["diagram", "write", "evil", "--title", "Evil", "--kind", "state"], EVIL);
   await b.click('#designBar [data-diagram="evil"]');
   await b.waitFor(`!!document.querySelector('#designView svg g[id="Idle"]')`, 20, "the evil diagram");
-  check("no link or script survives in the picture", await b.eval(`document.querySelectorAll('#designView svg a, #designView svg script, #designView svg [href], #designView svg [onclick]').length === 0`));
+  check("no external link or script survives in the picture", await b.eval(`(() => {
+    const svg = document.querySelector('#designView svg');
+    if (!svg || svg.querySelector('script, [onclick]')) return false;
+    return [...svg.querySelectorAll('*')].every((el) => [...el.attributes].every((a) => {
+      const n = a.name.toLowerCase();
+      return !(n === 'href' || n === 'xlink:href') || a.value.trim().startsWith('#');
+    }));
+  })()`));
+
+  // ---- matplotlib glyph refs: internal #refs stay, external hrefs and unsafe content are stripped
+  const glyph = await b.eval(`(async () => {
+    const { sanitizeSvg } = await import("/src/design.js");
+    const svg = sanitizeSvg('<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="120" height="60"><defs><path id="glyph" d="M0 0h4v4h-4z"/></defs><g><use xlink:href="#glyph" x="10" y="10"/><use href="#glyph" x="20" y="10"/><a xlink:href="https://evil.example/x"><text x="1" y="30">hi</text></a><use xlink:href="#glyph" onclick="alert(1)" x="30" y="10"/><script>alert(1)</script><foreignObject><div xmlns="http://www.w3.org/1999/xhtml">x</div></foreignObject></g></svg>');
+    if (!svg) return { ok: false, text: "sanitizeSvg returned null" };
+    const uses = [...svg.querySelectorAll("use")];
+    const ref = (el) => el.getAttribute("xlink:href") ?? el.getAttributeNS("http://www.w3.org/1999/xlink", "href") ?? el.getAttribute("href");
+    const a = svg.querySelector("a");
+    const ok = !!svg.querySelector("defs path#glyph") && uses.length === 3 &&
+      ref(uses[0]) === "#glyph" && ref(uses[1]) === "#glyph" &&
+      uses.every((u) => !u.hasAttribute("onclick")) &&
+      a && !ref(a) &&
+      !svg.querySelector("script, foreignObject");
+    return { ok, text: new XMLSerializer().serializeToString(svg) };
+  })()`);
+  check("matplotlib-like SVG keeps internal #glyph refs in <defs>/<use>, strips external hrefs and handlers", glyph.ok, glyph.text);
 
   // ---- expand
   await b.click("#designExpand");
