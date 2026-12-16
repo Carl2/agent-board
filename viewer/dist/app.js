@@ -1,4 +1,4 @@
-// node_modules/@nats-io/nats-core/lib/esm/encoders.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/encoders.js
 var Empty = new Uint8Array(0);
 var TE = new TextEncoder();
 var TD = new TextDecoder();
@@ -35,7 +35,7 @@ function decode(a2) {
   return TD.decode(a2);
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/errors.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/errors.js
 var InvalidSubjectError = class extends Error {
   constructor(subject, options) {
     super(`illegal subject: '${subject}'`, options);
@@ -218,7 +218,7 @@ var errors = {
   UserAuthenticationExpiredError
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/util.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/util.js
 function extend(a2, ...b) {
   for (let i2 = 0; i2 < b.length; i2++) {
     const o = b[i2];
@@ -363,7 +363,7 @@ function randomToken() {
   return String.fromCharCode(c0, c1, c2, c3, c4, c5, c6, c7);
 }
 
-// node_modules/@nats-io/nuid/lib/esm/nuid.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nuid/lib/esm/nuid.js
 var digits = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
 var base = 62;
 var preLen = 12;
@@ -493,10 +493,10 @@ var NuidImpl = class {
 };
 var nuid = new NuidImpl();
 
-// node_modules/@nats-io/nuid/lib/esm/mod.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nuid/lib/esm/mod.js
 var nuid2 = nuid;
 
-// node_modules/@nats-io/nats-core/lib/esm/core.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/core.js
 var Match = {
   // Exact option is case-sensitive
   Exact: "exact",
@@ -520,7 +520,7 @@ function createInbox(prefix = "") {
 var DEFAULT_PORT = 4222;
 var DEFAULT_HOST = "127.0.0.1";
 
-// node_modules/@nats-io/nats-core/lib/esm/databuffer.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/databuffer.js
 var DataBuffer = class {
   buffers;
   byteLength;
@@ -622,7 +622,7 @@ var DataBuffer = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/transport.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/transport.js
 var transportConfig;
 function setTransportFactory(config) {
   transportConfig = config;
@@ -663,7 +663,7 @@ function extractProtocolMessage(a2) {
   return "";
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/ipparser.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/ipparser.js
 var IPv4LEN = 4;
 var IPv6LEN = 16;
 var ASCII0 = 48;
@@ -836,7 +836,7 @@ function xtoi(s) {
   return { n, c: i2, ok: true };
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/servers.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/servers.js
 function isIPV4OrHostname(hp) {
   if (hp.indexOf("[") !== -1 || hp.indexOf("::") !== -1) {
     return false;
@@ -1156,7 +1156,7 @@ function checkConnectUrls(urls) {
   }
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/queued_iterator.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/queued_iterator.js
 var QueuedIteratorImpl = class {
   inflight;
   processed;
@@ -1288,7 +1288,7 @@ var QueuedIteratorImpl = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/headers.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/headers.js
 function canonicalMIMEHeaderKey(k) {
   const a2 = 97;
   const A2 = 65;
@@ -1535,7 +1535,7 @@ ${k}: ${v[i2]}`;
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/muxsubscription.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/muxsubscription.js
 var MuxSubscription = class {
   baseInbox;
   reqs;
@@ -1611,7 +1611,7 @@ var MuxSubscription = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/heartbeats.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/heartbeats.js
 var Heartbeat = class {
   ph;
   interval;
@@ -1669,7 +1669,7 @@ var Heartbeat = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/denobuffer.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/denobuffer.js
 var AssertionError = class extends Error {
   constructor(msg) {
     super(msg);
@@ -1822,7 +1822,7 @@ var DenoBuffer = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/parser.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/parser.js
 var Kind = {
   OK: 0,
   ERR: 1,
@@ -2472,7 +2472,7 @@ var cc = {
   TAB: "	".charCodeAt(0)
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/msg.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/msg.js
 var MsgImpl = class {
   _headers;
   _msg;
@@ -2560,7 +2560,7 @@ var MsgImpl = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/semver.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/semver.js
 function parseSemVer(s = "") {
   const m = s.match(/(\d+).(\d+).(\d+)/);
   if (m) {
@@ -2697,7 +2697,7 @@ var Features = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/authenticator.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/authenticator.js
 function isAsyncAuth(a2) {
   return typeof a2?.then === "function";
 }
@@ -2740,7 +2740,7 @@ function tokenAuthenticator(token) {
   };
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/options.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/options.js
 var DEFAULT_MAX_RECONNECT_ATTEMPTS = 10;
 var DEFAULT_JITTER = 100;
 var DEFAULT_JITTER_TLS = 1e3;
@@ -2845,7 +2845,7 @@ function checkOptions(info, options) {
   }
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/request.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/request.js
 var BaseRequest = class {
   token;
   received;
@@ -3098,7 +3098,7 @@ var RequestOne = class extends BaseRequest {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/protocol.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/protocol.js
 var FLUSH_THRESHOLD = 1024 * 32;
 var INFO = /^INFO\s+([^\r\n]+)\r\n/i;
 var PONG_CMD = encode("PONG\r\n");
@@ -4299,7 +4299,7 @@ function callbackName(sub) {
   return `subscription callback for "${sub.subject}"${q}`;
 }
 
-// node_modules/@nats-io/nats-core/lib/esm/nats.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/nats.js
 var whitespaceRegex = /[ \n\r\t]/;
 var NatsConnectionImpl = class _NatsConnectionImpl {
   options;
@@ -4728,7 +4728,7 @@ var CloseListeners = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/idleheartbeat_monitor.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/idleheartbeat_monitor.js
 var IdleHeartbeatMonitor = class {
   interval;
   maxOut;
@@ -4822,10 +4822,10 @@ var IdleHeartbeatMonitor = class {
   }
 };
 
-// node_modules/@nats-io/nats-core/lib/esm/version.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/version.js
 var version = "3.5.0";
 
-// node_modules/@nats-io/nats-core/lib/esm/ws_transport.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/nats-core/lib/esm/ws_transport.js
 var VERSION = version;
 var LANG = "nats.ws";
 var WsTransport = class {
@@ -5120,7 +5120,7 @@ function wsconnect(opts = {}) {
   return NatsConnectionImpl.connect(opts);
 }
 
-// node_modules/@nats-io/jetstream/lib/esm/types.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/types.js
 function isOrderedPushConsumerOptions(v) {
   if (v && typeof v === "object") {
     return "name_prefix" in v || "deliver_subject_prefix" in v || "filter_subjects" in v || "filter_subject" in v || "deliver_policy" in v || "opt_start_seq" in v || "opt_start_time" in v || "replay_policy" in v || "inactive_threshold" in v || "headers_only" in v || "deliver_prefix" in v;
@@ -5185,7 +5185,7 @@ var DirectMsgHeaders = {
   NumPending: "Nats-Num-Pending"
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jserrors.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jserrors.js
 var JetStreamNotEnabled = class extends Error {
   constructor(message, opts) {
     super(message, opts);
@@ -5369,7 +5369,7 @@ var StreamNotFoundError = class _StreamNotFoundError extends JetStreamApiError {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsbaseclient_api.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsbaseclient_api.js
 var defaultPrefix = "$JS.API";
 var defaultTimeout = 5e3;
 function parseJsResponse(m) {
@@ -5482,7 +5482,7 @@ var BaseApiClientImpl = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jslister.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jslister.js
 var ListerImpl = class {
   err;
   offset;
@@ -5550,7 +5550,7 @@ var ListerImpl = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsutil.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsutil.js
 function validateDurableName(name2) {
   return minValidation("durable", name2);
 }
@@ -5585,7 +5585,7 @@ function consumerCallbackName(c) {
   return `consumer "${c.name}" on stream "${c.stream}" callback`;
 }
 
-// node_modules/@nats-io/jetstream/lib/esm/jsapi_types.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsapi_types.js
 var RetentionPolicy = {
   /**
    * Retain messages until the limits are reached, then trigger the discard policy.
@@ -5739,7 +5739,7 @@ var PubHeaders = {
   ScheduleNext: "Nats-Schedule-Next"
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsmconsumer_api.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsmconsumer_api.js
 var ConsumerAPIImpl = class extends BaseApiClientImpl {
   constructor(nc, opts) {
     super(nc, opts);
@@ -5948,7 +5948,7 @@ function validatePriorityGroups(pg) {
   }
 }
 
-// node_modules/@nats-io/jetstream/lib/esm/jsmsg.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsmsg.js
 var ACK = Uint8Array.of(43, 65, 67, 75);
 var NAK = Uint8Array.of(45, 78, 65, 75);
 var WPI = Uint8Array.of(43, 87, 80, 73);
@@ -6106,7 +6106,7 @@ var JsMsgImpl = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/consumer.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/consumer.js
 var PullConsumerType = {
   Unset: "",
   Consume: "consume",
@@ -6864,7 +6864,7 @@ function validatePrioritizedPullOptions(opts) {
   }
 }
 
-// node_modules/@nats-io/jetstream/lib/esm/pushconsumer.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/pushconsumer.js
 var PushConsumerMessagesImpl = class extends QueuedIteratorImpl {
   consumer;
   sub;
@@ -7277,7 +7277,7 @@ var DeliveryTracker = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsmstream_api.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsmstream_api.js
 function convertStreamSourceDomain(s) {
   if (s === void 0) {
     return void 0;
@@ -7780,7 +7780,7 @@ var StreamsImpl = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsm_direct.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsm_direct.js
 var DirectStreamAPIImpl = class extends BaseApiClientImpl {
   constructor(nc, opts) {
     super(nc, opts);
@@ -7964,7 +7964,7 @@ var DirectMsgImpl = class {
   }
 };
 
-// node_modules/@nats-io/jetstream/lib/esm/jsclient.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/jetstream/lib/esm/jsclient.js
 function buildPublishHeaders(opts) {
   const expect = opts.expect || {};
   const mh = opts.headers || headers();
@@ -8278,7 +8278,7 @@ var BatchPublisherImpl = class {
   }
 };
 
-// node_modules/@nats-io/kv/lib/esm/types.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/kv/lib/esm/types.js
 var KvWatchInclude = {
   /**
    * Include the last value for all the keys
@@ -8296,7 +8296,7 @@ var KvWatchInclude = {
 };
 var kvPrefix = "KV_";
 
-// node_modules/@nats-io/kv/lib/esm/kv.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@nats-io/kv/lib/esm/kv.js
 function NoopKvCodecs() {
   return {
     key: {
@@ -9443,6 +9443,22 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "decision", text: `Edited diagram ${title || id2} (revision ${rev})`, ts }));
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: id2, from: "user", kind: "diagram_edited", round: rev, n: ts }));
     },
+    // The human edits a plot: a new revision (by "user"), same record shape as `board plot write`. No approval, no wake-up.
+    savePlot: async ({ id: id2, title, label, source, baseRev }) => {
+      const kv = await await kvm.open(`boards_${current()}`);
+      let prev = null;
+      try {
+        prev = JSON.parse((await kv.get(`plot.${id2}`)).string());
+      } catch {
+      }
+      const ts = now();
+      const rev = (prev?.rev ?? baseRev ?? 0) + 1;
+      const revs = [...prev?.revs?.length ? prev.revs : prev ? [{ rev: prev.rev, source: prev.source, by: prev.by ?? "", ts: prev.ts ?? 0 }] : [], { rev, source, by: "user", ts }];
+      const rec = { id: id2, source, rev, revs, by: "user", ts };
+      if (title) rec.title = title;
+      if (label) rec.label = label;
+      await kv.put(`plot.${id2}`, JSON.stringify(rec));
+    },
     approveDesign: async ({ revs }) => {
       const ns = current();
       const kv = await kvm.open(`boards_${ns}`);
@@ -10342,7 +10358,7 @@ function renderActivity(recs, openState2) {
   return changes + wakes;
 }
 
-// node_modules/uplot/dist/uPlot.esm.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/uplot/dist/uPlot.esm.js
 var FEAT_TIME = true;
 var pre = "u-";
 var UPLOT = "uplot";
@@ -15599,7 +15615,7 @@ var ConfigPanel = class {
   }
 };
 
-// node_modules/@marijn/find-cluster-break/src/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@marijn/find-cluster-break/src/index.js
 var rangeFrom = [];
 var rangeTo = [];
 (() => {
@@ -15673,7 +15689,7 @@ function codePointSize(code2) {
   return code2 < 65536 ? 1 : 2;
 }
 
-// node_modules/@codemirror/state/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/state/dist/index.js
 var Text = class _Text {
   /**
   Get the line description around the given position.
@@ -19085,7 +19101,7 @@ function findColumn(string2, col, tabSize, strict) {
   return strict === true ? -1 : string2.length;
 }
 
-// node_modules/style-mod/src/style-mod.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/style-mod/src/style-mod.js
 var C = "\u037C";
 var COUNT = typeof Symbol == "undefined" ? "__" + C : Symbol.for(C);
 var SET = typeof Symbol == "undefined" ? "__styleSet" + Math.floor(Math.random() * 1e8) : /* @__PURE__ */ Symbol("styleSet");
@@ -19243,7 +19259,7 @@ var StyleSet = class {
   }
 };
 
-// node_modules/w3c-keyname/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/w3c-keyname/index.js
 var base2 = {
   8: "Backspace",
   9: "Tab",
@@ -19349,7 +19365,7 @@ function keyName(event) {
   return name2;
 }
 
-// node_modules/crelt/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/crelt/index.js
 function crelt() {
   var elt2 = arguments[0];
   if (typeof elt2 == "string") elt2 = document.createElement(elt2);
@@ -19378,7 +19394,7 @@ function add(elt2, child) {
   }
 }
 
-// node_modules/@codemirror/view/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/view/dist/index.js
 var nav2 = typeof navigator != "undefined" ? navigator : { userAgent: "", vendor: "", platform: "" };
 var doc2 = typeof document != "undefined" ? document : { documentElement: { style: {} } };
 var ie_edge = /* @__PURE__ */ /Edge\/(\d+)/.exec(nav2.userAgent);
@@ -21474,8 +21490,8 @@ var OpenWrapper = class {
   }
 };
 var TileBuilder = class {
-  constructor(cache4, root, blockWrappers2) {
-    this.cache = cache4;
+  constructor(cache5, root, blockWrappers2) {
+    this.cache = cache5;
     this.root = root;
     this.blockWrappers = blockWrappers2;
     this.curLine = null;
@@ -27717,12 +27733,12 @@ var CachedOrder = class _CachedOrder {
     this.fresh = fresh;
     this.order = order;
   }
-  static update(cache4, changes) {
-    if (changes.empty && !cache4.some((c) => c.fresh))
-      return cache4;
-    let result = [], lastDir = cache4.length ? cache4[cache4.length - 1].dir : Direction.LTR;
-    for (let i2 = Math.max(0, cache4.length - 10); i2 < cache4.length; i2++) {
-      let entry = cache4[i2];
+  static update(cache5, changes) {
+    if (changes.empty && !cache5.some((c) => c.fresh))
+      return cache5;
+    let result = [], lastDir = cache5.length ? cache5[cache5.length - 1].dir : Direction.LTR;
+    for (let i2 = Math.max(0, cache5.length - 10); i2 < cache5.length; i2++) {
+      let entry = cache5[i2];
       if (entry.dir == lastDir && !changes.touchesRange(entry.from, entry.to))
         result.push(new _CachedOrder(changes.mapPos(entry.from, 1), changes.mapPos(entry.to, -1), entry.dir, entry.isolates, false, entry.order));
     }
@@ -29074,7 +29090,7 @@ function maxLineNumber(lines2) {
   return last2;
 }
 
-// node_modules/@lezer/common/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/common/dist/index.js
 var DefaultBufferLength = 1024;
 var nextPropID = 0;
 var Range2 = class {
@@ -30234,10 +30250,10 @@ var TreeCursor = class {
   get node() {
     if (!this.buffer)
       return this._tree;
-    let cache4 = this.bufferNode, result = null, depth = 0;
-    if (cache4 && cache4.context == this.buffer) {
+    let cache5 = this.bufferNode, result = null, depth = 0;
+    if (cache5 && cache5.context == this.buffer) {
       scan: for (let index = this.index, d = this.stack.length; d >= 0; ) {
-        for (let c = cache4; c; c = c._parent)
+        for (let c = cache5; c; c = c._parent)
           if (c.index == index) {
             if (index == this.index)
               return c;
@@ -31172,7 +31188,7 @@ function enterFragments(mounts, ranges) {
   return result;
 }
 
-// node_modules/@lezer/highlight/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/highlight/dist/index.js
 var nextTagID = 0;
 var Tag = class _Tag {
   /**
@@ -31896,7 +31912,7 @@ var classHighlighter = tagHighlighter([
   { tag: tags.punctuation, class: "tok-punctuation" }
 ]);
 
-// node_modules/@codemirror/streamparser/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/streamparser/dist/index.js
 function countCol(string2, end, tabSize, startIndex = 0, startValue = 0) {
   if (end == null) {
     end = string2.search(/[^\s\u00a0]/);
@@ -32067,7 +32083,7 @@ var StringStream = class {
   }
 };
 
-// node_modules/@codemirror/language/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/language/dist/index.js
 var _a;
 var languageDataProp = /* @__PURE__ */ new NodeProp();
 function defineLanguageFacet(baseData) {
@@ -33987,7 +34003,7 @@ var marks = {
   auto: /* @__PURE__ */ Decoration.mark({ class: "cm-iso", inclusive: true, attributes: { dir: "auto" }, bidiIsolate: null })
 };
 
-// node_modules/@codemirror/search/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/search/dist/index.js
 var basicNormalize = typeof String.prototype.normalize == "function" ? (x) => x.normalize("NFKD") : (x) => x;
 var SearchCursor = class {
   /**
@@ -35082,7 +35098,7 @@ var searchExtensions = [
   baseTheme3
 ];
 
-// node_modules/@codemirror/commands/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/commands/dist/index.js
 var toggleComment = (target) => {
   let { state: state2 } = target, line = state2.doc.lineAt(state2.selection.main.from), config = getConfig(target.state, line.from);
   return config.line ? toggleLineComment(target) : config.block ? toggleBlockCommentByLine(target) : false;
@@ -36176,7 +36192,7 @@ var defaultKeymap = /* @__PURE__ */ [
   { key: "Ctrl-m", mac: "Shift-Alt-m", run: toggleTabFocusMode }
 ].concat(standardKeymap);
 
-// node_modules/@codemirror/theme-one-dark/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/theme-one-dark/dist/index.js
 var chalky = "#e5c07b";
 var coral = "#e06c75";
 var cyan = "#56b6c2";
@@ -36320,7 +36336,7 @@ var oneDarkHighlightStyle = /* @__PURE__ */ HighlightStyle.define([
 ]);
 var oneDark = [oneDarkTheme, /* @__PURE__ */ syntaxHighlighting(oneDarkHighlightStyle)];
 
-// node_modules/@lezer/lr/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/lr/dist/index.js
 var Stack = class _Stack {
   /**
   @internal
@@ -38105,7 +38121,7 @@ function getSpecializer(spec) {
   return spec.get;
 }
 
-// node_modules/@lezer/cpp/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/cpp/dist/index.js
 var RawString = 1;
 var templateArgsEndFallback = 2;
 var MacroName = 3;
@@ -38244,7 +38260,7 @@ var parser = LRParser.deserialize({
   tokenPrec: 24852
 });
 
-// node_modules/@codemirror/lang-cpp/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-cpp/dist/index.js
 var cppLanguage = /* @__PURE__ */ LRLanguage.define({
   name: "cpp",
   parser: /* @__PURE__ */ parser.configure({
@@ -38276,7 +38292,7 @@ function cpp() {
   return new LanguageSupport(cppLanguage);
 }
 
-// node_modules/@lezer/python/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/python/dist/index.js
 var printKeyword = 1;
 var indent = 194;
 var dedent = 195;
@@ -38612,7 +38628,7 @@ var parser2 = LRParser.deserialize({
   tokenPrec: 7646
 });
 
-// node_modules/@codemirror/autocomplete/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/autocomplete/dist/index.js
 var CompletionContext = class {
   /**
   Create a new completion context. (Mostly useful for testing
@@ -39077,7 +39093,7 @@ closedBracket.startSide = 1;
 closedBracket.endSide = -1;
 var android = typeof navigator == "object" && /* @__PURE__ */ /Android\b/.test(navigator.userAgent);
 
-// node_modules/@codemirror/lang-python/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-python/dist/index.js
 var cache = /* @__PURE__ */ new NodeWeakMap();
 var ScopeNodes = /* @__PURE__ */ new Set([
   "Script",
@@ -39497,7 +39513,7 @@ function python() {
   ]);
 }
 
-// node_modules/@lezer/javascript/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/javascript/dist/index.js
 var noSemi = 317;
 var noSemiType = 318;
 var incdec = 1;
@@ -39709,7 +39725,7 @@ var parser3 = LRParser.deserialize({
   tokenPrec: 15216
 });
 
-// node_modules/@codemirror/lang-javascript/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-javascript/dist/index.js
 var snippets2 = [
   /* @__PURE__ */ snippetCompletion("function ${name}(${params}) {\n	${}\n}", {
     label: "function",
@@ -40021,7 +40037,7 @@ var autoCloseTags = /* @__PURE__ */ EditorView.inputHandler.of((view, from, to, 
   return true;
 });
 
-// node_modules/@lezer/json/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/json/dist/index.js
 var jsonHighlighting = styleTags({
   String: tags.string,
   Number: tags.number,
@@ -40053,7 +40069,7 @@ var parser4 = LRParser.deserialize({
   tokenPrec: 0
 });
 
-// node_modules/@codemirror/lang-json/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-json/dist/index.js
 var jsonLanguage = /* @__PURE__ */ LRLanguage.define({
   name: "json",
   parser: /* @__PURE__ */ parser4.configure({
@@ -40076,7 +40092,7 @@ function json() {
   return new LanguageSupport(jsonLanguage);
 }
 
-// node_modules/@lezer/markdown/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/markdown/dist/index.js
 var CompositeBlock = class _CompositeBlock {
   static create(type, value, from, parentHash, end) {
     let hash3 = parentHash + (parentHash << 8) + type + (value << 4) | 0;
@@ -42188,7 +42204,7 @@ var Emoji = {
   }]
 };
 
-// node_modules/@lezer/html/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/html/dist/index.js
 var scriptText = 55;
 var StartCloseScriptTag = 1;
 var styleText = 56;
@@ -42532,7 +42548,7 @@ function configureNesting(tags3 = [], attributes = []) {
   });
 }
 
-// node_modules/@lezer/css/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/css/dist/index.js
 var descendantOp = 148;
 var Unit = 1;
 var identifier = 149;
@@ -42712,7 +42728,7 @@ var parser7 = LRParser.deserialize({
   tokenPrec: 2433
 });
 
-// node_modules/@codemirror/lang-css/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-css/dist/index.js
 var _properties = null;
 function properties() {
   if (!_properties && typeof document == "object" && document.body) {
@@ -43573,7 +43589,7 @@ function css() {
   return new LanguageSupport(cssLanguage, cssLanguage.data.of({ autocomplete: cssCompletionSource }));
 }
 
-// node_modules/@codemirror/lang-html/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-html/dist/index.js
 var Targets = ["_blank", "_self", "_top", "_parent"];
 var Charsets = ["ascii", "utf-8", "utf-16", "latin1", "latin1"];
 var Methods = ["get", "post", "put", "delete"];
@@ -44313,7 +44329,7 @@ var autoCloseTags2 = /* @__PURE__ */ EditorView.inputHandler.of((view, from, to,
   return true;
 });
 
-// node_modules/@codemirror/lang-markdown/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-markdown/dist/index.js
 var data = /* @__PURE__ */ defineLanguageFacet({ commentTokens: { block: { open: "<!--", close: "-->" } } });
 var headingProp = /* @__PURE__ */ new NodeProp();
 var commonmark = /* @__PURE__ */ parser5.configure({
@@ -44745,7 +44761,7 @@ var pasteURLAsLink = /* @__PURE__ */ EditorView.domEventHandlers({
   }
 });
 
-// node_modules/@lezer/yaml/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/yaml/dist/index.js
 var blockEnd = 63;
 var eof2 = 64;
 var DirectiveEnd = 1;
@@ -45102,7 +45118,7 @@ var parser8 = LRParser.deserialize({
   tokenPrec: 0
 });
 
-// node_modules/@codemirror/lang-yaml/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-yaml/dist/index.js
 var parser9 = /* @__PURE__ */ LRParser.deserialize({
   version: 14,
   states: "!vOQOPOOO]OPO'#C_OhOPO'#C^OOOO'#Cc'#CcOpOPO'#CaQOOOOOO{OPOOOOOO'#Cb'#CbO!WOPO'#C`O!`OPO,58xOOOO-E6a-E6aOOOO-E6`-E6`OOOO'#C_'#C_OOOO1G.d1G.d",
@@ -45166,7 +45182,7 @@ var frontmatterLanguage = /* @__PURE__ */ LRLanguage.define({
   })
 });
 
-// node_modules/@lezer/rust/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@lezer/rust/dist/index.js
 var closureParamDelim = 1;
 var tpOpen = 2;
 var tpClose = 3;
@@ -45336,7 +45352,7 @@ var parser10 = LRParser.deserialize({
   tokenPrec: 18860
 });
 
-// node_modules/@codemirror/lang-rust/dist/index.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/lang-rust/dist/index.js
 var rustLanguage = /* @__PURE__ */ LRLanguage.define({
   name: "rust",
   parser: /* @__PURE__ */ parser10.configure({
@@ -45366,7 +45382,7 @@ function rust() {
   return new LanguageSupport(rustLanguage);
 }
 
-// node_modules/@codemirror/legacy-modes/mode/cmake.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/legacy-modes/mode/cmake.js
 var variable_regex = /({)?[a-zA-Z0-9_]+(})?/;
 function tokenString(stream2, state2) {
   var current, prev, found_var = false;
@@ -45436,7 +45452,7 @@ var cmake = {
   }
 };
 
-// node_modules/@codemirror/legacy-modes/mode/shell.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/legacy-modes/mode/shell.js
 var words = {};
 function define(style, dict) {
   for (var i2 = 0; i2 < dict.length; i2++) {
@@ -45657,7 +45673,7 @@ var shell = {
   }
 };
 
-// node_modules/@codemirror/legacy-modes/mode/toml.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/legacy-modes/mode/toml.js
 var toml = {
   name: "toml",
   startState: function() {
@@ -45732,7 +45748,7 @@ var toml = {
   }
 };
 
-// node_modules/@codemirror/legacy-modes/mode/properties.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/legacy-modes/mode/properties.js
 var properties2 = {
   name: "properties",
   token: function(stream2, state2) {
@@ -45789,7 +45805,7 @@ var properties2 = {
   }
 };
 
-// node_modules/@codemirror/legacy-modes/mode/diff.js
+// ../../../../../../../home/calle/git/personal/agent-board/viewer/node_modules/@codemirror/legacy-modes/mode/diff.js
 var TOKEN_NAMES = {
   "+": "inserted",
   "-": "deleted",
@@ -46623,7 +46639,63 @@ function pickInfo(target, root) {
   if (id2.startsWith("elem_")) return { g, what: "component", id: id2, label: id2.slice(5) };
   return { g, what: "state", id: id2, label: id2 };
 }
-function showSvg(container, svgText, onPick, maxScale = 1.6) {
+function openOverlay(svgText, title, opts = {}) {
+  const svg = svgText ? sanitizeSvg(svgText) : null;
+  if (!svg) return null;
+  document.getElementById("picOverlay")?.remove();
+  const ov = document.createElement("div");
+  ov.id = "picOverlay";
+  ov.className = "fixed inset-0 z-40 flex flex-col bg-black/85";
+  ov.innerHTML = '<div class="flex items-center gap-3 px-5 py-2 text-sm text-slate-200"><span class="min-w-0 flex-1 truncate font-semibold"></span><span class="text-xs text-slate-400">wheel zooms, drag pans, Esc closes</span><button data-close class="rounded px-2 py-1 text-slate-300 hover:bg-slate-800">&#10005;</button></div><div data-stage class="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4"></div>';
+  ov.querySelector("span").textContent = title ?? "";
+  const stage = ov.querySelector("[data-stage]");
+  const host = document.createElement("div");
+  host.className = "rounded-md bg-white p-3";
+  host.style.cssText = "width:min(96vw,1800px);max-height:100%;overflow:hidden;cursor:grab;transform-origin:center";
+  stage.appendChild(host);
+  document.body.appendChild(ov);
+  showSvg(host, svgText, null, 10);
+  let k = 1, x = 0, y = 0;
+  const apply = () => host.style.transform = `translate(${x}px,${y}px) scale(${k})`;
+  const close = () => {
+    ov.remove();
+    document.removeEventListener("keydown", onKey, true);
+  };
+  const onKey = (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      close();
+    }
+  };
+  document.addEventListener("keydown", onKey, true);
+  ov.addEventListener("click", (e) => {
+    if (e.target === ov || e.target === stage || e.target.closest("[data-close]")) close();
+  });
+  stage.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    k = Math.min(20, Math.max(0.2, k * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
+    apply();
+  }, { passive: false });
+  let drag = null;
+  host.addEventListener("mousedown", (e) => {
+    drag = { x: e.clientX - x, y: e.clientY - y };
+    e.preventDefault();
+  });
+  window.addEventListener("mousemove", (e) => {
+    if (drag) {
+      x = e.clientX - drag.x;
+      y = e.clientY - drag.y;
+      apply();
+    }
+  });
+  window.addEventListener("mouseup", () => drag = null);
+  if (opts.menu) host.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    opts.menu(e.clientX, e.clientY);
+  });
+  return ov;
+}
+function showSvg(container, svgText, onPick, maxScale = 1.6, onEnlarge = null) {
   const svg = svgText ? sanitizeSvg(svgText) : null;
   container.replaceChildren();
   if (!svg) {
@@ -46638,7 +46710,7 @@ function showSvg(container, svgText, onPick, maxScale = 1.6) {
     node.style.cursor = "pointer";
     node.addEventListener("click", (e) => {
       const info = pickInfo(e.target, node);
-      if (!info) return;
+      if (!info) return onEnlarge?.();
       if (picked) picked.style.filter = "";
       picked = info.g;
       picked.style.filter = "drop-shadow(0 0 5px #d946ef)";
@@ -46845,7 +46917,7 @@ var DesignPanel = class {
     const host = document.createElement("div");
     host.className = "rounded-md bg-white p-2";
     this.el.view.replaceChildren(host);
-    showSvg(host, res.svg, (info) => this.openComment(info));
+    showSvg(host, res.svg, (info) => this.openComment(info), 1.6, () => this.overlay());
     this.lastSvg = res.svg;
   }
   openComment(info) {
@@ -46878,6 +46950,10 @@ var DesignPanel = class {
     const revs = Object.fromEntries([...this.diagrams.values()].map((d) => [d.latest.id, d.latest.rev]));
     this.d.onApprove(revs);
   }
+  overlay() {
+    const rec = this.currentRecord();
+    if (rec && this.lastSvg) openOverlay(this.lastSvg, `${rec.title || rec.id} \xB7 revision ${rec.rev}`);
+  }
   async expand() {
     const rec = this.currentRecord();
     if (!rec || !this.lastSvg) return;
@@ -46890,6 +46966,287 @@ var DesignPanel = class {
       this.openComment(info);
     }, 2);
     this.el.modal.classList.remove("hidden");
+  }
+};
+
+// src/plots.js
+function plotsFromEvents(events) {
+  const map = /* @__PURE__ */ new Map();
+  for (const ev of events) {
+    if (ev.type !== "board" || ev.op !== "PUT" || !ev.key?.startsWith("plot.")) continue;
+    try {
+      const rec = JSON.parse(ev.value);
+      if (!rec?.id) continue;
+      const revs = Array.isArray(rec.revs) && rec.revs.length ? rec.revs.map((r) => ({ id: rec.id, title: rec.title, ...r })) : [{ id: rec.id, title: rec.title, rev: rec.rev, source: rec.source, by: rec.by, ts: rec.ts }];
+      map.set(rec.id, { latest: rec, revs });
+    } catch {
+    }
+  }
+  return map;
+}
+function exportFilename(id2, rev, kind) {
+  const base3 = `${String(id2).replace(/[^A-Za-z0-9_-]/g, "_")}-r${rev}`;
+  return kind === "source" ? `${base3}.py` : `${base3}.svg`;
+}
+var EXPORT_CHOICES = ["source", "image", "both"];
+function exportRequest(id2, rev, source, svg, choice) {
+  if (!EXPORT_CHOICES.includes(choice)) throw new Error("choice must be source, image or both");
+  return { id: id2, rev, source, svg: choice === "source" ? "" : svg ?? "", choice };
+}
+function exportMessage(res) {
+  if (res?.ok) return `Saved ${(res.paths ?? []).join(", ")}${res.unchanged ? " (unchanged)" : ""}`;
+  const e = res?.error;
+  return "Could not save: " + (typeof e === "string" ? e : e?.message ?? "unknown error");
+}
+function downloadText(name2, text, mime) {
+  const url = URL.createObjectURL(new Blob([text], { type: mime }));
+  const a2 = document.createElement("a");
+  a2.href = url;
+  a2.download = name2;
+  document.body.appendChild(a2);
+  a2.click();
+  a2.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1e3);
+}
+var cache4 = /* @__PURE__ */ new Map();
+async function renderPlot(conn2, source) {
+  if (cache4.has(source)) return cache4.get(source);
+  if (!conn2) return { ok: false, error: { message: "Not connected." } };
+  let res;
+  try {
+    res = await conn2.request("ops.plot.render", { source }, 4e4);
+  } catch {
+    return { ok: false, error: { message: "The General's runner did not answer, and it does the rendering. Is it running?" }, transient: true };
+  }
+  if (res?.ok) {
+    if (cache4.size > 40) cache4.delete(cache4.keys().next().value);
+    cache4.set(source, res);
+  }
+  return res;
+}
+var PlotsPanel = class {
+  plots = /* @__PURE__ */ new Map();
+  selected = null;
+  viewRev = null;
+  loadedRev = null;
+  dirty = false;
+  svg = null;
+  // last good picture
+  svgFor = "";
+  // "<id>:<rev>" it belongs to
+  timer = null;
+  shownKey = "";
+  constructor(deps) {
+    this.d = deps;
+    const $2 = (id2) => document.getElementById(id2);
+    this.el = {
+      bar: $2("plotsBar"),
+      view: $2("plotsView"),
+      err: $2("plotsErr"),
+      save: $2("plotsSave"),
+      revs: $2("plotsRevs"),
+      src: $2("plotsSrc"),
+      editor: $2("plotsEditor"),
+      banner: $2("plotsBanner"),
+      comment: $2("plotsComment"),
+      cText: $2("plotsCommentText"),
+      cTitle: $2("plotsCommentTitle"),
+      menu: $2("plotsMenu"),
+      status: $2("plotsStatus")
+    };
+    this.makeEditor();
+    $2("plotsCommentSend").addEventListener("click", () => this.sendComment());
+    $2("plotsCommentCancel").addEventListener("click", () => this.el.comment.classList.add("hidden"));
+    $2("plotsCommentOpen").addEventListener("click", () => this.openComment());
+    $2("plotsExpand").addEventListener("click", () => this.enlarge());
+    $2("plotsExport").addEventListener("click", (e) => {
+      e.stopPropagation();
+      this.toggleMenu();
+    });
+    this.el.save.addEventListener("click", () => this.save());
+    this.el.revs.addEventListener("change", () => {
+      const v = this.el.revs.value;
+      this.viewRev = v === "latest" ? null : Number(v);
+      this.dirty = false;
+      this.loadedRev = null;
+      this.draw(true);
+    });
+    this.el.bar.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-plot]");
+      if (b) this.select(b.dataset.plot);
+    });
+    this.el.view.addEventListener("contextmenu", (e) => {
+      if (!this.svg) return;
+      e.preventDefault();
+      this.toggleMenu(e.clientX, e.clientY);
+    });
+    this.el.menu.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-export]");
+      if (b) this.doExport(b.dataset.export);
+    });
+    document.addEventListener("click", () => this.el.menu.classList.add("hidden"));
+  }
+  makeEditor() {
+    const self = this;
+    this.view = new EditorView({
+      parent: this.el.editor,
+      state: EditorState.create({
+        doc: "",
+        extensions: [
+          lineNumbers(),
+          history(),
+          python(),
+          oneDark,
+          keymap.of([{ key: "Mod-s", preventDefault: true, run: () => (self.save(), true) }, ...historyKeymap, ...defaultKeymap]),
+          EditorView.theme({ "&": { fontSize: "11px", maxHeight: "320px" }, ".cm-scroller": { overflow: "auto" } }),
+          EditorView.updateListener.of((u2) => {
+            if (!u2.docChanged || self.setting) return;
+            self.dirty = self.text().trim() !== (self.currentRecord()?.source ?? "").trim();
+            clearTimeout(self.timer);
+            self.timer = setTimeout(() => self.preview(), 800);
+          })
+        ]
+      })
+    });
+  }
+  text() {
+    return this.view.state.doc.toString();
+  }
+  setText(t2) {
+    this.setting = true;
+    this.view.dispatch({ changes: { from: 0, to: this.view.state.doc.length, insert: t2 } });
+    this.setting = false;
+  }
+  currentRecord() {
+    const p = this.plots.get(this.selected);
+    if (!p) return null;
+    return this.viewRev == null ? p.latest : p.revs.find((r) => r.rev === this.viewRev) ?? p.latest;
+  }
+  select(id2) {
+    if (!this.plots.has(id2)) return;
+    this.selected = id2;
+    this.viewRev = null;
+    this.dirty = false;
+    this.loadedRev = null;
+    this.svg = null;
+    this.el.comment.classList.add("hidden");
+    this.draw(true);
+  }
+  update(plots) {
+    this.plots = plots;
+    if (!this.selected || !plots.has(this.selected)) this.selected = [...plots.keys()][0] ?? null;
+    this.draw(false);
+  }
+  async draw(force) {
+    const rec = this.currentRecord();
+    const items = [...this.plots.values()].map((p2) => p2.latest);
+    this.el.bar.innerHTML = `<div class="flex flex-wrap items-center gap-1.5">${items.map((r) => `<button data-plot="${esc(r.id)}" class="rounded-full border px-2.5 py-1 text-[11px] ${r.id === this.selected ? "border-fuchsia-400 bg-fuchsia-500/20 text-fuchsia-100" : "border-slate-700 text-slate-300 hover:bg-slate-800"}">${esc(r.title || r.id)} <span class="text-slate-500">r${r.rev}${r.by === "user" ? " you" : ""}</span></button>`).join("") || '<span class="text-slate-500">no plots</span>'}</div>`;
+    if (!rec) {
+      this.el.view.innerHTML = '<div class="p-4 text-xs text-slate-500">No plots yet. An agent can add one with <code>board plot write</code>, a Python/matplotlib script with its data inline.</div>';
+      this.el.src.classList.add("hidden");
+      return;
+    }
+    this.el.src.classList.remove("hidden");
+    const p = this.plots.get(this.selected);
+    const behind = this.loadedRev !== null && this.loadedRev !== rec.rev;
+    if (this.loadedRev === null || behind && !this.dirty) {
+      this.setText(rec.source);
+      this.loadedRev = rec.rev;
+      this.dirty = false;
+    }
+    this.el.banner.classList.toggle("hidden", !(this.dirty && behind));
+    this.el.banner.innerHTML = `${esc(p.latest.by === "user" ? "You" : p.latest.by)} saved revision ${p.latest.rev} while you were editing. <button id="plotsReload" class="underline">Discard my edits and load it</button>`;
+    const reload = document.getElementById("plotsReload");
+    if (reload) reload.onclick = () => {
+      this.dirty = false;
+      this.loadedRev = null;
+      this.draw(true);
+    };
+    this.el.revs.innerHTML = [...p.revs].reverse().map((r, i2) => `<option value="${i2 === 0 ? "latest" : r.rev}" ${(this.viewRev == null ? i2 === 0 : r.rev === this.viewRev) ? "selected" : ""}>rev ${r.rev} \xB7 ${r.by === "user" ? "you" : esc(r.by)} \xB7 ${fmtTime(r.ts).slice(0, 8)}</option>`).join("");
+    const key = `${this.selected}:${rec.rev}:${this.dirty ? this.text() : ""}`;
+    if (force || key !== this.shownKey) {
+      this.shownKey = key;
+      await this.preview(rec);
+    }
+  }
+  async preview(rec) {
+    const r = rec ?? this.currentRecord();
+    const source = this.dirty ? this.text() : r?.source;
+    if (!source) return;
+    this.el.status.textContent = "drawing\u2026";
+    const res = await renderPlot(this.d.conn(), source);
+    if (source !== (this.dirty ? this.text() : this.currentRecord()?.source)) return;
+    this.el.status.textContent = "";
+    this.el.save.disabled = !(this.dirty && res.ok);
+    if (!res.ok) {
+      const e = res.error ?? {};
+      this.el.err.textContent = e.line ? `Line ${e.line}: ${e.message}` : e.message ?? String(e);
+      this.el.err.classList.remove("hidden");
+      if (!this.svg) this.el.view.innerHTML = '<div class="p-4 text-xs text-slate-500">No picture yet, see the error below the editor.</div>';
+      return;
+    }
+    this.el.err.classList.add("hidden");
+    this.svg = res.svg;
+    this.svgFor = `${this.selected}:${this.currentRecord()?.rev}`;
+    const host = document.createElement("div");
+    host.className = "rounded-md bg-white p-2";
+    this.el.view.replaceChildren(host);
+    const node = showSvg(host, res.svg, null);
+    if (node) {
+      node.style.cursor = "zoom-in";
+      node.addEventListener("click", () => this.enlarge());
+    }
+  }
+  enlarge() {
+    const rec = this.currentRecord();
+    if (!rec || !this.svg) return;
+    openOverlay(this.svg, `${rec.title || rec.id} \xB7 revision ${rec.rev}`, { menu: (x, y) => this.toggleMenu(x, y, true) });
+  }
+  toggleMenu(x, y, force) {
+    const m = this.el.menu;
+    if (!force && !m.classList.contains("hidden")) return m.classList.add("hidden");
+    m.classList.remove("hidden");
+    m.style.left = `${x ?? this.el.view.getBoundingClientRect().left + 20}px`;
+    m.style.top = `${y ?? this.el.view.getBoundingClientRect().top + 20}px`;
+  }
+  async doExport(what) {
+    const rec = this.currentRecord();
+    this.el.menu.classList.add("hidden");
+    if (!rec || !this.svg) return;
+    const source = this.dirty ? this.text() : rec.source;
+    if (what === "dl-svg") return downloadText(exportFilename(rec.id, rec.rev, "image"), this.svg, "image/svg+xml");
+    if (what === "dl-py") return downloadText(exportFilename(rec.id, rec.rev, "source"), source, "text/x-python");
+    let res;
+    try {
+      res = await this.d.conn().request("ops.plot.export", exportRequest(rec.id, rec.rev, source, this.svg, what), 2e4);
+    } catch {
+      res = { ok: false, error: "The General's runner did not answer." };
+    }
+    this.d.notify(exportMessage(res));
+    this.el.status.textContent = exportMessage(res);
+  }
+  openComment() {
+    const rec = this.currentRecord();
+    if (!rec) return;
+    this.pick = { plot: rec.id, rev: rec.rev, what: "plot", id: rec.id, label: rec.title || rec.id };
+    this.el.cTitle.innerHTML = `Comment on plot <b class="text-fuchsia-200">${esc(rec.title || rec.id)}</b> <span class="text-slate-500">revision ${rec.rev}</span>`;
+    this.el.comment.classList.remove("hidden");
+    this.el.cText.value = "";
+    this.el.cText.focus();
+  }
+  sendComment() {
+    const text = this.el.cText.value.trim();
+    if (!text || !this.pick) return;
+    this.d.onComment(text, this.pick);
+    this.el.comment.classList.add("hidden");
+  }
+  save() {
+    const rec = this.plots.get(this.selected)?.latest;
+    if (!rec || !this.dirty) return;
+    this.d.onSave({ id: rec.id, title: rec.title, label: rec.label, source: this.text().trim() + "\n", baseRev: rec.rev });
+    this.dirty = false;
+    this.loadedRev = null;
+    this.viewRev = null;
   }
 };
 
@@ -46981,6 +47338,7 @@ function switchWorkspace() {
   planGraphSource = "";
   planGraphSvg = "";
   designPanel?.update(/* @__PURE__ */ new Map(), null);
+  plotsPanel?.update(/* @__PURE__ */ new Map());
   filesPanel.loadedFor = null;
   filesPanel.reset();
   notice = "";
@@ -47330,6 +47688,18 @@ var designPanel = new DesignPanel({
     renderChat();
   })
 });
+var plotsPanel = new PlotsPanel({
+  conn: () => conn,
+  onComment: (text, ref) => sendText(text, ref),
+  onSave: (rec) => conn.savePlot(rec).catch((e) => {
+    notice = "could not save the plot: " + e.message;
+    renderChat();
+  }),
+  notify: (text) => {
+    notice = text;
+    renderChat();
+  }
+});
 var configPanel = new ConfigPanel({
   root: document.getElementById("viewConfig"),
   conn: () => conn,
@@ -47402,6 +47772,7 @@ function refChip(ref, mine) {
     const where = ref.end_line && ref.end_line !== ref.line ? `${ref.line}-${ref.end_line}` : ref.line;
     return `<div class="mb-1 ${mine ? "text-right" : ""}"><button data-open-file="${esc(JSON.stringify(ref))}" class="${cls}">&#128196; ${esc(ref.file.split("/").pop())}:${esc(where)} <span class="text-fuchsia-300/60">${esc((ref.commit || "").slice(0, 7))}</span></button></div>`;
   }
+  if (ref.plot) return `<div class="mb-1 ${mine ? "text-right" : ""}"><button data-open-plot="${esc(ref.plot)}" class="${cls}">&#128202; ${esc(ref.label ?? ref.plot)} <span class="text-fuchsia-300/60">r${esc(ref.rev)}</span></button></div>`;
   return `<div class="mb-1 ${mine ? "text-right" : ""}"><button data-open-diagram="${esc(ref.diagram)}" class="${cls}">&#128208; ${esc(diagramTitle(ref.diagram))} &rsaquo; ${esc(ref.label ?? ref.id)} <span class="text-fuchsia-300/60">r${esc(ref.rev)}</span></button></div>`;
 }
 function openFileRef(ref) {
@@ -47411,6 +47782,11 @@ function openFileRef(ref) {
 function openDiagram(id2) {
   rightTab = "design";
   designPanel.select(id2);
+  renderChat();
+}
+function openPlot(id2) {
+  rightTab = "plots";
+  plotsPanel.select(id2);
   renderChat();
 }
 async function drawPlanGraph(list) {
@@ -47622,6 +47998,9 @@ function refresh() {
     }
   }
   designPanel.update(dg.map, dg.state);
+  const pl = plotsFromEvents(store.events);
+  plotsPanel.update(pl);
+  $("plotsCount").textContent = pl.size ? `(${pl.size})` : "";
   $("designCount").textContent = dg.map.size ? `(${dg.map.size})` : "";
   renderDetail();
   renderLog();
@@ -47855,6 +48234,9 @@ function renderChat() {
   $("rtDesign").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "design" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
   $("designBox").classList.toggle("hidden", rightTab !== "design");
   $("designBox").classList.toggle("flex", rightTab === "design");
+  $("rtPlots").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "plots" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
+  $("plotsBox").classList.toggle("hidden", rightTab !== "plots");
+  $("plotsBox").classList.toggle("flex", rightTab === "plots");
   $("rtPlan").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "plan" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
   $("specBox").classList.toggle("hidden", rightTab !== "req");
   $("specMeta").classList.toggle("hidden", rightTab !== "req");
@@ -48160,6 +48542,10 @@ function initControls() {
     rightTab = "req";
     renderChat();
   });
+  $("rtPlots").addEventListener("click", () => {
+    rightTab = "plots";
+    renderChat();
+  });
   $("rtDesign").addEventListener("click", () => {
     rightTab = "design";
     renderChat();
@@ -48167,6 +48553,8 @@ function initControls() {
   $("chatLog").addEventListener("click", (e) => {
     const b = e.target.closest("[data-open-diagram]");
     if (b) openDiagram(b.dataset.openDiagram);
+    const pb = e.target.closest("[data-open-plot]");
+    if (pb) openPlot(pb.dataset.openPlot);
     const f = e.target.closest("[data-open-file]");
     if (f) openFileRef(JSON.parse(f.dataset.openFile));
   });

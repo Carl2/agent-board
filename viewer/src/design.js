@@ -46,7 +46,39 @@ export function pickInfo(target, root) {
   return { g, what: "state", id, label: id };
 }
 
-export function showSvg(container, svgText, onPick, maxScale = 1.6) {
+// Shared click-to-enlarge overlay for any picture. Esc or a click outside the picture closes it; the wheel zooms, drag pans.
+export function openOverlay(svgText, title, opts = {}) {
+  const svg = svgText ? sanitizeSvg(svgText) : null;
+  if (!svg) return null;
+  document.getElementById("picOverlay")?.remove();
+  const ov = document.createElement("div");
+  ov.id = "picOverlay";
+  ov.className = "fixed inset-0 z-40 flex flex-col bg-black/85";
+  ov.innerHTML = '<div class="flex items-center gap-3 px-5 py-2 text-sm text-slate-200"><span class="min-w-0 flex-1 truncate font-semibold"></span><span class="text-xs text-slate-400">wheel zooms, drag pans, Esc closes</span><button data-close class="rounded px-2 py-1 text-slate-300 hover:bg-slate-800">&#10005;</button></div><div data-stage class="flex min-h-0 flex-1 items-center justify-center overflow-hidden p-4"></div>';
+  ov.querySelector("span").textContent = title ?? "";
+  const stage = ov.querySelector("[data-stage]");
+  const host = document.createElement("div");
+  host.className = "rounded-md bg-white p-3";
+  host.style.cssText = "width:min(96vw,1800px);max-height:100%;overflow:hidden;cursor:grab;transform-origin:center";
+  stage.appendChild(host);
+  document.body.appendChild(ov);
+  showSvg(host, svgText, null, 10);
+  let k = 1, x = 0, y = 0;
+  const apply = () => (host.style.transform = `translate(${x}px,${y}px) scale(${k})`);
+  const close = () => { ov.remove(); document.removeEventListener("keydown", onKey, true); };
+  const onKey = (e) => { if (e.key === "Escape") { e.stopPropagation(); close(); } };
+  document.addEventListener("keydown", onKey, true);
+  ov.addEventListener("click", (e) => { if (e.target === ov || e.target === stage || e.target.closest("[data-close]")) close(); });
+  stage.addEventListener("wheel", (e) => { e.preventDefault(); k = Math.min(20, Math.max(0.2, k * (e.deltaY < 0 ? 1.15 : 1 / 1.15))); apply(); }, { passive: false });
+  let drag = null;
+  host.addEventListener("mousedown", (e) => { drag = { x: e.clientX - x, y: e.clientY - y }; e.preventDefault(); });
+  window.addEventListener("mousemove", (e) => { if (drag) { x = e.clientX - drag.x; y = e.clientY - drag.y; apply(); } });
+  window.addEventListener("mouseup", () => (drag = null));
+  if (opts.menu) host.addEventListener("contextmenu", (e) => { e.preventDefault(); opts.menu(e.clientX, e.clientY); });
+  return ov;
+}
+
+export function showSvg(container, svgText, onPick, maxScale = 1.6, onEnlarge = null) {
   const svg = svgText ? sanitizeSvg(svgText) : null;
   container.replaceChildren();
   if (!svg) {
@@ -61,7 +93,7 @@ export function showSvg(container, svgText, onPick, maxScale = 1.6) {
     node.style.cursor = "pointer";
     node.addEventListener("click", (e) => {
       const info = pickInfo(e.target, node);
-      if (!info) return;
+      if (!info) return onEnlarge?.();
       if (picked) picked.style.filter = "";
       picked = info.g;
       picked.style.filter = "drop-shadow(0 0 5px #d946ef)";
@@ -273,7 +305,7 @@ export class DesignPanel {
     const host = document.createElement("div");
     host.className = "rounded-md bg-white p-2";
     this.el.view.replaceChildren(host);
-    showSvg(host, res.svg, (info) => this.openComment(info));
+    showSvg(host, res.svg, (info) => this.openComment(info), 1.6, () => this.overlay());
     this.lastSvg = res.svg;
   }
 
@@ -310,6 +342,11 @@ export class DesignPanel {
   approve() {
     const revs = Object.fromEntries([...this.diagrams.values()].map((d) => [d.latest.id, d.latest.rev]));
     this.d.onApprove(revs);
+  }
+
+  overlay() {
+    const rec = this.currentRecord();
+    if (rec && this.lastSvg) openOverlay(this.lastSvg, `${rec.title || rec.id} · revision ${rec.rev}`);
   }
 
   async expand() {

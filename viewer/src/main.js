@@ -9,6 +9,7 @@ import { taskStartTimes, taskStats } from "./stats.js";
 import { BranchGraph, describeCommit } from "./branches.js";
 import { ConfigPanel } from "./config.js";
 import { FilesPanel } from "./files.js";
+import { PlotsPanel, plotsFromEvents } from "./plots.js";
 import { DesignPanel, planToPlantUml, renderPlantUml, showSvg } from "./design.js";
 
 const $ = (id) => document.getElementById(id);
@@ -108,6 +109,7 @@ function switchWorkspace() {
   planGraphSource = "";
   planGraphSvg = "";
   designPanel?.update(new Map(), null);
+  plotsPanel?.update(new Map());
   filesPanel.loadedFor = null;
   filesPanel.reset();
   notice = "";
@@ -510,6 +512,13 @@ const designPanel = new DesignPanel({
   onApprove: (revs) => conn.approveDesign({ revs }).catch((e) => { notice = "could not approve: " + e.message; renderChat(); }),
 });
 
+const plotsPanel = new PlotsPanel({
+  conn: () => conn,
+  onComment: (text, ref) => sendText(text, ref),
+  onSave: (rec) => conn.savePlot(rec).catch((e) => { notice = "could not save the plot: " + e.message; renderChat(); }),
+  notify: (text) => { notice = text; renderChat(); },
+});
+
 const configPanel = new ConfigPanel({
   root: document.getElementById("viewConfig"),
   conn: () => conn,
@@ -582,6 +591,7 @@ function refChip(ref, mine) {
     const where = ref.end_line && ref.end_line !== ref.line ? `${ref.line}-${ref.end_line}` : ref.line;
     return `<div class="mb-1 ${mine ? "text-right" : ""}"><button data-open-file="${esc(JSON.stringify(ref))}" class="${cls}">&#128196; ${esc(ref.file.split("/").pop())}:${esc(where)} <span class="text-fuchsia-300/60">${esc((ref.commit || "").slice(0, 7))}</span></button></div>`;
   }
+  if (ref.plot) return `<div class="mb-1 ${mine ? "text-right" : ""}"><button data-open-plot="${esc(ref.plot)}" class="${cls}">&#128202; ${esc(ref.label ?? ref.plot)} <span class="text-fuchsia-300/60">r${esc(ref.rev)}</span></button></div>`;
   return `<div class="mb-1 ${mine ? "text-right" : ""}"><button data-open-diagram="${esc(ref.diagram)}" class="${cls}">&#128208; ${esc(diagramTitle(ref.diagram))} &rsaquo; ${esc(ref.label ?? ref.id)} <span class="text-fuchsia-300/60">r${esc(ref.rev)}</span></button></div>`;
 }
 
@@ -593,6 +603,12 @@ function openFileRef(ref) {
 function openDiagram(id) {
   rightTab = "design";
   designPanel.select(id);
+  renderChat();
+}
+
+function openPlot(id) {
+  rightTab = "plots";
+  plotsPanel.select(id);
   renderChat();
 }
 
@@ -834,6 +850,9 @@ function refresh() {
     }
   }
   designPanel.update(dg.map, dg.state);
+  const pl = plotsFromEvents(store.events);
+  plotsPanel.update(pl);
+  $("plotsCount").textContent = pl.size ? `(${pl.size})` : "";
   $("designCount").textContent = dg.map.size ? `(${dg.map.size})` : "";
   renderDetail();
   renderLog();
@@ -1089,6 +1108,9 @@ function renderChat() {
   $("rtDesign").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "design" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
   $("designBox").classList.toggle("hidden", rightTab !== "design");
   $("designBox").classList.toggle("flex", rightTab === "design");
+  $("rtPlots").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "plots" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
+  $("plotsBox").classList.toggle("hidden", rightTab !== "plots");
+  $("plotsBox").classList.toggle("flex", rightTab === "plots");
   $("rtPlan").className = "rounded-md px-3 py-1 font-medium " + (rightTab === "plan" ? "bg-slate-700 text-white" : "text-slate-300 hover:bg-slate-800");
   $("specBox").classList.toggle("hidden", rightTab !== "req");
   $("specMeta").classList.toggle("hidden", rightTab !== "req");
@@ -1441,6 +1463,10 @@ function initControls() {
     rightTab = "req";
     renderChat();
   });
+  $("rtPlots").addEventListener("click", () => {
+    rightTab = "plots";
+    renderChat();
+  });
   $("rtDesign").addEventListener("click", () => {
     rightTab = "design";
     renderChat();
@@ -1448,6 +1474,8 @@ function initControls() {
   $("chatLog").addEventListener("click", (e) => {
     const b = e.target.closest("[data-open-diagram]");
     if (b) openDiagram(b.dataset.openDiagram);
+    const pb = e.target.closest("[data-open-plot]");
+    if (pb) openPlot(pb.dataset.openPlot);
     const f = e.target.closest("[data-open-file]");
     if (f) openFileRef(JSON.parse(f.dataset.openFile));
   });
