@@ -283,6 +283,15 @@ async def plot_cmd(kv, args):
         print(f"' {rec.get('title') or rec['id']} (revision {entry['rev']}, last changed by {entry.get('by', '')})")
         print(entry["source"])
         return 0
+    if args.action == "delete":
+        try:
+            await kv.get(f"plot.{args.id}")
+        except KeyNotFoundError:
+            print(f"no plot '{args.id}'", file=sys.stderr)
+            return 1
+        await kv.delete(f"plot.{args.id}")
+        print(f"deleted plot '{args.id}'")
+        return 0
     # write
     raw = sys.stdin.read()
     if not raw.strip():
@@ -547,8 +556,8 @@ def parse():
     s.add_argument("id", nargs="?")
     s.add_argument("--title", default="")
     s.add_argument("--kind", choices=sorted(diagrams.EXPECTED), default="component")
-    s = sub.add_parser("plot", help="plots (Python/matplotlib): write (source on stdin), read, list")
-    s.add_argument("action", choices=["write", "read", "list"])
+    s = sub.add_parser("plot", help="plots (Python/matplotlib): write (source on stdin), read, list, delete")
+    s.add_argument("action", choices=["write", "read", "list", "delete"])
     s.add_argument("id", nargs="?")
     s.add_argument("--title", default=None)
     s.add_argument("--label", default=None)

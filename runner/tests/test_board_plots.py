@@ -141,6 +141,24 @@ class BoardPlotTests(unittest.IsolatedAsyncioTestCase):
             keys = []
         self.assertEqual(keys, [])
 
+    async def test_delete(self):
+        await self.board("plot", "write", "a", stdin=SCRIPT1)
+        await self.board("plot", "write", "b", stdin=SCRIPT1)
+        rc, out = await self.board("plot", "delete", "a")
+        self.assertEqual(rc, 0, out)
+        self.assertIn("deleted plot 'a'", out)
+        with self.assertRaises(Exception):
+            await self.boards.get("plot.a")
+        rc, out = await self.board("plot", "list")
+        self.assertNotIn("a  rev", out)
+        self.assertIn("b  rev", out)
+        rc, out = await self.board("plot", "read", "a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("no plot 'a'", out)
+        rc, out = await self.board("plot", "delete", "a")
+        self.assertEqual(rc, 1, out)
+        self.assertIn("no plot 'a'", out)
+
     async def test_plots_do_not_block_ready(self):
         await self.board("write", "spec", stdin="GOAL: test\n")
         rc, out = await self.board("plot", "write", "measurement", stdin=SCRIPT1)
