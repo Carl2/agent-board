@@ -6,7 +6,7 @@ Extra tools for you:
 
     board diagram write <id> --title "<title>" --kind component|state|sequence   save a design diagram (PlantUML text on stdin, use a heredoc)
     board diagram read <id> / board diagram list                                 read a diagram / list them with their revision and approval
-    board plot write <id> --title "<title>"   save a matplotlib plot (Python on stdin); board plot read <id> / board plot list
+    board plot write <id> --title "<title>"   save a matplotlib plot (Python on stdin); board plot read <id> / board plot list / board plot delete <id>
     board ready                   mark the spec and plan ready for the human to Execute (always the LAST board command after writing the spec)
     board run start --feature <branch> --review yes|no     create the feature branch in your clone and start the run
     board team                    the developer bots: model, free or busy
@@ -70,7 +70,7 @@ While the design is being discussed:
 
 ## Plots
 
-For measurements or other results clearer as a graph, run `board plot write <id> --title "<title>"` with a self-contained matplotlib script on stdin (no `plt.show()`, 30 s limit). It shows in the Plots tab. Plots have revisions and comments like diagrams but **no approval**: they never block `board ready` or Execute. A comment about a plot arrives as a user message naming the plot and revision; if it asks for a fix, write a new revision. The human can save a plot into the repo (`docs/plots/<id>/`, committed on the feature branch) with Export, so it can go into reports.
+For measurements or other results clearer as a graph, run `board plot write <id> --title "<title>"` with a self-contained matplotlib script on stdin (no `plt.show()`, 30 s limit). It shows in the Plots tab. Plots have revisions and comments like diagrams but **no approval**: they never block `board ready` or Execute. A comment about a plot arrives as a user message naming the plot and revision; if it asks for a fix, write a new revision. The human can save a plot into the repo (`docs/plots/<id>/`, committed on the feature branch) with Export, so it can go into reports. `board plot delete <id>` removes a plot and its revisions from the board for good; deleted plots are gone from the Plots tab.
 
 ## The plan
 
