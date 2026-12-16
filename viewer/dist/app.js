@@ -9453,7 +9453,8 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
     },
     // Kill switch: agent is a name or "all"; action is "stop" or "resume".
     ctl: async (action, agent) => {
-      await js.publish(`p.${current()}.ctl.${action}.${agent}`, JSON.stringify({ from: "user", n: now() }));
+      nc.publish(`p.${current()}.ctl.${action}.${agent}`, JSON.stringify({ from: "user", n: now() }));
+      await nc.flush();
     },
     request: async (subject, payload, timeoutMs = 1e4) => {
       const reply = await nc.request(subject, JSON.stringify(payload ?? {}), { timeout: timeoutMs });
@@ -47859,7 +47860,7 @@ function renderChat() {
   $("specMeta").classList.toggle("hidden", rightTab !== "req");
   $("planBox").classList.toggle("hidden", rightTab !== "plan");
   $("specBox").textContent = spec ? spec.value : 'Nothing yet. Once you describe the task, the General writes the agreed requirements here (board key "spec").';
-  const ready = status.state === "connected" && !notice && !!activeProject;
+  const ready = status.state === "connected" && !!activeProject;
   const working = [...agentStatus.values()].filter((s) => s.text.startsWith("working") || s.text.startsWith("retrying"));
   const stale = (s) => Date.now() - s.t > 25 * 60 * 1e3;
   const live = working.filter((s) => !stale(s));
@@ -47878,6 +47879,7 @@ async function sendText(text, ref) {
   const cs = chatState();
   const session = cs.current ?? "req-" + (/* @__PURE__ */ new Date()).toISOString().slice(0, 19).replace(/[-:T]/g, "");
   const round2 = cs.mine.length + 1;
+  notice = "";
   try {
     await conn.sendMessage({ text, session, round: round2, ref });
     return true;
@@ -48184,7 +48186,10 @@ function initControls() {
   $("projWork").addEventListener("change", updateProjectRepoRequirement);
   $("projCancel").addEventListener("click", () => fillProjectForm(null));
   $("resetBtn").addEventListener("click", archiveReset);
-  $("stopAll").addEventListener("click", () => conn?.ctl("stop", "all"));
+  $("stopAll").addEventListener("click", () => conn?.ctl("stop", "all").catch((e) => {
+    notice = `stop failed: ${e.message}`;
+    renderChat();
+  }));
   $("projectList").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-proj]");
     if (!b) return;
