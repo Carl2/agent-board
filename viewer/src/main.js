@@ -1097,7 +1097,7 @@ function renderChat() {
     ? spec.value
     : "Nothing yet. Once you describe the task, the General writes the agreed requirements here (board key \"spec\").";
 
-  const ready = status.state === "connected" && !notice && !!activeProject;
+  const ready = status.state === "connected" && !!activeProject;
   const working = [...agentStatus.values()].filter((s) => s.text.startsWith("working") || s.text.startsWith("retrying"));
   const stale = (s) => Date.now() - s.t > 25 * 60 * 1000;
   const live = working.filter((s) => !stale(s));
@@ -1119,6 +1119,7 @@ async function sendText(text, ref) {
   const cs = chatState();
   const session = cs.current ?? "req-" + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
   const round = cs.mine.length + 1;
+  notice = "";
   try {
     await conn.sendMessage({ text, session, round, ref });
     return true;
@@ -1466,7 +1467,10 @@ function initControls() {
   $("projWork").addEventListener("change", updateProjectRepoRequirement);
   $("projCancel").addEventListener("click", () => fillProjectForm(null));
   $("resetBtn").addEventListener("click", archiveReset);
-  $("stopAll").addEventListener("click", () => conn?.ctl("stop", "all"));
+  $("stopAll").addEventListener("click", () => conn?.ctl("stop", "all").catch((e) => {
+    notice = `stop failed: ${e.message}`;
+    renderChat();
+  }));
   $("projectList").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-proj]");
     if (!b) return;

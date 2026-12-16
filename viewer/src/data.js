@@ -251,7 +251,8 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
     },
     // Kill switch: agent is a name or "all"; action is "stop" or "resume".
     ctl: async (action, agent) => {
-      await js.publish(`p.${current()}.ctl.${action}.${agent}`, JSON.stringify({ from: "user", n: now() }));
+      nc.publish(`p.${current()}.ctl.${action}.${agent}`, JSON.stringify({ from: "user", n: now() }));
+      await nc.flush();
     },
     request: async (subject, payload, timeoutMs = 10000) => {
       const reply = await nc.request(subject, JSON.stringify(payload ?? {}), { timeout: timeoutMs });
