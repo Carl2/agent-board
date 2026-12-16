@@ -28,6 +28,7 @@ from pathlib import Path
 import nats
 import agentcfg
 import diagrams
+import plots
 import features
 import files
 import flow
@@ -775,6 +776,21 @@ async def user_op(js, cfg, op, req):
     return await userwork.handle(js, workdir(cfg), await project_ns(js, project), project, op, req)
 
 
+async def plot_export(js, cfg, req):
+    """Save a plot's source and/or image into docs/plots/<id>/ on the feature branch (the General's clone)."""
+    project = await get_project(js, name=req.get("project"))
+    if not project:
+        return {"ok": False, "error": f"There is no project called '{req.get('project')}'."}
+    ns = await project_ns(js, project)
+    clone = workdir(cfg) / ns / "general" / "repo"
+    feature = None
+    try:
+        feature = json.loads((await (await js.key_value(f"boards_{ns}")).get("run")).value).get("feature")
+    except Exception:
+        pass
+    return await asyncio.to_thread(plots.export, clone, feature, req)
+
+
 async def serve_ops(nc, js, cfg):
     async def handler(msg):
         try:
@@ -789,6 +805,10 @@ async def serve_ops(nc, js, cfg):
                 res = await feature_op(js, msg.subject.rsplit(".", 1)[1], req, cfg)
             elif msg.subject == "ops.diagram.render":
                 res = await diagrams.arender(req.get("source", ""))
+            elif msg.subject == "ops.plot.render":
+                res = await plots.arender(req.get("source", ""))
+            elif msg.subject == "ops.plot.export":
+                res = await plot_export(js, cfg, req)
             elif msg.subject == "ops.archive_reset":
                 res = await archive_and_reset(js, cfg)
             elif msg.subject.startswith("ops.config."):
