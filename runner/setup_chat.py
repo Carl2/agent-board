@@ -16,11 +16,15 @@ Rules:
 - setup_cmd runs one time in a new clone, before build and test.
 - build_cmd and test_cmd run after setup_cmd.
 - Do not change files that you want to keep. The clone is only for tests.
+- You may read the other projects below, for example to see how they are set up.
+- Run commands only in the scratch clone (your working directory). Do not run commands in other projects.
 At the end of your answer, write one fenced json block with only the commands that you found and tested:
 ```json
 {{"setup_cmd": "...", "build_cmd": "...", "test_cmd": "..."}}
 ```
 Current commands: {current}
+Other projects (read only):
+{others}
 Conversation until now:
 {history}
 Human: {message}
@@ -49,10 +53,18 @@ def ensure_clone(repo, dest, base):
     return dest
 
 
-def build_prompt(req):
+def summarize_others(projects):
+    lines = []
+    for p in projects or []:
+        parts = [f"name={p.get('name', '')}", f"repo={p.get('repo', '')}"] + [f"{k}={p.get(k) or ''}" for k in KEYS]
+        lines.append("- " + ", ".join(parts))
+    return "\n".join(lines) or "(none)"
+
+
+def build_prompt(req, others=None):
     hist = "\n".join(f"{'Human' if h.get('role') == 'user' else 'General'}: {h.get('text', '')}"
                      for h in req.get("history") or [] if isinstance(h, dict))
-    return PROMPT.format(current=json.dumps(req.get("current") or {}), history=hist or "(none)", message=req.get("message", ""))
+    return PROMPT.format(current=json.dumps(req.get("current") or {}), others=summarize_others(others), history=hist or "(none)", message=req.get("message", ""))
 
 
 def parse_reply(text):
@@ -93,11 +105,18 @@ async def opencode_agent(model, cwd, prompt):
     return "\n".join(p for p in parts if p)
 
 
-async def handle(workdir, ns, project, req, model, agent=opencode_agent):
+async def handle(workdir, ns, project, req, model, agent=opencode_agent, others=None):
     """ops.project.setup_chat: {project, message, history, current} -> {ok, reply, commands}."""
     if not (req.get("message") or "").strip():
         return {"ok": False, "error": "The message is empty."}
-    dest = await asyncio.to_thread(ensure_clone, project["repo"], scratch_path(workdir, ns), project.get("base") or "main")
-    answer = await agent(model, dest, build_prompt(req))
+    repo = (project or {}).get("repo") or (req.get("repo") or "").strip()
+    if not repo:
+        return {"ok": False, "error": "There is no saved project and no repo."}
+    base = (project or {}).get("base") or req.get("base") or "main"
+    try:
+        dest = await asyncio.to_thread(ensure_clone, repo, scratch_path(workdir, ns), base)
+    except RuntimeError as e:
+        return {"ok": False, "error": str(e)}
+    answer = await agent(model, dest, build_prompt(req, others))
     reply, cmds = parse_reply(answer)
     return {"ok": True, "reply": reply, "commands": cmds}
