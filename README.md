@@ -103,6 +103,30 @@ Then in the browser:
    Change setup when the project needs dependencies or environment setup. A setup change makes bots run it in their next task.
    The verify command runs setup, build and test in this order. It stops at the first error. Use verify in a clean clone.
    The build and test commands are part of the merge gate. They must exit 0 when everything is fine.
+
+### External diff review
+
+When a review command is configured, the review page shows an **External diff** checkbox. Open **Sprocket → Config → Tools** to set the global command in `~/.config/agent-board/config.json` under `external_diff_cmd`. The Edit-project dialog can set an optional project override; a project override takes precedence, and an empty override uses the global command.
+
+The command is a template with `{old}` and `{new}` placeholders for temporary directories. The runner exports the task's base versions to `{old}` and the task branch versions to a writable `{new}` directory, then launches the tool once for the whole set of changed files. The runner runs on the human's machine, so the command should be available in that environment.
+
+Examples:
+
+```sh
+# Emacs ediff over all changed files
+emacsclient -c -s main -e '(ediff-directories "{old}" "{new}" nil)'
+
+# kdiff3 directory comparison
+kdiff3 {old} {new}
+
+# Meld directory comparison
+meld {old} {new}
+```
+
+Quote the command and any paths that may contain spaces according to your shell. If no external diff command is set, or the checkbox is unchecked, the review uses the built-in diff popup.
+
+Save and exit the external tool after reviewing or editing files. The runner detects changes in `{new}`, commits them on the task branch as a **reviewer edit** commit, and reports how many files changed. The normal **Approve** and **Request changes** buttons remain in the page: Approve merges the task including those edits (after the build/test gate); Request changes sends your comment to the bot, whose next round continues from the edited commit. The external tool does not approve or reject the review itself.
+
 2. **General chat**: describe what you want, answer the General's questions, and when it says the plan is ready press **Execute**
    (tick "review each task" if you want to approve every task yourself).
 3. Watch the **Plan**, **Board** (live graph, who does what, tool calls) and **Branches** tabs. **Archive and reset** on the
