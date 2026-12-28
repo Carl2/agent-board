@@ -1321,7 +1321,69 @@ function updateProjectRepoRequirement() {
   $("projRepo").required = !$("projWork").checked;
 }
 
+let setupChatHistory = [];
+let setupChatGeneration = 0;
+let setupChatBusy = false;
+
+function renderSetupChat(pending = "") {
+  const log = $("setupChatLog");
+  log.replaceChildren();
+  for (const entry of [...setupChatHistory, ...(pending ? [{ role: "user", content: pending }] : [])]) {
+    const row = document.createElement("p");
+    row.className = "mb-2";
+    row.textContent = `${entry.role === "user" ? "You" : "General"}: ${entry.content}`;
+    log.append(row);
+  }
+  log.scrollTop = log.scrollHeight;
+}
+
+async function sendSetupChat() {
+  const message = $("setupChatInput").value.trim();
+  if (!message || !editingProject || !conn || setupChatBusy) return;
+  const generation = setupChatGeneration;
+  const project = editingProject;
+  const current = {
+    setup_cmd: $("projSetup").value,
+    build_cmd: $("projBuild").value,
+    test_cmd: $("projTest").value,
+  };
+  setupChatBusy = true;
+  $("setupChatSend").disabled = true;
+  $("setupChatStatus").textContent = "The General is working…";
+  renderSetupChat(message);
+  try {
+    const result = await conn.request("ops.project.setup_chat", {
+      project, message, history: setupChatHistory.slice(), current,
+    }, 600000);
+    if (generation !== setupChatGeneration) return;
+    if (!result?.ok) throw new Error(result?.error || "The General could not answer.");
+    setupChatHistory.push({ role: "user", content: message }, { role: "assistant", content: result.reply ?? "" });
+    if ($("setupChatInput").value.trim() === message) $("setupChatInput").value = "";
+    for (const [key, id] of [["setup_cmd", "projSetup"], ["build_cmd", "projBuild"], ["test_cmd", "projTest"]]) {
+      if (typeof result.commands?.[key] === "string" && $(id).value === current[key]) $(id).value = result.commands[key];
+    }
+    $("setupChatStatus").textContent = "";
+  } catch (e) {
+    if (generation !== setupChatGeneration) return;
+    $("setupChatStatus").textContent = `Could not send: ${e.message}`;
+  } finally {
+    if (generation === setupChatGeneration) {
+      setupChatBusy = false;
+      $("setupChatSend").disabled = false;
+      renderSetupChat();
+    }
+  }
+}
+
 function fillProjectForm(p) {
+  setupChatGeneration++;
+  setupChatHistory = [];
+  setupChatBusy = false;
+  $("setupChat").classList.toggle("hidden", !p);
+  $("setupChatInput").value = "";
+  $("setupChatSend").disabled = false;
+  $("setupChatStatus").textContent = "";
+  renderSetupChat();
   editingProject = p ? p.name : null;
   $("projFormTitle").textContent = p ? `Edit ${p.name}` : "Add a project";
   $("projName").value = p?.name ?? "";
@@ -1330,6 +1392,7 @@ function fillProjectForm(p) {
   updateProjectRepoRequirement();
   $("projRepo").value = p?.repo ?? "";
   $("projBase").value = p?.base ?? "main";
+  $("projSetup").value = p?.setup_cmd ?? "";
   $("projBuild").value = p?.build_cmd ?? "";
   $("projTest").value = p?.test_cmd ?? "";
   $("projContext").value = p?.context ?? "";
@@ -1345,6 +1408,7 @@ async function saveProject(e) {
     repo: $("projRepo").value.trim(),
     base: $("projBase").value.trim(),
     context: $("projContext").value,
+    setup_cmd: $("projSetup").value.trim(),
     build_cmd: $("projBuild").value.trim(),
     test_cmd: $("projTest").value.trim(),
     created: projects.get($("projName").value.trim())?.created ?? Date.now(),
@@ -1492,6 +1556,7 @@ function initControls() {
     renderChat();
   });
   $("projForm").addEventListener("submit", saveProject);
+  $("setupChatSend").addEventListener("click", sendSetupChat);
   $("projWork").addEventListener("change", updateProjectRepoRequirement);
   $("projCancel").addEventListener("click", () => fillProjectForm(null));
   $("resetBtn").addEventListener("click", archiveReset);
