@@ -772,10 +772,29 @@ async def files_op(js, cfg, op, req):
 
 async def setup_chat_op(js, cfg, req):
     project = await get_project(js, name=req.get("project"))
-    if not project:
+    if not project and not (req.get("repo") or "").strip():
         return {"ok": False, "error": f"There is no project called '{req.get('project')}'."}
     model = cfg["agents"]["general"]["model"]
-    return await setup_chat.handle(workdir(cfg), await project_ns(js, project), project, req, model)
+    kv = await js.key_value("projects")
+    others = []
+    try:
+        keys = [k for k in await kv.keys() if k.startswith("project.")]
+    except Exception:
+        keys = []
+    for k in keys:
+        if k == f"project.{req.get('project')}":
+            continue
+        try:
+            rec = json.loads((await kv.get(k)).value)
+        except Exception:
+            continue
+        rec.setdefault("name", k[len("project."):])
+        others.append(rec)
+    if project:
+        ns = await project_ns(js, project)
+    else:
+        ns = "unsaved_" + re.sub(r"[^A-Za-z0-9_-]", "_", str(req.get("project") or "new"))
+    return await setup_chat.handle(workdir(cfg), ns, project, req, model, others=others)
 
 
 async def project_verify_op(js, cfg, req):

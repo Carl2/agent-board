@@ -42,6 +42,22 @@ class SetupChatTest(unittest.TestCase):
         asyncio.run(setup_chat.handle(self.tmp.name, "ns", {"repo": self.repo, "base": "main"}, req, "m", agent))
         self.assertFalse(os.path.exists(os.path.join(seen["cwd"], "junk")))
 
+    def test_unsaved_project_and_others(self):
+        seen = {}
+
+        async def agent(model, cwd, prompt):
+            seen.update(prompt=prompt)
+            return "ok"
+
+        others = [{"name": "o", "repo": "/r/o", "setup_cmd": "uv sync", "build_cmd": "make", "test_cmd": "pytest"}]
+        req = {"message": "hi", "repo": self.repo}
+        res = asyncio.run(setup_chat.handle(self.tmp.name, "ns", None, req, "m", agent, others=others))
+        self.assertTrue(res["ok"])
+        self.assertIn("name=o, repo=/r/o, setup_cmd=uv sync, build_cmd=make, test_cmd=pytest", seen["prompt"])
+        self.assertIn("only in the scratch clone", seen["prompt"])
+        res = asyncio.run(setup_chat.handle(self.tmp.name, "ns", None, {"message": "hi"}, "m", agent))
+        self.assertFalse(res["ok"])
+
     def test_no_json(self):
         self.assertEqual(setup_chat.parse_reply("plain"), ("plain", {}))
 
