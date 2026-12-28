@@ -1,26 +1,15 @@
 # Build and test
 
-There is no pyproject.toml; deps are in `runner/requirements.txt` (nats-py, matplotlib). `uv sync` does not work.
+No pyproject.toml; runner deps are in `runner/requirements.txt`. `nats-server` is on PATH but the tests use fake JetStream objects and do not need it.
 
 ## Commands
-    cd runner
-    uv venv .venv
-    uv pip install -p .venv -r requirements.txt pytest pytest-asyncio
-    .venv/bin/python -m pytest -q
-
-`nats-server` is installed (~/.local/bin/nats-server). The tests use fake JetStream objects, so no live server was needed.
-
-## Result
-All 116 tests pass (`python -m unittest discover -s tests -p "test_*.py"` also works) after two small test fixes:
-- `test_diagrams`: newer PlantUML (1.2026.6) uses `data-qualified-name` and ids like `Idle-to-Counting` instead of `id="Idle"`/`link_...`/`elem_...`; the test accepts both.
-- `test_features.RemoveFeature`: failed when `AGENTBOARD_WORKDIR` is set in the environment; the test now clears it.
-
-## Viewer build
-The `board done` gate runs `cd viewer && npm run build`, which needs `cd viewer && npm install` first (otherwise `esbuild: command not found`). It then succeeds.
-
-## Re-run (round 1), exact commands
     cd runner && uv venv && uv pip install -r requirements.txt
-    .venv/bin/python -m unittest discover -s tests -p 'test_*.py'   # Ran 116 tests, OK
-    cd ../viewer && npm install && npm run build                    # OK
-    node --test test/*.test.mjs                                     # viewer tests, no failures
-(`unittest` needs no pytest; `nats-server` is on PATH but not required by these tests.)
+    .venv/bin/python -m unittest discover -s tests -p 'test_*.py'
+    cd ../viewer && npm install && npm run build
+    node --test test/*.test.mjs
+
+## Results
+- Viewer build: OK. (`npm run build` rewrites `viewer/dist/*`; not committed.)
+- Runner tests: 116 run, all pass after two small test fixes:
+  - `test_diagrams`: installed PlantUML 1.2026.6 emits `data-qualified-name` and ids like `Idle-to-Counting` instead of `id="Idle"` / `link_*` / `elem_*`; the test now accepts both forms.
+  - `test_features.RemoveFeature`: failed when `AGENTBOARD_WORKDIR` is set (as in the agent runner); the test now clears it.
