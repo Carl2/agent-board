@@ -188,8 +188,8 @@ def _setup_stamp(cwd):
     return Path(r.stdout.strip()) / "agent-board-setup-hash" if r.returncode == 0 and r.stdout.strip() else None
 
 
-def gate(project, cwd):
-    """Build and test the tree in `cwd` with the project's commands."""
+def verify(clone, project):
+    """Run the project's setup, build and test commands in order in the clone."""
     results = []
     for label, key in (("setup", "setup_cmd"), ("build", "build_cmd"), ("tests", "test_cmd")):
         cmd = (project or {}).get(key)
@@ -197,17 +197,23 @@ def gate(project, cwd):
             continue
         stamp = None
         if label == "setup":
-            stamp = _setup_stamp(cwd)
+            stamp = _setup_stamp(clone)
             digest = hashlib.sha256(cmd.encode()).hexdigest()
             if stamp is not None and stamp.exists() and stamp.read_text().strip() == digest:
                 continue
-        code, out = sh(cmd, cwd)
-        results.append({"step": label, "cmd": cmd, "ok": code == 0, "tail": tail(out)})
+        code, out = sh(cmd, clone)
+        results.append({"step": label, "cmd": cmd, "ok": code == 0, "output": out, "tail": tail(out)})
         if code != 0:
             break
         if stamp is not None:
             stamp.write_text(digest)
     return all(r["ok"] for r in results), results
+
+
+def gate(project, cwd):
+    """Build and test the tree in `cwd` with the project's commands."""
+    ok, results = verify(cwd, project)
+    return ok, [{k: v for k, v in result.items() if k != "output"} for result in results]
 
 
 def gate_text(results):
