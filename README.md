@@ -178,3 +178,6 @@ The NATS WebSocket in `nats.conf` has no TLS and no authentication: keep it on l
 - opencode sets `AGENT=1` in every shell it starts, so the board identity uses `BOARD_AGENT`.
 - Environment overrides: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD_ARCHIVE`.
 - Not shown yet: a bot's work in progress before it pushes. Archives are saved but cannot be replayed in the viewer yet.
+
+## External diff test 2
+This line was added by the test task T6 and should be removed by the reviewer in the external diff tool.
