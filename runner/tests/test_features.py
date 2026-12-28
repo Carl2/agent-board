@@ -136,6 +136,10 @@ class RemoveFeature(unittest.IsolatedAsyncioTestCase):
         import subprocess
         import tempfile
         self.js = MemoryJS()
+        env = patch.dict("os.environ")
+        env.start()
+        self.addCleanup(env.stop)
+        __import__("os").environ.pop("AGENTBOARD_WORKDIR", None)
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.cfg = {"workdir": self.tmp.name}
