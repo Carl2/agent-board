@@ -845,15 +845,25 @@ async def ext_diff_op(js, cfg, op, req):
         return {"ok": False, "error": f"There is no project called '{req.get('project')}'."}
     ns = await project_ns(js, project)
     try:
-        task = json.loads((await (await js.key_value(f"boards_{ns}")).get(f"task.{req.get('task')}")).value)
+        boards = await js.key_value(f"boards_{ns}")
+        task = json.loads((await boards.get(f"task.{req.get('task')}")).value)
     except Exception:
         return {"ok": False, "error": f"There is no task '{req.get('task')}'."}
     clone = workdir(cfg) / ns / "general" / "repo"
     if not (clone / ".git").exists():
         return {"ok": False, "error": "The General's clone does not exist yet."}
-    return await asyncio.to_thread(
+    result = await asyncio.to_thread(
         ext_diff.review_task, clone, task.get("branch"), task.get("base"),
         project_support.effective_diff_cmd(project))
+    if result.get("ok") and result.get("edited", 0) > 0:
+        try:
+            key = f"review.{req.get('task')}"
+            review = json.loads((await boards.get(key)).value)
+            review.update(await asyncio.to_thread(ext_diff.refresh_review, clone, task["branch"], review["feature"]))
+            await boards.put(key, json.dumps(review, ensure_ascii=False).encode())
+        except Exception as e:
+            return {"ok": False, "error": f"Reviewer edits were committed, but refreshing the review failed: {e}"}
+    return result
 
 
 async def serve_ops(nc, js, cfg):
