@@ -28,6 +28,7 @@ from pathlib import Path
 import nats
 import agentcfg
 import diagrams
+import ext_diff
 import plots
 import features
 import files
@@ -827,6 +828,34 @@ async def plot_export(js, cfg, req):
     return await asyncio.to_thread(plots.export, clone, feature, req)
 
 
+async def ext_diff_op(js, cfg, op, req):
+    """ops.tools.get/set (global external_diff_cmd) and ops.tools.review (launch the tool for a task)."""
+    if op == "get":
+        return {"ok": True, "external_diff_cmd": project_support.read_config().get("external_diff_cmd") or ""}
+    if op == "set":
+        cmd = req.get("external_diff_cmd") or ""
+        if not isinstance(cmd, str):
+            return {"ok": False, "error": "external_diff_cmd must be a string"}
+        project_support.set_config_key("external_diff_cmd", cmd.strip())
+        return {"ok": True}
+    if op != "review":
+        return {"ok": False, "error": f"unknown operation ops.tools.{op}"}
+    project = await get_project(js, name=req.get("project"))
+    if not project:
+        return {"ok": False, "error": f"There is no project called '{req.get('project')}'."}
+    ns = await project_ns(js, project)
+    try:
+        task = json.loads((await (await js.key_value(f"boards_{ns}")).get(f"task.{req.get('task')}")).value)
+    except Exception:
+        return {"ok": False, "error": f"There is no task '{req.get('task')}'."}
+    clone = workdir(cfg) / ns / "general" / "repo"
+    if not (clone / ".git").exists():
+        return {"ok": False, "error": "The General's clone does not exist yet."}
+    return await asyncio.to_thread(
+        ext_diff.review_task, clone, task.get("branch"), task.get("base"),
+        project_support.effective_diff_cmd(project))
+
+
 async def serve_ops(nc, js, cfg):
     async def handler(msg):
         try:
@@ -851,6 +880,8 @@ async def serve_ops(nc, js, cfg):
                 res = await plot_export(js, cfg, req)
             elif msg.subject == "ops.archive_reset":
                 res = await archive_and_reset(js, cfg)
+            elif msg.subject.startswith("ops.tools."):
+                res = await ext_diff_op(js, cfg, msg.subject.split(".", 2)[2], req)
             elif msg.subject.startswith("ops.config."):
                 res = await config_op(js, msg.subject.split(".", 2)[2], req)
             elif msg.subject.startswith("ops.locale."):
