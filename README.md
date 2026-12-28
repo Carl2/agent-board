@@ -97,8 +97,12 @@ npm run serve                                  # http://127.0.0.1:8090/
 
 Then in the browser:
 
-1. **Project** tab: add your repo (path, base branch, build command, test command, notes for the agents) and activate it.
-   The build and test commands are the merge gate: they must exit 0 when everything is fine.
+1. **Project** tab: add your repo (path, base branch, setup, build and test commands, notes for the agents) and activate it.
+   Use the setup chat to test setup with the General in a scratch clone. General can put setup, build and test commands in the form.
+   The setup command runs once in each developer clone. It runs before the build and test commands.
+   Change setup when the project needs dependencies or environment setup. A setup change makes bots run it in their next task.
+   The verify command runs setup, build and test in this order. It stops at the first error. Use verify in a clean clone.
+   The build and test commands are part of the merge gate. They must exit 0 when everything is fine.
 2. **General chat**: describe what you want, answer the General's questions, and when it says the plan is ready press **Execute**
    (tick "review each task" if you want to approve every task yourself).
 3. Watch the **Plan**, **Board** (live graph, who does what, tool calls) and **Branches** tabs. **Archive and reset** on the
