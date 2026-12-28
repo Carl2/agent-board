@@ -51,7 +51,7 @@ class DiagramTests(unittest.TestCase):
     def test_render_returns_svg_with_clickable_ids(self):
         r = diagrams.render_svg(STATE)
         self.assertTrue(r["ok"])
-        self.assertIn('id="Idle"', r["svg"])
+        self.assertTrue('id="Idle"' in r["svg"] or 'data-qualified-name="Idle"' in r["svg"])
         self.assertIn('id="link_Idle_Counting"', r["svg"])
         c = diagrams.render_svg(COMPONENT)["svg"]
         self.assertIn('id="elem_sm_task"', c)

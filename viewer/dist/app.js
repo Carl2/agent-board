@@ -9444,6 +9444,10 @@ async function connect({ url, onStatus, onNotice, onRegistry: onRegistry2, onPro
       await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: id2, from: "user", kind: "diagram_edited", round: rev, n: ts }));
     },
     // The human edits a plot: a new revision (by "user"), same record shape as `board plot write`. No approval, no wake-up.
+    deletePlot: async ({ id: id2 }) => {
+      const kv = await await kvm.open(`boards_${current()}`);
+      await kv.delete(`plot.${id2}`);
+    },
     savePlot: async ({ id: id2, title, label, source, baseRev }) => {
       const kv = await await kvm.open(`boards_${current()}`);
       let prev = null;
@@ -46974,7 +46978,11 @@ var DesignPanel = class {
 function plotsFromEvents(events) {
   const map = /* @__PURE__ */ new Map();
   for (const ev of events) {
-    if (ev.type !== "board" || ev.op !== "PUT" || !ev.key?.startsWith("plot.")) continue;
+    if (ev.type !== "board" || !ev.key?.startsWith("plot.")) continue;
+    if (ev.op !== "PUT") {
+      map.delete(ev.key.slice(5));
+      continue;
+    }
     try {
       const rec = JSON.parse(ev.value);
       if (!rec?.id) continue;
@@ -47010,8 +47018,9 @@ function downloadText(name2, text, mime) {
   setTimeout(() => URL.revokeObjectURL(url), 1e3);
 }
 var cache4 = /* @__PURE__ */ new Map();
-async function renderPlot(conn2, source) {
-  if (cache4.has(source)) return cache4.get(source);
+async function renderPlot(conn2, source, force = false) {
+  if (force) cache4.delete(source);
+  else if (cache4.has(source)) return cache4.get(source);
   if (!conn2) return { ok: false, error: { message: "Not connected." } };
   let res;
   try {
@@ -47059,6 +47068,8 @@ var PlotsPanel = class {
     $2("plotsCommentSend").addEventListener("click", () => this.sendComment());
     $2("plotsCommentCancel").addEventListener("click", () => this.el.comment.classList.add("hidden"));
     $2("plotsCommentOpen").addEventListener("click", () => this.openComment());
+    $2("plotsRerender").addEventListener("click", () => this.rerender());
+    $2("plotsDelete").addEventListener("click", () => this.remove());
     $2("plotsExpand").addEventListener("click", () => this.enlarge());
     $2("plotsExport").addEventListener("click", (e) => {
       e.stopPropagation();
@@ -47135,8 +47146,25 @@ var PlotsPanel = class {
   }
   update(plots) {
     this.plots = plots;
-    if (!this.selected || !plots.has(this.selected)) this.selected = [...plots.keys()][0] ?? null;
+    if (!this.selected || !plots.has(this.selected)) {
+      const gone = this.selected !== null;
+      this.selected = [...plots.keys()][0] ?? null;
+      if (gone) this.resetView();
+    }
     this.draw(false);
+  }
+  resetView() {
+    this.viewRev = null;
+    this.loadedRev = null;
+    this.dirty = false;
+    this.svg = null;
+    this.svgFor = "";
+    this.shownKey = "";
+    this.el.err.classList.add("hidden");
+    this.el.err.textContent = "";
+    this.el.status.textContent = "";
+    this.el.comment.classList.add("hidden");
+    this.setText("");
   }
   async draw(force) {
     const rec = this.currentRecord();
@@ -47145,6 +47173,7 @@ var PlotsPanel = class {
     if (!rec) {
       this.el.view.innerHTML = '<div class="p-4 text-xs text-slate-500">No plots yet. An agent can add one with <code>board plot write</code>, a Python/matplotlib script with its data inline.</div>';
       this.el.src.classList.add("hidden");
+      if (this.selected !== null) this.selected = null;
       return;
     }
     this.el.src.classList.remove("hidden");
@@ -47170,12 +47199,27 @@ var PlotsPanel = class {
       await this.preview(rec);
     }
   }
-  async preview(rec) {
+  async rerender() {
+    if (!this.currentRecord() && !this.text().trim()) return;
+    await this.preview(void 0, true);
+  }
+  async remove() {
+    const rec = this.plots.get(this.selected)?.latest;
+    if (!rec) return;
+    if (!confirm(`Delete plot ${rec.title || rec.id}? This cannot be undone.`)) return;
+    try {
+      await this.d.conn().deletePlot({ id: rec.id });
+      this.el.status.textContent = "deleted";
+    } catch (e) {
+      this.d.notify("Could not delete the plot: " + e.message);
+    }
+  }
+  async preview(rec, force = false) {
     const r = rec ?? this.currentRecord();
     const source = this.dirty ? this.text() : r?.source;
     if (!source) return;
     this.el.status.textContent = "drawing\u2026";
-    const res = await renderPlot(this.d.conn(), source);
+    const res = await renderPlot(this.d.conn(), source, force);
     if (source !== (this.dirty ? this.text() : this.currentRecord()?.source)) return;
     this.el.status.textContent = "";
     this.el.save.disabled = !(this.dirty && res.ok);
@@ -47241,13 +47285,21 @@ var PlotsPanel = class {
     this.d.onComment(text, this.pick);
     this.el.comment.classList.add("hidden");
   }
-  save() {
+  async save() {
     const rec = this.plots.get(this.selected)?.latest;
     if (!rec || !this.dirty) return;
-    this.d.onSave({ id: rec.id, title: rec.title, label: rec.label, source: this.text().trim() + "\n", baseRev: rec.rev });
+    const source = this.text().trim() + "\n";
+    const p = this.d.onSave({ id: rec.id, title: rec.title, label: rec.label, source, baseRev: rec.rev });
     this.dirty = false;
     this.loadedRev = null;
     this.viewRev = null;
+    try {
+      await p;
+    } catch {
+      return;
+    }
+    const res = await renderPlot(this.d.conn(), source, true);
+    if (res?.ok && this.currentRecord()?.source?.trim() === source.trim()) await this.preview(void 0, false);
   }
 };
 
