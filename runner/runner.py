@@ -37,6 +37,7 @@ import models_catalog
 import projects as project_support
 import setup_chat
 import userwork
+import verify_op
 from nats.errors import TimeoutError as NatsTimeout
 from nats.js.errors import BucketNotFoundError, NoKeysError, NotFoundError
 
@@ -777,6 +778,13 @@ async def setup_chat_op(js, cfg, req):
     return await setup_chat.handle(workdir(cfg), await project_ns(js, project), project, req, model)
 
 
+async def project_verify_op(js, cfg, req):
+    project = await get_project(js, name=req.get("project"))
+    if not project:
+        return {"ok": False, "step": None, "output": f"There is no project called '{req.get('project')}'."}
+    return await verify_op.handle(workdir(cfg), project)
+
+
 async def user_op(js, cfg, op, req):
     """The human's own branch (userwork.py): edits made in the Files tab."""
     project = await get_project(js, name=req.get("project"))
@@ -810,6 +818,8 @@ async def serve_ops(nc, js, cfg):
                 res = await save_project(js, req)
             elif msg.subject == "ops.project.setup_chat":
                 res = await setup_chat_op(js, cfg, req)
+            elif msg.subject == "ops.project.verify":
+                res = await project_verify_op(js, cfg, req)
             elif msg.subject == "ops.project.activate":
                 res = await activate_project(js, req["name"])
             elif msg.subject.startswith("ops.feature."):
