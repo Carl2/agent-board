@@ -22,6 +22,36 @@ def work_root():
     return Path(root).expanduser().resolve()
 
 
+def config_file():
+    return Path.home() / ".config/agent-board/config.json"
+
+
+def read_config():
+    try:
+        data = json.loads(config_file().read_text())
+    except FileNotFoundError:
+        data = {}
+    if not isinstance(data, dict):
+        raise ValueError(f"{config_file()} must contain a JSON object")
+    return data
+
+
+def set_config_key(key, value):
+    data = read_config()
+    data[key] = value
+    path = config_file()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2) + "\n")
+
+
+def effective_diff_cmd(project=None):
+    """Project override, else the global external_diff_cmd, else empty."""
+    own = ((project or {}).get("external_diff_cmd") or "").strip()
+    if own:
+        return own
+    return (read_config().get("external_diff_cmd") or "").strip()
+
+
 def prepare(rec):
     """Resolve and initialize a work repo without modifying an existing repository."""
     rec = dict(rec)
@@ -45,6 +75,8 @@ def prepare(rec):
         git("add", "--all")
         git("-c", "user.name=Agent Board", "-c", "user.email=agentboard@localhost",
             "commit", "--allow-empty", "-m", "Initial commit")
+    if rec.get("external_diff_cmd") is not None and not isinstance(rec["external_diff_cmd"], str):
+        raise ValueError("external_diff_cmd must be a string")
     rec["repo"] = str(repo)
     rec["base"] = base
     return rec
