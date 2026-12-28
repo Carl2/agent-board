@@ -35,6 +35,12 @@ wait_port() {
 }
 
 start() {
+  for asset in app.js app.css tailwind.css; do
+    if [ ! -f "$here/viewer/dist/$asset" ]; then
+      echo "viewer build missing; run: cd viewer && npm install && npm run build" >&2
+      return 1
+    fi
+  done
   if port_open 4222; then
     echo "NATS: already running"
   else
