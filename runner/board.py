@@ -468,7 +468,7 @@ async def project_cmd(nc, projects, args):
         return 0
     if args.action == "add":
         context = open(args.context_file).read() if args.context_file else ""
-        rec = {"name": args.name, "repo": args.repo, "base": args.base, "context": context, "build_cmd": args.build_cmd or "", "test_cmd": args.test_cmd or "", "created": int(time.time() * 1000)}
+        rec = {"name": args.name, "repo": args.repo, "base": args.base, "context": context, "setup_cmd": args.setup_cmd or "", "build_cmd": args.build_cmd or "", "test_cmd": args.test_cmd or "", "created": int(time.time() * 1000)}
         if args.work:
             rec["kind"] = "work"
             try:
@@ -575,6 +575,7 @@ def parse():
     s.add_argument("--work", action="store_true", help="create a work project (repo defaults to work_dir/name)")
     s.add_argument("--base", default="main")
     s.add_argument("--context-file")
+    s.add_argument("--setup-cmd")
     s.add_argument("--build-cmd")
     s.add_argument("--test-cmd")
     return p.parse_args()

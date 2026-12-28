@@ -7,6 +7,7 @@ Layout (per project namespace <ns>, under $BOARD_WORKDIR):
 Bots push only their own branches into the General's clone (git refuses pushes to its checked-out
 feature branch). Nothing touches the real repo until `deliver`, which pushes the feature branch only.
 """
+import hashlib
 import json
 import os
 import re
@@ -182,22 +183,35 @@ class Ctx:
         return sorted(out, key=lambda e: e["name"])
 
 
+def _setup_stamp(cwd):
+    r = subprocess.run(["git", "rev-parse", "--absolute-git-dir"], cwd=cwd, capture_output=True, text=True)
+    return Path(r.stdout.strip()) / "agent-board-setup-hash" if r.returncode == 0 and r.stdout.strip() else None
+
+
 def gate(project, cwd):
     """Build and test the tree in `cwd` with the project's commands."""
     results = []
-    for label, key in (("build", "build_cmd"), ("tests", "test_cmd")):
+    for label, key in (("setup", "setup_cmd"), ("build", "build_cmd"), ("tests", "test_cmd")):
         cmd = (project or {}).get(key)
         if not cmd:
             continue
+        stamp = None
+        if label == "setup":
+            stamp = _setup_stamp(cwd)
+            digest = hashlib.sha256(cmd.encode()).hexdigest()
+            if stamp is not None and stamp.exists() and stamp.read_text().strip() == digest:
+                continue
         code, out = sh(cmd, cwd)
         results.append({"step": label, "cmd": cmd, "ok": code == 0, "tail": tail(out)})
         if code != 0:
             break
+        if stamp is not None:
+            stamp.write_text(digest)
     return all(r["ok"] for r in results), results
 
 
 def gate_text(results):
-    return "\n".join(f"[{r['step']}] {'OK' if r['ok'] else 'FAILED'}: {r['cmd']}" + ("" if r["ok"] else "\n" + r["tail"]) for r in results) or "(no build or test commands configured for this project)"
+    return "\n".join(f"[{r['step']}] {'OK' if r['ok'] else 'FAILED'}: {r['cmd']}" + ("" if r["ok"] else "\n" + r["tail"]) for r in results) or "(no setup, build or test commands configured for this project)"
 
 
 # ------------------------------------------------------------------ General
