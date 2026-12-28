@@ -269,7 +269,8 @@
 
       <section class="rounded-lg border border-slate-800 bg-slate-900 p-4">
         <h2 class="mb-3 text-sm font-semibold"><span id="projFormTitle">Add a project</span></h2>
-        <form id="projForm" class="grid grid-cols-[110px_1fr] items-start gap-x-3 gap-y-2 text-sm">
+        <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+        <form id="projForm" class="grid min-w-0 grid-cols-[110px_minmax(0,1fr)] items-start gap-x-3 gap-y-2 text-sm">
           <label class="pt-1.5 text-slate-400">Name</label>
           <input id="projName" required spellcheck="false" class="rounded border border-slate-700 bg-slate-800 px-2 py-1 focus:border-sky-500 focus:outline-none" placeholder="link-counter">
           <span></span>
@@ -277,7 +278,7 @@
           <label class="pt-1.5 text-slate-400">Repo path</label>
           <input id="projRepo" required spellcheck="false" class="rounded border border-slate-700 bg-slate-800 px-2 py-1 font-mono text-xs focus:border-sky-500 focus:outline-none" placeholder="/home/you/git/my-repo">
           <label class="pt-1.5 text-slate-400">Base branch</label>
-          <input id="projBase" required spellcheck="false" value="main" class="w-48 rounded border border-slate-700 bg-slate-800 px-2 py-1 font-mono text-xs focus:border-sky-500 focus:outline-none">
+          <input id="projBase" required spellcheck="false" value="main" class="w-full max-w-48 rounded border border-slate-700 bg-slate-800 px-2 py-1 font-mono text-xs focus:border-sky-500 focus:outline-none">
           <label for="projSetup" class="pt-1.5 text-slate-400">Setup command</label>
           <input id="projSetup" spellcheck="false" class="rounded border border-slate-700 bg-slate-800 px-2 py-1 font-mono text-xs focus:border-sky-500 focus:outline-none" placeholder="Runs once in each developer clone before build and test">
           <label class="pt-1.5 text-slate-400">Build command</label>
@@ -293,10 +294,11 @@
             <span id="projMsg" class="text-xs text-slate-400"></span>
           </div>
         </form>
-        <section id="setupChat" class="hidden mt-4 rounded border border-slate-700 p-3 text-sm" aria-label="Project setup chat">
+        <section id="setupChat" class="min-w-0 rounded border border-slate-700 p-3 text-sm" aria-label="Project setup chat">
           <h3 class="font-semibold">Setup chat</h3>
           <p class="mt-1 text-xs text-slate-400">Ask the General to help with the commands. The General can run commands in a separate clone.</p>
-          <div id="setupChatLog" role="log" aria-live="polite" class="my-2 max-h-48 overflow-auto whitespace-pre-wrap text-xs"></div>
+          <p class="mt-1 text-xs text-slate-400">Enter a repo path or URL to use the chat. You can also ask about other projects.</p>
+          <div id="setupChatLog" role="log" aria-live="polite" class="my-2 max-h-48 overflow-auto whitespace-pre-wrap break-words text-xs"></div>
           <label for="setupChatInput" class="sr-only">Message to the General</label>
           <div class="flex gap-2">
             <textarea id="setupChatInput" rows="2" class="min-w-0 flex-1 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-xs focus:border-sky-500 focus:outline-none" placeholder="Ask about setup, build or test"></textarea>
@@ -304,6 +306,7 @@
           </div>
           <p id="setupChatStatus" role="status" class="mt-1 text-xs text-slate-400"></p>
         </section>
+        </div>
       </section>
 
       <section class="rounded-lg border border-rose-500/30 bg-slate-900 p-4">

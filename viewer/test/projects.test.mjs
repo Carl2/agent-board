@@ -15,7 +15,7 @@ function viewer(request) {
   const writes = [];
   const activations = [];
   const ctx = {
-    $: (id) => elements[id], projects: new Map(), activeProject: "existing", editingProject: null,
+    $: (id) => elements[id], projects: new Map(), activeProject: "existing",
     document: { createElement: () => ({}) },
     conn: { request, saveProject: async (rec) => writes.push(rec) },
     activateProject: async (name) => activations.push(name),
@@ -87,15 +87,13 @@ test("setup chat sends history and form commands, then fills suggestions", async
   });
   assert.match(html, /id="projSetup"/);
   assert.match(html, /id="setupChatSend"/);
-  assert.equal(elements.setupChat.classList.hidden, true);
-  ctx.fillProjectForm({ name: "code", setup_cmd: "old setup", build_cmd: "old build", test_cmd: "old test" });
-  assert.equal(elements.setupChat.classList.hidden, false);
+  ctx.fillProjectForm({ name: "code", repo: "/code", setup_cmd: "old setup", build_cmd: "old build", test_cmd: "old test" });
   assert.equal(elements.projSetup.value, "old setup");
   elements.setupChatInput.value = "Help me";
   await ctx.sendSetupChat();
   assert.equal(calls[0][0], "ops.project.setup_chat");
   assert.deepEqual(JSON.parse(JSON.stringify(calls[0][1])), {
-    project: "code", message: "Help me", history: [],
+    project: "code", repo: "/code", message: "Help me", history: [],
     current: { setup_cmd: "old setup", build_cmd: "old build", test_cmd: "old test" },
   });
   assert.equal(calls[0][2], 600000);
@@ -108,6 +106,40 @@ test("setup chat sends history and form commands, then fills suggestions", async
   assert.deepEqual(JSON.parse(JSON.stringify(calls[1][1].history)), [
     { role: "user", content: "Help me" }, { role: "assistant", content: "Try these commands." },
   ]);
+});
+
+test("setup chat is beside the form and visible in all modes", () => {
+  assert.match(html, /class="grid grid-cols-1 items-start gap-4 md:grid-cols-2"\s*>\s*<form id="projForm"[\s\S]*?<\/form>\s*<section id="setupChat" class="(?![^\"]*\bhidden\b)/);
+  assert.match(html, /You can also ask about other projects\./);
+  const { ctx } = viewer(async () => ({ ok: true }));
+  ctx.fillProjectForm({ name: "code" });
+  ctx.fillProjectForm(null);
+  assert.doesNotMatch(source, /\$\("setupChat"\)\.classList\.toggle\("hidden"/);
+});
+
+test("setup chat sends unsaved names and repo paths or URLs", async () => {
+  const calls = [];
+  const { ctx, elements } = viewer(async (...args) => {
+    calls.push(args);
+    return { ok: true, reply: "Try this.", commands: { test_cmd: "npm test" } };
+  });
+  // An import can start before the user has chosen a name.
+  elements.projRepo.value = "  https://example.com/code.git  ";
+  elements.setupChatInput.value = "Help with this repo";
+  await ctx.sendSetupChat();
+  assert.equal(calls[0][1].project, "");
+  assert.equal(calls[0][1].repo, "https://example.com/code.git");
+  assert.equal(elements.projTest.value, "npm test");
+
+  // A new work project can be discussed before it has a repo path.
+  ctx.fillProjectForm(null);
+  elements.projName.value = "  new-project  ";
+  elements.projWork.checked = true;
+  elements.setupChatInput.value = "Help with a new project";
+  await ctx.sendSetupChat();
+  assert.equal(calls[1][1].project, "new-project");
+  assert.equal(calls[1][1].repo, "");
+  assert.deepEqual(JSON.parse(JSON.stringify(calls[1][1].history)), []);
 });
 
 test("setup chat keeps failed messages and ignores stale responses", async () => {

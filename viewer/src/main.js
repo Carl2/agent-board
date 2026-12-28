@@ -42,7 +42,6 @@ const seenDiagrams = new Set();
 let planGraphSource = "";
 let planGraphSvg = "";
 let autoPlanRev = null;
-let editingProject = null;
 
 function entryOnline(e) {
   return !!e && e.online && Date.now() - e.lastSeen < 45000;
@@ -1339,9 +1338,10 @@ function renderSetupChat(pending = "") {
 
 async function sendSetupChat() {
   const message = $("setupChatInput").value.trim();
-  if (!message || !editingProject || !conn || setupChatBusy) return;
+  if (!message || !conn || setupChatBusy) return;
   const generation = setupChatGeneration;
-  const project = editingProject;
+  const project = $("projName").value.trim();
+  const repo = $("projRepo").value.trim();
   const current = {
     setup_cmd: $("projSetup").value,
     build_cmd: $("projBuild").value,
@@ -1353,7 +1353,7 @@ async function sendSetupChat() {
   renderSetupChat(message);
   try {
     const result = await conn.request("ops.project.setup_chat", {
-      project, message, history: setupChatHistory.slice(), current,
+      project, repo, message, history: setupChatHistory.slice(), current,
     }, 600000);
     if (generation !== setupChatGeneration) return;
     if (!result?.ok) throw new Error(result?.error || "The General could not answer.");
@@ -1379,12 +1379,10 @@ function fillProjectForm(p) {
   setupChatGeneration++;
   setupChatHistory = [];
   setupChatBusy = false;
-  $("setupChat").classList.toggle("hidden", !p);
   $("setupChatInput").value = "";
   $("setupChatSend").disabled = false;
   $("setupChatStatus").textContent = "";
   renderSetupChat();
-  editingProject = p ? p.name : null;
   $("projFormTitle").textContent = p ? `Edit ${p.name}` : "Add a project";
   $("projName").value = p?.name ?? "";
   $("projName").readOnly = !!p;
