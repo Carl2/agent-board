@@ -12,7 +12,7 @@ There is no pyproject.toml; deps are in `runner/requirements.txt` (nats-py, matp
 
 ## Result
 All 116 tests pass (`python -m unittest discover -s tests -p "test_*.py"` also works) after two small test fixes:
-- `test_diagrams`: newer PlantUML (1.2026.6) puts the name in `data-qualified-name="Idle"` instead of `id="Idle"`; the test accepts both.
+- `test_diagrams`: newer PlantUML (1.2026.6) uses `data-qualified-name` and ids like `Idle-to-Counting` instead of `id="Idle"`/`link_...`/`elem_...`; the test accepts both.
 - `test_features.RemoveFeature`: failed when `AGENTBOARD_WORKDIR` is set in the environment; the test now clears it.
 
 ## Viewer build
