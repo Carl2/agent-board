@@ -17,3 +17,10 @@ All 116 tests pass (`python -m unittest discover -s tests -p "test_*.py"` also w
 
 ## Viewer build
 The `board done` gate runs `cd viewer && npm run build`, which needs `cd viewer && npm install` first (otherwise `esbuild: command not found`). It then succeeds.
+
+## Re-run (round 1), exact commands
+    cd runner && uv venv && uv pip install -r requirements.txt
+    .venv/bin/python -m unittest discover -s tests -p 'test_*.py'   # Ran 116 tests, OK
+    cd ../viewer && npm install && npm run build                    # OK
+    node --test test/*.test.mjs                                     # viewer tests, no failures
+(`unittest` needs no pytest; `nats-server` is on PATH but not required by these tests.)
