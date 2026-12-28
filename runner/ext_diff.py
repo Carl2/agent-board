@@ -5,6 +5,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from flow import MAX_DIFF
+
 
 def _git(repo, *args, check=True):
     p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
@@ -29,6 +31,17 @@ def changed_files(repo, base, branch):
     for i in range(0, len(parts) - 1, 2):
         files.append((parts[i][0], parts[i + 1]))
     return files
+
+
+def refresh_review(repo, branch, feature):
+    """Recompute the git-derived fields of a delivered review in the General's clone."""
+    log = _git(repo, "log", "--format=%h\t%an\t%s", f"{feature}..{branch}").stdout.strip().splitlines()
+    diff = _git(repo, "diff", f"{feature}...{branch}").stdout
+    return {
+        "commits": [dict(zip(("sha", "author", "subject"), line.split("\t", 2))) for line in log],
+        "stat": _git(repo, "diff", "--stat", f"{feature}...{branch}").stdout,
+        "diff": diff if len(diff) <= MAX_DIFF else diff[:MAX_DIFF] + "\n… [diff cut]",
+    }
 
 
 def _export(repo, ref, path, dest):

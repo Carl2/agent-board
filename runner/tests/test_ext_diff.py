@@ -1,15 +1,19 @@
 """Tests for the external diff review."""
+import asyncio
+import json
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import ext_diff  # noqa: E402
 import projects  # noqa: E402
+import runner  # noqa: E402
 
 
 def git(repo, *a):
@@ -53,6 +57,84 @@ class ExtDiffTest(unittest.TestCase):
         res = ext_diff.review_task(self.repo, "task", "main", self.make_tool("true"))
         self.assertEqual(res["edited"], 0)
         self.assertEqual(self.count(), 1)
+
+    def test_refresh_review_after_revert(self):
+        res = ext_diff.review_task(self.repo, "task", "main", self.make_tool('cp "$old/a.txt" "$new/a.txt"'))
+        self.assertEqual(res["edited"], 1)
+        review = ext_diff.refresh_review(self.repo, "task", "main")
+        self.assertEqual(review["diff"], "")
+        self.assertEqual(review["stat"], "")
+        self.assertEqual([c["subject"] for c in review["commits"]], ["reviewer edit: 1 file(s)", "work"])
+        self.assertEqual(review["commits"][0]["author"], "Reviewer")
+        git(self.repo, "merge", "--no-ff", "-qm", "approve", "task")
+        self.assertEqual(git(self.repo, "show", "HEAD:a.txt"), "one")
+
+    def test_refresh_review_uses_merge_base_and_caps_diff(self):
+        (self.repo / "other.txt").write_text("feature-only\n")
+        git(self.repo, "add", "other.txt")
+        git(self.repo, "commit", "-qm", "feature work")
+        with patch.object(ext_diff, "MAX_DIFF", 10):
+            review = ext_diff.refresh_review(self.repo, "task", "main")
+        self.assertEqual([c["subject"] for c in review["commits"]], ["work"])
+        self.assertEqual(review["diff"], git(self.repo, "diff", "main...task")[:10] + "\n… [diff cut]")
+        self.assertIn("a.txt", review["stat"])
+        self.assertNotIn("other.txt", review["stat"])
+
+    def test_review_op_updates_record_after_edit(self):
+        class MemoryKV:
+            def __init__(self, data):
+                self.data = {key: json.dumps(value).encode() for key, value in data.items()}
+
+            async def get(self, key):
+                return SimpleNamespace(value=self.data[key])
+
+            async def put(self, key, value):
+                self.data[key] = value
+
+        async def run():
+            clone = self.tmp / "ns" / "general" / "repo"
+            clone.parent.mkdir(parents=True)
+            self.repo.rename(clone)
+            task = {"branch": "task", "base": "main"}
+            original = {"task": "T1", "feature": "main", "gate": {"ok": True}, "round": 2,
+                        "commits": [], "stat": "stale", "diff": "stale"}
+            boards = MemoryKV({"task.T1": task, "review.T1": original})
+            js = SimpleNamespace(key_value=AsyncMock(return_value=boards))
+            project = {"external_diff_cmd": self.make_tool('cp "$old/a.txt" "$new/a.txt"')}
+            with patch.object(runner, "get_project", AsyncMock(return_value=project)), \
+                 patch.object(runner, "project_ns", AsyncMock(return_value="ns")), \
+                 patch.object(runner, "workdir", return_value=self.tmp):
+                result = await runner.ext_diff_op(js, {}, "review", {"project": "p", "task": "T1"})
+            self.assertEqual(result["edited"], 1)
+            review = json.loads(boards.data["review.T1"])
+            self.assertEqual(review["diff"], "")
+            self.assertEqual(review["stat"], "")
+            self.assertEqual(review["commits"][0]["subject"], "reviewer edit: 1 file(s)")
+            for key in ("task", "feature", "gate", "round"):
+                self.assertEqual(review[key], original[key])
+
+        asyncio.run(run())
+
+    def test_review_op_skips_refresh_when_no_edits_or_failure(self):
+        async def run():
+            clone = self.tmp / "ns" / "general" / "repo"
+            clone.parent.mkdir(parents=True)
+            self.repo.rename(clone)
+            boards = SimpleNamespace(get=AsyncMock(return_value=SimpleNamespace(
+                value=json.dumps({"branch": "task", "base": "main"}).encode())), put=AsyncMock())
+            js = SimpleNamespace(key_value=AsyncMock(return_value=boards))
+            with patch.object(runner, "get_project", AsyncMock(return_value={"name": "p"})), \
+                 patch.object(runner, "project_ns", AsyncMock(return_value="ns")), \
+                 patch.object(runner, "workdir", return_value=self.tmp), \
+                 patch.object(ext_diff, "review_task", side_effect=[
+                     {"ok": True, "edited": 0, "files": []}, {"ok": False, "error": "failed"}]):
+                for expected_ok in (True, False):
+                    result = await runner.ext_diff_op(js, {}, "review", {"project": "p", "task": "T1"})
+                    self.assertEqual(result["ok"], expected_ok)
+            self.assertEqual(boards.get.await_count, 2)
+            boards.put.assert_not_awaited()
+
+        asyncio.run(run())
 
     def test_empty_cmd_is_error(self):
         res = ext_diff.review_task(self.repo, "task", "main", "  ")
