@@ -630,7 +630,36 @@ async function drawPlanGraph(list) {
   if (now) showSvg(now, res.svg, null);
 }
 
+let globalDiffCmd = null;
+const extDiff = new Map(); // task id -> { running } | { edited, error }
+const extDiffOn = () => localStorage.getItem("agentboard.viewer.extdiff") !== "0";
+const effectiveDiffCmd = () => (projects.get(activeProject)?.external_diff_cmd ?? "").trim() || (globalDiffCmd ?? "");
+
+async function loadGlobalDiffCmd() {
+  if (!conn) return;
+  try {
+    const r = await conn.request("ops.tools.get", {}, 10000);
+    if (r.ok) globalDiffCmd = (r.external_diff_cmd ?? "").trim();
+  } catch {}
+  refresh();
+}
+
+async function startExternalReview(id) {
+  extDiff.set(id, { running: true });
+  refresh();
+  let r;
+  try {
+    r = await conn.request("ops.tools.review", { project: activeProject, task: id }, 24 * 3600 * 1000);
+  } catch (e) {
+    r = { ok: false, error: String(e.message ?? e) };
+  }
+  extDiff.set(id, r.ok ? { edited: r.edited ?? 0 } : { error: r.error ?? "failed" });
+  refresh();
+  if (r.ok) openReview(id);
+}
+
 function renderPlan(tasks) {
+  if (globalDiffCmd === null && conn) { globalDiffCmd = ""; loadGlobalDiffCmd(); }
   const list = [...tasks.values()].sort((a, b) => String(a.id).localeCompare(String(b.id), undefined, { numeric: true }));
   const toReview = reviewCount(tasks);
   $("planCount").innerHTML = list.length ? `(${list.length})${toReview ? ` <span class="rounded-full bg-fuchsia-500 px-1.5 text-[10px] font-bold text-white">${toReview} to review</span>` : ""}` : "";
@@ -696,6 +725,9 @@ function renderPlan(tasks) {
         const fmt = (n) => n.toLocaleString("en-US");
         const cost = "$" + tokens.cost.toFixed(4);
         const stale = pending && Date.now() - pending.ts > 60000;
+        const ext = extDiff.get(t.id);
+        const extBox = t.status === "in_review" && effectiveDiffCmd() ? `<label class="flex items-center gap-1 text-[11px] text-slate-300"><input type="checkbox" data-extdiff ${extDiffOn() ? "checked" : ""}>External diff</label>` : "";
+        const extNote = ext?.running ? `<span class="text-[11px] text-amber-300">Waiting for the external diff tool to exit…</span>` : ext?.error ? `<span class="text-[11px] text-rose-300">${esc(ext.error)}</span>` : ext ? `<span class="text-[11px] text-emerald-300">${ext.edited ? `${ext.edited} file${ext.edited === 1 ? "" : "s"} edited by you` : "no edits"}</span>` : "";
         const reviewBtn = pending && !stale
           ? `<span class="text-[11px] text-slate-400">${pending.decision === "approved" ? "Approved: the General is merging…" : "Changes requested: sent to the developer…"}</span>`
           : t.status === "in_review"
@@ -716,7 +748,7 @@ function renderPlan(tasks) {
             <div class="mt-1 text-slate-500">Input: ${fmt(tokens.input)} &middot; Output: ${fmt(tokens.output)} &middot; Cache read: ${fmt(tokens.cacheRead)} &middot; Cache write: ${fmt(tokens.cacheWrite)} &middot; Reasoning: ${fmt(tokens.reasoning)} &middot; Cost: ${cost}</div>
           </details>
           ${owns ? `<div class="mt-1.5 flex flex-wrap gap-1">${owns}</div>` : ""}
-          ${reviewBtn || canConfigure(t) ? `<div class="mt-2 flex justify-end gap-2">${canConfigure(t) ? `<button type="button" data-configure="${esc(t.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">Configure</button>` : ""}${reviewBtn}</div>` : ""}
+          ${reviewBtn || canConfigure(t) ? `<div class="mt-2 flex items-center justify-end gap-2">${t.status === "in_review" && !pending ? extNote + extBox : ""}${canConfigure(t) ? `<button type="button" data-configure="${esc(t.id)}" class="rounded px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800">Configure</button>` : ""}${reviewBtn}</div>` : ""}
         </div>`;
       })
       .join("");
@@ -1394,6 +1426,7 @@ function fillProjectForm(p) {
   $("projBuild").value = p?.build_cmd ?? "";
   $("projTest").value = p?.test_cmd ?? "";
   $("projContext").value = p?.context ?? "";
+  $("projExtDiff").value = p?.external_diff_cmd ?? "";
   $("projCancel").classList.toggle("hidden", !p);
   projMsg("");
 }
@@ -1409,6 +1442,7 @@ async function saveProject(e) {
     setup_cmd: $("projSetup").value.trim(),
     build_cmd: $("projBuild").value.trim(),
     test_cmd: $("projTest").value.trim(),
+    external_diff_cmd: $("projExtDiff").value.trim(),
     created: projects.get($("projName").value.trim())?.created ?? Date.now(),
   };
   if ($("projWork").checked) rec.kind = "work";
@@ -1644,7 +1678,15 @@ function initControls() {
       if (task) openTask(task);
     }
     const b = e.target.closest("[data-review]");
-    if (b) openReview(b.dataset.review);
+    if (b) {
+      const t = stateAt(store.events, store.events.length).tasks.get("task." + b.dataset.review);
+      if (t?.status === "in_review" && effectiveDiffCmd() && extDiffOn() && conn) {
+        if (!extDiff.get(t.id)?.running) startExternalReview(t.id);
+      } else openReview(b.dataset.review);
+    }
+  });
+  document.addEventListener("change", (e) => {
+    if (e.target.matches?.("[data-extdiff]")) localStorage.setItem("agentboard.viewer.extdiff", e.target.checked ? "1" : "0");
   });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {

@@ -28,6 +28,9 @@ export class ConfigPanel {
       this.markEditorDirty(ev.target);
     });
     this.root.addEventListener("change", (ev) => this.markEditorDirty(ev.target));
+    this.root.addEventListener("click", (ev) => {
+      if (ev.target.closest?.("[data-tools-save]")) this.saveTools();
+    });
     this.root.addEventListener("compositionstart", (ev) => {
       if (ev.target.matches(".loc-key, .loc-val")) this.composing = true;
     });
@@ -57,6 +60,7 @@ export class ConfigPanel {
       if (t.dataset.sub) {
         this.sub = t.dataset.sub;
         this.render();
+        if (this.sub === "tools") this.loadTools();
       } else if (t.dataset.cfg) this.select(t.dataset.cfg);
       else this.restart();
     });
@@ -70,6 +74,31 @@ export class ConfigPanel {
     } catch (e) {
       return { ok: false, error: String(e.message ?? e) };
     }
+  }
+
+  async tcall(op, payload) {
+    const conn = this.d.conn();
+    if (!conn) return { ok: false, error: "Not connected." };
+    try {
+      return await conn.request(`ops.tools.${op}`, payload ?? {}, 20000);
+    } catch (e) {
+      return { ok: false, error: String(e.message ?? e) };
+    }
+  }
+
+  async loadTools() {
+    const r = await this.tcall("get");
+    if (r.ok) this.toolsCmd = r.external_diff_cmd ?? "";
+    else this.msg = r.error;
+    this.render();
+  }
+
+  async saveTools() {
+    const v = this.root.querySelector("#toolsDiffCmd")?.value ?? "";
+    const r = await this.tcall("set", { external_diff_cmd: v });
+    if (r.ok) this.toolsCmd = v.trim();
+    this.msg = r.ok ? "Saved." : r.error;
+    this.render();
   }
 
   async lcall(op, payload) {
@@ -266,13 +295,19 @@ export class ConfigPanel {
         : '<div class="text-slate-500">Loading...</div>';
     } else if (this.sub === "editor") {
       body = this.agents.html(this.data, busy);
+    } else if (this.sub === "tools") {
+      body = `<label class="block text-slate-300">External diff command (global default)</label>
+        <input id="toolsDiffCmd" class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono" value="${esc(this.toolsCmd ?? "")}" placeholder="empty = built-in popup only">
+        <div class="mt-1 text-xs text-slate-400">{old} is replaced by the directory with the base versions, {new} by a writable directory with the task branch versions. Edits saved in {new} are committed to the task branch. A project can override this in Edit project.</div>
+        <div class="mt-1 text-xs text-slate-400">Example: <code class="font-mono">emacsclient -c -s main -e '(ediff-directories "{old}" "{new}" nil)'</code></div>
+        <button data-tools-save="1" class="mt-2 rounded-md bg-emerald-600 px-3 py-1 text-white hover:bg-emerald-500">Save</button>`;
     } else if (this.sub === "tokens") {
       body = '<div id="tokenGraph"></div>';
     } else {
       body = `<button data-restart="1" ${dis} title="${esc(why)}" id="cfgRestart" class="rounded-md bg-rose-600 px-4 py-1.5 font-medium text-white hover:bg-rose-500 disabled:opacity-40">Restart</button>
         <div class="mt-2 text-xs text-slate-400">Restarts the runner and the bots. ${esc(why)}</div>`;
     }
-    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab("agents", "Agent configuration")}${tab("editor", "Agents")}${tab("locales", "Locales")}${tab("tokens", "Token graph")}${tab("system", "System")}</div>
+    this.root.innerHTML = `<div class="mx-auto max-w-3xl p-4 text-sm"><div class="mb-3 flex gap-1">${tab("agents", "Agent configuration")}${tab("editor", "Agents")}${tab("locales", "Locales")}${tab("tools", "Tools")}${tab("tokens", "Token graph")}${tab("system", "System")}</div>
       ${body}${this.msg ? `<div id="cfgMsg" class="mt-3 text-xs text-slate-300">${esc(this.msg)}</div>` : ""}</div>`;
     if (this.sub === "tokens" && this.d.graphData) this.d.renderGraph(this.root.querySelector("#tokenGraph"), this.d.graphData());
     else this.d.destroyGraph?.();
