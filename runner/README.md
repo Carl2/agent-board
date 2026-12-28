@@ -97,6 +97,20 @@ never changes at the start and what changes at the end:
 
   All config writes are validated server-side and refused while any agent is busy. Successful writes return `restart_needed: true` (deleting a config is the exception and is not loaded by the runners); the changes take effect after **System → Restart**.
 
+- External diff review: `external_diff_cmd` is stored in `~/.config/agent-board/config.json` and can be set from **Sprocket → Config → Tools**. An Edit-project `external_diff_cmd` value is an optional project override. The runner resolves project first, then global; an empty project value and an empty global value disable external diff.
+
+  The command is a shell template with `{old}` and `{new}` directory placeholders. During review the runner exports the task's base and branch versions, launches the command once against the complete changed-file set, and waits for it to exit. It commits edits found in `{new}` to the task branch as a `reviewer edit` commit. The viewer then reports the edited-file count (or no edits) and keeps the normal Approve / Request changes decisions. Approve merges the edited branch through the build/test gate; Request changes sends the comment to the bot while retaining the reviewer commit.
+
+  Example commands:
+
+  ```sh
+  emacsclient -c -s main -e '(ediff-directories "{old}" "{new}" nil)'
+  kdiff3 {old} {new}
+  meld {old} {new}
+  ```
+
+  The runner launches the tool locally on the machine running it. The external tool handles viewing and editing only; approval remains in the viewer.
+
 - `ops.diagram.render` `{source}`: PlantUML to SVG (or a syntax error with its line). Used by the viewer's Design tab.
 
 Environment overrides for testing: `NATS_URL`, `AGENTBOARD_WORKDIR`, `AGENTBOARD_ARCHIVE`, `PLANTUML_JAR`.
