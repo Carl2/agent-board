@@ -4,6 +4,9 @@
 set -u
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(cd "$here/../.." && pwd)"
+for asset in app.js app.css tailwind.css; do
+  [ -f "$root/viewer/dist/$asset" ] || { echo "viewer build missing; run: cd viewer && npm install && npm run build" >&2; exit 1; }
+done
 tmp="$(mktemp -d)"
 cat > "$tmp/nats.conf" <<CONF
 port: 4341

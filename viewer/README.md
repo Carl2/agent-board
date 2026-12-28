@@ -9,6 +9,9 @@ The page talks to NATS directly over WebSocket, so there is no backend.
 
 ## Run
 
+First build the viewer from this directory: `npm install && npm run build`.
+The generated `dist/` files are not tracked. Rebuild after changing source or dependencies.
+
 1. Start NATS with the WebSocket listener (config in `../nats.conf`):
    ```sh
    nats-server -c ../nats.conf
@@ -135,14 +138,14 @@ prompt the bot gets (as built by `wake_details()` in `runner/runner.py`, plus th
 description and acceptance from the task record. Save rewrites `task.<id>` with all other fields kept. Editing is only possible
 while the task is planned or sent back for changes; otherwise the popup is read-only.
 
-## Build (only after changing `src/`)
+## Build
 
 ```sh
 npm install
-npm run build     # dist/app.js (esbuild) and dist/tailwind.css (Tailwind CLI)
+npm run build     # dist/app.js and dist/app.css (esbuild), dist/tailwind.css (Tailwind CLI)
 ```
 
-`dist/` is committed so the viewer runs without a build step. The NATS client
+`dist/` is generated locally and ignored by git. The NATS client
 libraries and Tailwind are bundled locally, so nothing loads from a CDN.
 
 ## Token graph tabs

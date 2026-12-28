@@ -45,10 +45,17 @@ chat, plan, per-bot tool calls, the model each bot runs on and where, and a git 
 
 ## Quick start
 
-Once the requirements below are installed (and, the first time, `npm install && npm run build` in `viewer/` if you changed it):
+Once the requirements above are installed, build the viewer in a new checkout:
 
 ```sh
-./start.sh            # NATS + viewer web server + General and developer runners, all detached from your terminal
+cd viewer && npm install && npm run build
+cd ..
+```
+
+The generated `viewer/dist/` files are not tracked. Rebuild after changing viewer source or dependencies. Then start the services:
+
+```sh
+./start.sh start      # NATS + viewer web server + General and developer runners, all detached from your terminal
 ./start.sh status     # what is up
 ./start.sh stop       # stop everything
 ```
@@ -84,7 +91,7 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 
 # 3. Viewer
 cd ../viewer
-npm install && npm run build                   # dist/ is committed, so the build is only needed after changing src/
+npm install && npm run build                   # required in a new checkout and after changing source or dependencies
 npm run serve                                  # http://127.0.0.1:8090/
 ```
 
