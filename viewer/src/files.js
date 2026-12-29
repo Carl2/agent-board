@@ -90,6 +90,7 @@ export class FilesPanel {
     });
     this.el.Mode.addEventListener("change", () => this.el.Query.value.trim() && this.runSearch());
     this.el.Tree.addEventListener("click", (e) => this.treeClick(e));
+    this.el.Tree.addEventListener("contextmenu", (e) => this.treeContext(e));
     this.el.Results.addEventListener("click", (e) => this.jumpClick(e));
     this.el.Side.addEventListener("click", (e) => this.sideClick(e));
     this.el.HistoryBtn.addEventListener("click", () => this.showHistory());
@@ -302,6 +303,45 @@ export class FilesPanel {
     }
     const f = e.target.closest("[data-file]");
     if (f) this.openFile(f.dataset.file);
+  }
+
+  treeContext(e) {
+    const f = e.target.closest("[data-file]");
+    if (!f) return;
+    e.preventDefault();
+    document.getElementById("nativeEditMenu")?.remove();
+    const path = f.dataset.file;
+    const m = document.createElement("div");
+    m.id = "nativeEditMenu";
+    m.className = "fixed z-50 rounded border border-slate-600 bg-slate-800 py-1 text-xs shadow-lg";
+    m.style.left = `${e.clientX}px`;
+    m.style.top = `${e.clientY}px`;
+    m.innerHTML = `<div class="px-3 py-0.5 font-mono text-slate-400">${esc(this.ref ?? "")}</div><button class="block w-full px-3 py-1 text-left text-slate-100 hover:bg-slate-700">Native edit</button>`;
+    const close = () => {
+      m.remove();
+      document.removeEventListener("click", close, true);
+    };
+    m.querySelector("button").addEventListener("click", () => {
+      close();
+      this.nativeEdit(path);
+    });
+    document.body.appendChild(m);
+    setTimeout(() => document.addEventListener("click", close, true), 0);
+  }
+
+  async nativeEdit(path) {
+    const conn = this.d.conn();
+    if (!conn) return this.toast("not connected", true);
+    this.toast(`Native edit of ${path} on ${this.ref}: waiting for the editor to close...`);
+    let r;
+    try {
+      r = await conn.request("ops.tools.edit", { project: this.d.project(), branch: this.ref, path }, 24 * 3600 * 1000);
+    } catch (err) {
+      r = { ok: false, error: String(err.message ?? err) };
+    }
+    if (!r.ok) return this.toast(r.error ?? "failed", true);
+    this.toast(r.unchanged || r.edited === 0 ? "Native edit: no change." : `Native edit saved on ${this.ref}.`);
+    this.reload?.();
   }
 
   async revealPath(path) {
