@@ -42,7 +42,7 @@ function boardEvent(e) {
   };
 }
 
-function chatEvent(m) {
+export function chatEvent(m) {
   let body;
   try {
     body = JSON.parse(m.string());
@@ -59,7 +59,15 @@ function chatEvent(m) {
     text: body.text ?? "",
     session: body.session,
     ref: body.ref,
+    bugfix: body.bugfix === true,
   };
+}
+
+// Publish content first; the signal carries only the mode and message identifiers.
+export async function publishUserMessage(js, ns, { text, session, round, ref, bugfix }, ts) {
+  const flag = bugfix ? { bugfix: true } : {};
+  await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "message", text, session, ref, ts, ...flag }));
+  await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: session, from: "user", kind: "user_message", round, ...flag }));
 }
 
 export function registryEvent(onRegistry, e) {
@@ -197,12 +205,7 @@ export async function connect({ url, onStatus, onNotice, onRegistry, onProject }
       detach();
       await nc.close().catch(() => {});
     },
-    // Content goes to the chat stream first, then a content-free signal wakes the General.
-    sendMessage: async ({ text, session, round, ref }) => {
-      const ns = current();
-      await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "message", text, session, ref, ts: now() }));
-      await js.publish(`p.${ns}.board.general.inbox`, JSON.stringify({ task: session, from: "user", kind: "user_message", round }));
-    },
+    sendMessage: async (message) => publishUserMessage(js, current(), message, now()),
     execute: async ({ session, specRev, review, round = 0 }) => {
       const ns = current();
       await js.publish(`p.${ns}.chat.user`, JSON.stringify({ from: "user", kind: "execute", text: review ? "Execute (review each task)" : "Execute", session, ts: now() }));

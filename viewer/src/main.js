@@ -1110,6 +1110,7 @@ function renderChat() {
               <span class="font-semibold" style="color:${agentColor(m.from, allAgents())}">${esc(m.from)}</span>
               ${info.get(m.from) && m.from !== "user" ? `<span class="font-mono text-slate-500">${esc(info.get(m.from).model)}</span>` : ""}
               ${q ? '<span class="rounded bg-fuchsia-500/20 px-1.5 text-fuchsia-300">question</span>' : ""}
+              ${m.bugfix ? '<span class="rounded bg-sky-500/20 px-1.5 text-sky-300">Bug fix / Ad hoc</span>' : ""}
               <span>${fmtTime(m.t).slice(0, 8)}</span>
             </div>
             ${m.ref ? refChip(m.ref, mineMsg) : ""}
@@ -1167,14 +1168,14 @@ function renderChat() {
   void last;
 }
 
-async function sendText(text, ref) {
+async function sendText(text, ref, bugfix = false) {
   if (!text || !conn) return false;
   const cs = chatState();
   const session = cs.current ?? "req-" + new Date().toISOString().slice(0, 19).replace(/[-:T]/g, "");
   const round = cs.mine.length + 1;
   notice = "";
   try {
-    await conn.sendMessage({ text, session, round, ref });
+    await conn.sendMessage({ text, session, round, ref, bugfix });
     return true;
   } catch (e) {
     notice = "send failed: " + e.message;
@@ -1189,7 +1190,7 @@ async function sendChat() {
   if (!text || !conn) return;
   input.value = "";
   renderChat();
-  if (!(await sendText(text))) input.value = text;
+  if (!(await sendText(text, undefined, $("chatBugfix").checked))) input.value = text;
 }
 
 function executeChat() {
