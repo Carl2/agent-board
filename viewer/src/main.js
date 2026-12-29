@@ -501,6 +501,7 @@ function diagramTitle(id) {
 
 // [[diagram:id]] in a message becomes a button that opens that diagram
 function withDiagramLinks(escaped) {
+  escaped = escaped.replace(/cd \/\S+ (?:&amp;&amp;|&&) git [a-z]+(?: [^\s<]+)+/g, (cmd) => `${cmd}<button data-copy="${cmd.replace(/&amp;/g, "&").replace(/"/g, "&quot;")}" class="ml-1 rounded border border-slate-500/50 px-1.5 py-0.5 text-[11px] text-slate-200 hover:bg-slate-500/20">Copy</button>`);
   return escaped.replace(/\[\[diagram:([A-Za-z0-9_-]+)\]\]/g, (_, id) => `<button data-open-diagram="${id}" class="mx-0.5 rounded-full border border-fuchsia-500/50 bg-fuchsia-500/10 px-2 py-0.5 text-[11px] text-fuchsia-200 hover:bg-fuchsia-500/20">&#128208; ${esc(diagramTitle(id))}</button>`);
 }
 
@@ -1571,6 +1572,11 @@ function initControls() {
     renderChat();
   });
   $("chatLog").addEventListener("click", (e) => {
+    const cp = e.target.closest("[data-copy]");
+    if (cp) {
+      navigator.clipboard.writeText(cp.dataset.copy);
+      cp.textContent = "Copied";
+    }
     const b = e.target.closest("[data-open-diagram]");
     if (b) openDiagram(b.dataset.openDiagram);
     const pb = e.target.closest("[data-open-plot]");
