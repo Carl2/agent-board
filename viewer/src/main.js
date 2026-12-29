@@ -1428,6 +1428,7 @@ function fillProjectForm(p) {
   $("projTest").value = p?.test_cmd ?? "";
   $("projContext").value = p?.context ?? "";
   $("projExtDiff").value = p?.external_diff_cmd ?? "";
+  $("projNativeEdit").value = p?.native_edit_cmd ?? "";
   $("projCancel").classList.toggle("hidden", !p);
   projMsg("");
 }
@@ -1444,6 +1445,7 @@ async function saveProject(e) {
     build_cmd: $("projBuild").value.trim(),
     test_cmd: $("projTest").value.trim(),
     external_diff_cmd: $("projExtDiff").value.trim(),
+    native_edit_cmd: $("projNativeEdit").value.trim(),
     created: projects.get($("projName").value.trim())?.created ?? Date.now(),
   };
   if ($("projWork").checked) rec.kind = "work";

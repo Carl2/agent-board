@@ -88,15 +88,21 @@ export class ConfigPanel {
 
   async loadTools() {
     const r = await this.tcall("get");
-    if (r.ok) this.toolsCmd = r.external_diff_cmd ?? "";
-    else this.msg = r.error;
+    if (r.ok) {
+      this.toolsCmd = r.external_diff_cmd ?? "";
+      this.editCmd = r.native_edit_cmd ?? "";
+    } else this.msg = r.error;
     this.render();
   }
 
   async saveTools() {
     const v = this.root.querySelector("#toolsDiffCmd")?.value ?? "";
-    const r = await this.tcall("set", { external_diff_cmd: v });
-    if (r.ok) this.toolsCmd = v.trim();
+    const e = this.root.querySelector("#toolsEditCmd")?.value ?? "";
+    const r = await this.tcall("set", { external_diff_cmd: v, native_edit_cmd: e });
+    if (r.ok) {
+      this.toolsCmd = v.trim();
+      this.editCmd = e.trim();
+    }
     this.msg = r.ok ? "Saved." : r.error;
     this.render();
   }
@@ -300,6 +306,9 @@ export class ConfigPanel {
         <input id="toolsDiffCmd" class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono" value="${esc(this.toolsCmd ?? "")}" placeholder="empty = built-in popup only">
         <div class="mt-1 text-xs text-slate-400">{old} is replaced by the directory with the base versions, {new} by a writable directory with the task branch versions. Edits saved in {new} are committed to the task branch. A project can override this in Edit project.</div>
         <div class="mt-1 text-xs text-slate-400">Example: <code class="font-mono">emacsclient -c -s main -e '(ediff-directories "{old}" "{new}" nil)'</code></div>
+        <label class="mt-3 block text-slate-300">Native editor command (global default)</label>
+        <input id="toolsEditCmd" class="mt-1 w-full rounded border border-slate-700 bg-slate-900 px-2 py-1 font-mono" value="${esc(this.editCmd ?? "")}" placeholder="empty = native edit disabled">
+        <div class="mt-1 text-xs text-slate-400">{file} is replaced by the path of the exported file (appended if missing). Right-click a file in Files and choose Native edit. Saved edits are committed to the shown branch. A project can override this in Edit project.</div>
         <button data-tools-save="1" class="mt-2 rounded-md bg-emerald-600 px-3 py-1 text-white hover:bg-emerald-500">Save</button>`;
     } else if (this.sub === "tokens") {
       body = '<div id="tokenGraph"></div>';
