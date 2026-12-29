@@ -357,6 +357,7 @@ def write_instructions(cfg, ns, agent, role, project):
     return path
 
 
+#Wake up
 def build_wake_message(agent, signals, details="", retry=False, stopped=False):
     lines = "\n".join(
         f"- {json.dumps(s, ensure_ascii=False)}"
