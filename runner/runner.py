@@ -996,7 +996,9 @@ def build_graph(repo, base, feature):
     assigned = {}
     for lane in lanes:
         if lane["kind"] == "bot":
-            chain = G("rev-list", "--first-parent", "--max-count=50", lane["ref"], "--not", feature or base_ref).split()
+            # no "--not feature": once merged, the bot commits are reachable from the feature and the lane would be empty;
+            # the walk stops at the first commit already owned by main/feature (the fork point)
+            chain = G("rev-list", "--first-parent", "--max-count=50", lane["ref"]).split()
         else:
             chain = G("rev-list", "--first-parent", "--max-count=400", lane["ref"]).split()
         lane["tip"] = chain[0] if chain else None
