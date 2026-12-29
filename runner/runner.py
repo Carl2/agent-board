@@ -357,8 +357,13 @@ def write_instructions(cfg, ns, agent, role, project):
     return path
 
 
+#Wake up
 def build_wake_message(agent, signals, details="", retry=False, stopped=False):
-    lines = "\n".join(f"- {json.dumps(s, ensure_ascii=False)}" for s in signals)
+    lines = "\n".join(
+        f"- {json.dumps(s, ensure_ascii=False)}"
+        + (" — The human marked this message Bug fix / Ad hoc." if s.get("kind") == "user_message" and s.get("bugfix") is True else "")
+        for s in signals
+    )
     text = (
         f"# This wake\nYou are `{agent}`. You were woken by these signals (oldest first):\n{lines}\n\n"
         "Follow your Agent Board instructions (your role and the `board` tool are in your system instructions). "
