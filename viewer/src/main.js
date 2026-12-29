@@ -687,7 +687,7 @@ function renderPlan(tasks) {
   const runBox = run
     ? `<div class="mb-2 rounded-md border ${run.status === "delivered" ? "border-emerald-500/50 bg-emerald-500/10" : "border-slate-700 bg-slate-950/60"} p-2.5 text-[11px]">
         <div class="text-slate-300">Feature branch <span class="font-mono text-slate-100">${esc(run.feature)}</span> &middot; review each task: <b>${run.review ? "yes" : "no"}</b> &middot; ${esc(run.status)}</div>
-        ${run.status === "delivered" ? `<div class="mt-1 text-emerald-200">Delivered into your repo. Your working tree was not touched. To merge it yourself:</div><pre class="mt-1 rounded bg-slate-950 px-2 py-1 font-mono text-slate-200">cd ${esc(proj?.repo ?? "<repo>")} &amp;&amp; git merge ${esc(run.feature)}</pre>` : ""}
+        ${run.status === "delivered" ? `<div class="mt-1 text-emerald-200">Delivered into your repo. Your working tree was not touched. To merge it yourself:</div><pre class="mt-1 rounded bg-slate-950 px-2 py-1 font-mono text-slate-200">cd ${esc(proj?.repo ?? "<repo>")} &amp;&amp; git merge ${esc(run.feature)}</pre><button data-copy="${esc(`cd ${proj?.repo ?? "<repo>"} && git merge ${run.feature}`)}" class="mt-1 rounded border border-slate-500/50 px-1.5 py-0.5 text-[11px] text-slate-200 hover:bg-slate-500/20">Copy</button>` : ""}
       </div>`
     : "";
   const gateBox = gateFailures(tasks)
