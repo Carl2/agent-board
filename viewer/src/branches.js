@@ -26,6 +26,21 @@ export class BranchGraph {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     new ResizeObserver(() => this.request()).observe(canvas);
+    let drag = null;
+    canvas.addEventListener("mousedown", (e) => {
+      drag = { x: e.clientX, s: this.scroll };
+      canvas.style.cursor = "grabbing";
+    });
+    window.addEventListener("mouseup", () => {
+      drag = null;
+      canvas.style.cursor = "";
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!drag) return;
+      this.scroll = this.clamp(drag.s - (e.clientX - drag.x));
+      this.manual = true;
+      this.request();
+    });
     canvas.addEventListener("mousemove", (e) => {
       const r = canvas.getBoundingClientRect();
       const x = e.clientX - r.left;
