@@ -255,6 +255,8 @@ export class ConfigPanel {
       this.refreshEditorState();
       return;
     }
+    if (preserveEditor && this.sub === "tools" && this.renderedSub === "tools"
+      && active?.matches?.("#toolsDiffCmd, #toolsEditCmd") && this.root.contains(active)) return;
     this.editorDirty = false;
     // Replacing an input during IME composition cancels the in-progress text.
     if (this.composing && this.sub === "locales" && this.renderedLocale === this.locSel) return;
