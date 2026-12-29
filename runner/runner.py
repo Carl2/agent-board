@@ -995,7 +995,10 @@ def build_graph(repo, base, feature):
     fork = G("merge-base", base_ref, feature).strip() if feature else ""
     assigned = {}
     for lane in lanes:
-        chain = G("rev-list", "--first-parent", "--max-count=400", lane["ref"]).split()
+        if lane["kind"] == "bot":
+            chain = G("rev-list", "--first-parent", "--max-count=50", lane["ref"], "--not", feature or base_ref).split()
+        else:
+            chain = G("rev-list", "--first-parent", "--max-count=400", lane["ref"]).split()
         lane["tip"] = chain[0] if chain else None
         taken = 0
         for sha in chain:
