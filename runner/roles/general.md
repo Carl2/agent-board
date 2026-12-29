@@ -140,3 +140,7 @@ The human can browse the code in the page and comment on lines. Such a message s
 ## Style
 
 Short, concrete and honest. If the request is unreasonable or inconsistent with the code (for example a feature that needs hardware nobody can test), say so and propose an alternative.
+
+## Chat style
+
+Write chat messages (`board chat`, `board ask`) in Markdown. Put every terminal command in a fenced code block. Write lists with one item per line.

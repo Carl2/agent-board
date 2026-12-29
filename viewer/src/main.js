@@ -1,3 +1,4 @@
+import { markdownToHtml } from "./markdown.js";
 import { connect, nsOf } from "./data.js";
 import { botRows, canConfigure, pinBot } from "./configure.js";
 import { Store, activeAgentsOf, agentColor, agentsOf, edgesOf, esc, fmtTime, isTaskKey, kindColor, signalLabel, stateAt, taskEditable, taskPrompt } from "./model.js";
@@ -1090,10 +1091,18 @@ function chatState() {
   return { msgs, mine, current, executes: executes.length, last, spec, ready, waiting: last && last.from !== "user" && last.kind === "question" };
 }
 
+$("chatBugfix").addEventListener("change", renderChat);
+
+function setChatTint() {
+  const on = $("chatBugfix").checked;
+  for (const id of ["chatLog", "chatForm", "chatStatus"]) $(id).classList.toggle("chat-bugfix", on);
+}
+
 function renderChat() {
   const { msgs, mine, last, spec, ready: specReady, waiting } = chatState();
   const info = infoMap();
   const log = $("chatLog");
+  setChatTint();
   const nearBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   log.innerHTML = msgs.length
     ? msgs
@@ -1115,7 +1124,7 @@ function renderChat() {
               <span>${fmtTime(m.t).slice(0, 8)}</span>
             </div>
             ${m.ref ? refChip(m.ref, mineMsg) : ""}
-            <div class="whitespace-pre-wrap break-words rounded-xl border px-3 py-2 text-sm ${mineMsg ? "border-sky-500/40 bg-sky-500/15 text-sky-50" : q ? "border-fuchsia-500/50 bg-fuchsia-500/10 text-fuchsia-50" : "border-slate-700 bg-slate-800 text-slate-100"}">${withDiagramLinks(esc(m.text))}</div>
+            <div class="md break-words rounded-xl border px-3 py-2 text-sm ${mineMsg ? "border-sky-500/40 bg-sky-500/15 text-sky-50" : q ? "border-fuchsia-500/50 bg-fuchsia-500/10 text-fuchsia-50" : "border-slate-700 bg-slate-800 text-slate-100"}">${withDiagramLinks(markdownToHtml(m.text))}</div>
           </div>`;
         })
         .join("")
