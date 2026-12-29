@@ -25,6 +25,8 @@ export class ConfigPanel {
     });
     this.root.addEventListener("input", (ev) => {
       if (ev.target.matches(".loc-key, .loc-val")) this.readRows();
+      if (ev.target.id === "toolsDiffCmd") { this.toolsCmd = ev.target.value; this.toolsDirty = true; }
+      if (ev.target.id === "toolsEditCmd") { this.editCmd = ev.target.value; this.toolsDirty = true; }
       this.markEditorDirty(ev.target);
     });
     this.root.addEventListener("change", (ev) => this.markEditorDirty(ev.target));
@@ -89,8 +91,10 @@ export class ConfigPanel {
   async loadTools() {
     const r = await this.tcall("get");
     if (r.ok) {
-      this.toolsCmd = r.external_diff_cmd ?? "";
-      this.editCmd = r.native_edit_cmd ?? "";
+      if (!this.toolsDirty) {
+        this.toolsCmd = r.external_diff_cmd ?? "";
+        this.editCmd = r.native_edit_cmd ?? "";
+      }
     } else this.msg = r.error;
     this.render();
   }
@@ -102,6 +106,7 @@ export class ConfigPanel {
     if (r.ok) {
       this.toolsCmd = v.trim();
       this.editCmd = e.trim();
+      this.toolsDirty = false;
     }
     this.msg = r.ok ? "Saved." : r.error;
     this.render();

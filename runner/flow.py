@@ -501,6 +501,15 @@ async def fix_commit(ctx, name, message):
     elif not files:
         print("nothing to commit and no changes against the feature branch", file=sys.stderr)
         return 1
+    log = git(repo, "log", "--format=%h\t%an\t%s", f"{run['feature']}..HEAD").stdout.strip().splitlines()
+    diff = git(repo, "diff", f"{run['feature']}...HEAD").stdout
+    await ctx.put(f"review.{tid}", {
+        "task": tid, "bot": "general", "branch": branch, "feature": run["feature"], "round": 0,
+        "commits": [dict(zip(("sha", "author", "subject"), line.split("\t", 2))) for line in log],
+        "stat": git(repo, "diff", "--stat", f"{run['feature']}...HEAD").stdout,
+        "diff": diff if len(diff) <= MAX_DIFF else diff[:MAX_DIFF] + "\n… [diff cut]",
+        "gate": [], "ts": int(time.time() * 1000),
+    })
     await ctx.update_task(tid, status="in_review")
     sha = git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
     print(f"fix {tid} committed at {sha} ({len(files)} files); waiting for the human to approve it in the Plan tab")
