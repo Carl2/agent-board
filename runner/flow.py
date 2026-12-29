@@ -443,6 +443,105 @@ async def merge(ctx, tid):
     return 0
 
 
+# ------------------------------------------------------------------ fixes (small ad-hoc changes made by the General)
+
+MAX_FIX_FILES = 5
+
+
+def fix_name(name):
+    clean = re.sub(r"[^A-Za-z0-9._-]+", "-", name).strip("-.")
+    if not clean:
+        raise RuntimeError(f"bad fix name '{name}'")
+    return clean
+
+
+async def fix_start(ctx, name):
+    name = fix_name(name)
+    run = await ctx.run_rec()
+    repo = general_repo(ctx.ns)
+    feature, branch, tid = run["feature"], f"fix/{name}", f"F{name}"
+    if not (repo / ".git").exists():
+        print("The General's clone is missing; the runner creates it before each wake.", file=sys.stderr)
+        return 1
+    if git(repo, "rev-parse", "--verify", "--quiet", feature).returncode != 0:
+        print(f"feature branch {feature} is not in the General's clone", file=sys.stderr)
+        return 1
+    if git(repo, "rev-parse", "--verify", "--quiet", branch).returncode == 0:
+        print(f"branch {branch} already exists", file=sys.stderr)
+        return 1
+    if tracked_dirty(repo):
+        git(repo, "reset", "-q", "--hard", "HEAD")
+    git(repo, "checkout", "-q", "-b", branch, feature, check=True)
+    title = name.replace("-", " ").replace("_", " ")
+    await ctx.put(f"task.{tid}", {"title": f"Fix: {title}", "description": f"Small fix on {branch}, made by the General.", "acceptance": "Build and tests pass; the human approves.", "owner": "general", "assignee": "general", "branch": branch, "base": feature, "status": "in_progress", "round": 0, "depends_on": [], "owns": []})
+    print(f"fix {tid} started: branch {branch} (from {feature}) checked out in {repo}\nEdit files there, then run `board fix commit {name} -m MSG`.")
+    return 0
+
+
+async def fix_commit(ctx, name, message):
+    name = fix_name(name)
+    run = await ctx.run_rec()
+    repo = general_repo(ctx.ns)
+    branch, tid = f"fix/{name}", f"F{name}"
+    cur = git(repo, "rev-parse", "--abbrev-ref", "HEAD").stdout.strip()
+    if cur != branch:
+        print(f"the General's clone is on '{cur}', not {branch}: run `board fix start {name}` first", file=sys.stderr)
+        return 1
+    if not await ctx.get(f"task.{tid}"):
+        print(f"no task {tid}: run `board fix start {name}` first", file=sys.stderr)
+        return 1
+    git(repo, "add", "-A", check=True)
+    files = git(repo, "diff", "--cached", "--name-only", run["feature"]).stdout.split()
+    if len(files) > MAX_FIX_FILES:
+        git(repo, "reset", "-q")
+        print(f"this fix touches {len(files)} files (limit {MAX_FIX_FILES}): too big for a fix. Use the full flow (spec, plan, tasks) or delegate it to a bot.", file=sys.stderr)
+        return 1
+    if git(repo, "diff", "--cached", "--quiet").returncode != 0:
+        git(repo, "commit", "-q", "-m", message, check=True)
+    elif not files:
+        print("nothing to commit and no changes against the feature branch", file=sys.stderr)
+        return 1
+    await ctx.update_task(tid, status="in_review")
+    sha = git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
+    print(f"fix {tid} committed at {sha} ({len(files)} files); waiting for the human to approve it in the Plan tab")
+    return 0
+
+
+async def fix_merge(ctx, name):
+    name = fix_name(name)
+    run = await ctx.run_rec()
+    tid, branch, feature = f"F{name}", f"fix/{name}", run["feature"]
+    task = await ctx.get(f"task.{tid}")
+    if not task:
+        print(f"no task {tid}", file=sys.stderr)
+        return 1
+    if task.get("status") not in ("done", "in_review"):
+        print(f"task {tid} is '{task.get('status')}', not in review: nothing to merge", file=sys.stderr)
+        return 1
+    repo = general_repo(ctx.ns)
+    if git(repo, "rev-parse", "--verify", "--quiet", branch).returncode != 0:
+        print(f"branch {branch} is not in the General's clone", file=sys.stderr)
+        return 1
+    git(repo, "checkout", "-q", "-f", feature, check=True)
+    git(repo, "clean", "-fdq")
+    pre = git(repo, "rev-parse", "HEAD").stdout.strip()
+    p = git(repo, "merge", "--no-ff", "-m", f"Merge {tid}: {task.get('title', '')}", branch)
+    if p.returncode != 0:
+        files = git(repo, "diff", "--name-only", "--diff-filter=U").stdout.split()
+        git(repo, "merge", "--abort")
+        print(f"CONFLICT merging {branch} into {feature}: {', '.join(files) or '(unknown)'}; nothing merged", file=sys.stderr)
+        return 1
+    ok, results = gate(ctx.project, repo)
+    if not ok:
+        git(repo, "reset", "-q", "--hard", pre)
+        print(f"BUILD/TEST FAILED after merging {tid}; merge rolled back\n{gate_text(results)}")
+        return 1
+    sha = git(repo, "rev-parse", "--short", "HEAD").stdout.strip()
+    await ctx.update_task(tid, status="merged", merged=sha)
+    print(f"merged {tid} ({branch}) into {feature} at {sha}; build and tests OK")
+    return 0
+
+
 # ------------------------------------------------------------------ the human's own branch (see userwork.py)
 
 async def user_blocked(ctx, tid, text):

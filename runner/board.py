@@ -339,7 +339,7 @@ async def plot_cmd(kv, args):
     return 0
 
 
-FLOW_COMMANDS = {"file", "merge-user", "reassign", "pin", "run", "team", "dispatch", "status", "merge", "rework", "deliver", "done", "blocked"}
+FLOW_COMMANDS = {"file", "merge-user", "reassign", "pin", "run", "team", "dispatch", "status", "merge", "rework", "deliver", "done", "blocked", "fix"}
 
 
 async def file_cmd(ctx, args):
@@ -412,6 +412,12 @@ async def flow_cmd(nc, js, projects, kv, ns, args):
             return await flow.reassign(ctx, args.id, args.bot)
         if args.cmd == "pin":
             return await flow.pin(ctx, args.id, args.bot)
+        if args.cmd == "fix":
+            if args.action == "start":
+                return await flow.fix_start(ctx, args.name)
+            if args.action == "commit":
+                return await flow.fix_commit(ctx, args.name, args.message or f"Fix {args.name}")
+            return await flow.fix_merge(ctx, args.name)
         if args.cmd == "deliver":
             return await flow.deliver(ctx)
         if args.cmd == "done":
@@ -540,6 +546,10 @@ def parse():
     s = sub.add_parser("pin", help="pin a task to a developer bot (human choice): planned tasks wait for it, started ones are reassigned")
     s.add_argument("id")
     s.add_argument("bot")
+    s = sub.add_parser("fix", help="General: small fix on branch fix/<name>: start, commit (-m MSG), merge")
+    s.add_argument("action", choices=["start", "commit", "merge"])
+    s.add_argument("name")
+    s.add_argument("-m", "--message", default="")
     sub.add_parser("deliver", help="General: push the finished feature branch into the real repo (the branch only)")
     s = sub.add_parser("done", help="bot: build, test, push your branch and tell the General the task is done")
     s.add_argument("id")
