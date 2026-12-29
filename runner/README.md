@@ -55,6 +55,27 @@ Global: KV `registry` (`agent.<name>`: model, provider, location, host, online, 
 and KV `projects` (`project.<name>` records and `_active`, plus feature records and selections). The runner creates a feature's
 workspace when activated and follows the active project and feature: after a switch every agent listens on the new inbox.
 
+## Bug fix / Ad hoc
+
+The chat's **Bug fix / Ad hoc** toggle marks the `user_message` signal with `bugfix: true` and the General's wake identifies the marked message. The General skips the spec, design, plan and Execute flow for that request and chooses among:
+
+- **Ad hoc:** run a build or test, find a file, answer a question or make a plot such as LOC over time. No code change means no branch, task or approval.
+- **Small fix (normally 1–2 files):** the General makes the fix itself on `fix/<name>` using the commands below. The human approves in the Plan tab before it is merged and gated.
+- **Larger fix that is still one task:** the General creates one normal developer task and prefers the bot that built the related task (`board reassign <id> <bot>` or `board dispatch`). This existing flow uses `bot/<bot>/<id>`, based on the feature branch, rather than `fix/<name>`; it requires human approval before `board merge <id>`, even if ordinary task review is off. The merge runs the build/test gate.
+- **Big change or new design:** the General suggests the full flow instead.
+
+For a General-made fix, a run with a feature branch must already exist, including a delivered run. The commands operate in the General's clone, never directly in the real repo:
+
+```sh
+board fix start <name>                # create fix/<name> from the run's feature branch; print the clone path
+# Edit the fix in that clone.
+board fix commit <name> -m "message"  # commit and put F<name> in review
+# Wait for the human's approval in the Plan tab.
+board fix merge <name>                # merge into the feature branch, then run the configured gate
+```
+
+`start` refuses an existing fix branch and discards tracked dirty changes in the General's clone. `commit` requires that branch to be checked out and refuses more than five changed files. `merge` accepts a task in review or done; the caller must wait for human approval, since the command does not check the decision itself. A conflict or failed gate leaves the fix unmerged; a failed gate rolls back the merge. After a previously delivered feature is updated and all developer tasks are merged, `board deliver` pushes the updated feature branch to the real repo. The existing normal developer-task delegation flow does not create `fix/<name>` branches.
+
 ## Kill switch
 
 Use **Stop** on an agent square to kill that agent's running opencode process and leave it stopped. For a developer, the current task is marked `blocked` and remains on its branch. Use **Stop all** in the header to stop every agent, including the General; other agents continue independently. A stopped agent ignores task and other wake signals until the human sends it a chat message or presses **Resume** on its square. Resume clears the stopped state and makes the previously blocked task `in_progress` again.
