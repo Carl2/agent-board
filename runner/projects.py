@@ -52,6 +52,14 @@ def effective_diff_cmd(project=None):
     return (read_config().get("external_diff_cmd") or "").strip()
 
 
+def effective_edit_cmd(project=None):
+    """Project override, else the global native_edit_cmd, else empty."""
+    own = ((project or {}).get("native_edit_cmd") or "").strip()
+    if own:
+        return own
+    return (read_config().get("native_edit_cmd") or "").strip()
+
+
 def prepare(rec):
     """Resolve and initialize a work repo without modifying an existing repository."""
     rec = dict(rec)
@@ -77,6 +85,8 @@ def prepare(rec):
             "commit", "--allow-empty", "-m", "Initial commit")
     if rec.get("external_diff_cmd") is not None and not isinstance(rec["external_diff_cmd"], str):
         raise ValueError("external_diff_cmd must be a string")
+    if rec.get("native_edit_cmd") is not None and not isinstance(rec["native_edit_cmd"], str):
+        raise ValueError("native_edit_cmd must be a string")
     rec["repo"] = str(repo)
     rec["base"] = base
     return rec

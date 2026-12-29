@@ -29,6 +29,7 @@ import nats
 import agentcfg
 import diagrams
 import ext_diff
+import native_edit
 import plots
 import features
 import files
@@ -836,13 +837,35 @@ async def plot_export(js, cfg, req):
 async def ext_diff_op(js, cfg, op, req):
     """ops.tools.get/set (global external_diff_cmd) and ops.tools.review (launch the tool for a task)."""
     if op == "get":
-        return {"ok": True, "external_diff_cmd": project_support.read_config().get("external_diff_cmd") or ""}
+        cfg_ = project_support.read_config()
+        return {"ok": True, "external_diff_cmd": cfg_.get("external_diff_cmd") or "",
+                "native_edit_cmd": cfg_.get("native_edit_cmd") or ""}
     if op == "set":
-        cmd = req.get("external_diff_cmd") or ""
+        if "native_edit_cmd" in req and "external_diff_cmd" not in req:
+            key = "native_edit_cmd"
+        else:
+            key = "external_diff_cmd"
+        cmd = req.get(key) or ""
         if not isinstance(cmd, str):
-            return {"ok": False, "error": "external_diff_cmd must be a string"}
-        project_support.set_config_key("external_diff_cmd", cmd.strip())
+            return {"ok": False, "error": f"{key} must be a string"}
+        project_support.set_config_key(key, cmd.strip())
+        if key == "external_diff_cmd" and "native_edit_cmd" in req:
+            ne = req.get("native_edit_cmd") or ""
+            if not isinstance(ne, str):
+                return {"ok": False, "error": "native_edit_cmd must be a string"}
+            project_support.set_config_key("native_edit_cmd", ne.strip())
         return {"ok": True}
+    if op == "edit":
+        project = await get_project(js, name=req.get("project"))
+        if not project:
+            return {"ok": False, "error": f"There is no project called '{req.get('project')}'."}
+        ns = await project_ns(js, project)
+        clone = workdir(cfg) / ns / "general" / "repo"
+        if not (clone / ".git").exists():
+            return {"ok": False, "error": "The General's clone does not exist yet."}
+        return await asyncio.to_thread(
+            native_edit.edit_file, clone, req.get("branch"), req.get("path"),
+            project_support.effective_edit_cmd(project))
     if op != "review":
         return {"ok": False, "error": f"unknown operation ops.tools.{op}"}
     project = await get_project(js, name=req.get("project"))
